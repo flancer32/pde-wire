@@ -70,6 +70,6 @@ ceiling first. Processing is bounded by supplied limits, not a wall-time promise
 
 Codec must still check message versions/shapes/closed fields, canonical scalars and
 Definition semantics. Security must still check exact JWS segments, headers, expected
-signer and signatures. Raw does not check base64url. The four-kind Codec checks Digest/UUID fields; JCS,
+signer and signatures. Raw does not check base64url. The eleven-kind Codec checks Digest/UUID/Code/Origin fields and nested MountViews; JCS,
 Crypto, replay, authority and host effects remain unimplemented. Tests cover raw lexical portions/preparation of W01/W03/W04 only;
 there is no full Wire conformance claim.

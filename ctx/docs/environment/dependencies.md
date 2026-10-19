@@ -53,10 +53,12 @@ Wire has no first-party or other runtime dependency. Its committed lockfile reco
 
 ## Implemented Codec Dependency Choice
 
-The first communication slice uses explicit fixed checks for four flat closed kinds.
+The communication Codec uses explicit fixed checks for eleven closed kinds, including
+MountView arrays. It extends the initial four-kind validator without a schema runtime.
 Internal/Communication is injected as a Direct private namespace into both Codec
 producers; decode additionally injects existing Raw. No runtime package, schema
 compiler, JCS library or unused Raw encoder dependency is added. Exact source schemas
 and examples are committed for audit and test correspondence, with no runtime loader.
 The tarball therefore excludes authoring schemas and test-only fixtures. Node 24
-TextEncoder/JSON.stringify operate only on validated null-prototype scalar records.
+TextEncoder/JSON.stringify operate only on fresh validated null-prototype records and ordinary frozen arrays;
+standard URL parsing validates canonical HTTPS origins without network access.

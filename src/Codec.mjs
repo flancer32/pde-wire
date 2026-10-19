@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * @namespace Pde_Wire_Codec
- * @description Dependency-bearing producers for the four-kind Wire v1 channel subset.
+ * @description Dependency-bearing producers for the eleven-kind Wire v1 channel and Office subset.
  */
 
 /**
@@ -34,14 +34,9 @@ export function encodeCommunication({communication}) {
             throw Object.assign(new Error('Wire communication: INVALID_INPUT'), {code: 'INVALID_INPUT'});
         }
         const ceilings = communication.readLimits(limits.value);
-        const data = communication.validate(message.value);
-        // These closed, flat objects have n members: 2 braces, n names, n colons,
-        // n scalar values and n-1 commas = 4n+1 tokens; depth is exactly one.
-        if (4 * Object.keys(data).length + 1 > ceilings.maxTokens) {
-            throw Object.assign(new Error('Wire communication: LIMIT_EXCEEDED'), {code: 'LIMIT_EXCEEDED'});
-        }
-        // validate() created a null-prototype record of checked scalars. It cannot
-        // call caller-owned toJSON hooks, drop fields, or coerce unsupported values.
+        // The validator checks the nested shape and exact output ceilings before
+        // copying. Only fresh records/arrays of checked scalars reach serialization.
+        const data = communication.validate(message.value, ceilings);
         const bytes = encoder.encode(JSON.stringify(data));
         if (bytes.byteLength > ceilings.maxBytes) {
             throw Object.assign(new Error('Wire communication: LIMIT_EXCEEDED'), {code: 'LIMIT_EXCEEDED'});

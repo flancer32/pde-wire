@@ -11,7 +11,7 @@
 | `AGENTS.md` | Root work rules and protected-file boundary. |
 | `CHANGELOG.md` | Initial changelog template, not release evidence. |
 | `ctx/` | Package cognitive context; navigation starts at its `AGENTS.md`. |
-| `src/` | Codec.mjs and Internal/Communication.mjs implement four channel kinds over Internal/Raw.mjs. |
+| `src/` | Codec.mjs and Internal/Communication.mjs implement eleven channel/Office kinds, including nested MountView validation, over Internal/Raw.mjs. |
 | `test/` | One Composition Root, mirrored Raw/Codec/validator unit tests, real DI integration, self-contained examples/provenance and packed consumer. |
 | `resources/wire-v1/` | Exact normative schemas, source manifest and license for authoring/test traceability; not runtime-required or packaged. |
 | `codec.d.mts` | Public codec NodeNext declarations referencing canonical root types. |

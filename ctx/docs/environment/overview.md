@@ -5,7 +5,7 @@
 
 ## Current Facts
 
-The manifest declares Node `>=24.0.0`, native ESM, TypeScript `^5.9.3`, `@types/node:^24.19.2`, Apache-2.0 and no production dependencies. @teqfw/di 2.11.0 is development-only. The exports map exposes type-only root and the implemented four-kind codec ESM/types subpath; private Raw/validator sources are namespace-addressed. A lockfile and strict Raw implementation/tests now exist; browser bundle, CI and deployment remain unqualified. `.env` is a placeholder, not a selected loader. `jsconfig.json` uses strict checkJs/NodeNext/noEmit/ES2024; compiler settings do not establish runtime support.
+The manifest declares Node `>=24.0.0`, native ESM, TypeScript `^5.9.3`, `@types/node:^24.19.2`, Apache-2.0 and no production dependencies. @teqfw/di 2.11.0 is development-only. The exports map exposes type-only root and the implemented eleven-kind codec ESM/types subpath; private Raw/validator sources are namespace-addressed. A lockfile and strict Raw implementation/tests now exist; browser bundle, CI and deployment remain unqualified. `.env` is a placeholder, not a selected loader. `jsconfig.json` uses strict checkJs/NodeNext/noEmit/ES2024; compiler settings do not establish runtime support.
 
 ## Accepted Runtime Policy
 

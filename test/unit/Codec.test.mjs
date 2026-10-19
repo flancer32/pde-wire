@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {compose} from '../Composition.mjs';
-import {examples, kinds, limits, bytes} from '../Fixtures.mjs';
+import {examples, kinds, limits, bytes, jsonLimits} from '../Fixtures.mjs';
 
 const setup = async (raw, communication) => compose({substitutions: [
     ['Pde_Wire_Internal_Raw$', raw], ['Pde_Wire_Internal_Communication', communication],
@@ -34,7 +34,7 @@ test('encoder validates before serialization and never calls Raw or mutates inpu
     const calls = [];
     const c = await setup({parse: () => assert.fail('encoder must not reparse')}, {
         readLimits: value => {assert.equal(value, limits); return limits;},
-        validate: value => {calls.push(value); return Object.freeze(Object.assign(Object.create(null), value));},
+        validate: (value, ceilings) => {assert.equal(ceilings, limits); calls.push(value); return Object.freeze(Object.assign(Object.create(null), value));},
     });
     const encode = await c.get('Pde_Wire_Codec__encodeCommunication$');
     for (const kind of kinds) {
@@ -56,17 +56,16 @@ test('encoder rejects local wrapper accessors without invoking them', async () =
     }
     assert.equal(reads, 0);
 });
-test('encoder applies exact byte and token ceilings to the validated flat representation', async () => {
+test('encoder passes explicit ceilings to validation and guards the final byte length', async () => {
     const c = await setup({}, {readLimits: value => value,
-        validate: value => Object.assign(Object.create(null), value)});
+        validate: (value, ceilings) => {assert(ceilings); return Object.assign(Object.create(null), value);}});
     const encode = await c.get('Pde_Wire_Codec__encodeCommunication$');
     for (const kind of kinds) {
         const message = examples[kind];
         const length = bytes(JSON.stringify(message)).length;
-        const maxTokens = 4 * Object.keys(message).length + 1;
-        const exact = {maxBytes: length, maxDepth: 1, maxTokens};
+        const exact = jsonLimits(message);
         assert.equal(encode({message, limits: exact}).length, length);
-        for (const ceiling of [{...exact, maxBytes: length - 1}, {...exact, maxTokens: maxTokens - 1}]) {
+        for (const ceiling of [{...exact, maxBytes: length - 1}]) {
             assert.throws(() => encode({message, limits: ceiling}), {code: 'LIMIT_EXCEEDED'});
         }
     }

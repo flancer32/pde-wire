@@ -36,15 +36,19 @@ assert.equal(codec.decodeCommunication, await container.get('Pde_Wire_Codec__dec
 assert.equal(codec.encodeCommunication, await container.get('Pde_Wire_Codec__encodeCommunication'));
 assert.deepEqual(Object.keys(codec).sort(), ['__deps__', 'decodeCommunication', 'encodeCommunication']);
 const examples = JSON.parse(await fs.readFile('examples.json', 'utf8'));
-for (const kind of ['channel.hello', 'channel.ready', 'channel.identity.query', 'channel.identity']) {
+for (const kind of ['channel.hello', 'channel.ready', 'channel.identity.query', 'channel.identity',
+    'office.connected', 'office.attach', 'office.attached', 'office.registry.query', 'office.registry',
+    'office.signout', 'office.signedout']) {
     const message = examples[kind];
     const output = encode({message, limits});
     const result = decode({bytes: output, limits});
     assert.deepEqual({...result}, message);
     assert(Object.isFrozen(result));
-    const exact = {maxBytes: output.length, maxDepth: 1, maxTokens: 4 * Object.keys(message).length + 1};
+    const exact = {maxBytes: output.length, maxDepth: kind === 'office.registry' ? 2 : 1,
+        maxTokens: kind === 'office.registry' ? 22 : 4 * Object.keys(message).length + 1};
     assert.deepEqual({...decode({bytes: encode({message, limits: exact}), limits: exact})}, message);
-    for (const invalid of [{...message, extension: true}, {...message, channel: 'A'.repeat(42) + 'B'}]) {
+    for (const invalid of [{...message, extension: true}, {...message, [Object.hasOwn(message, 'channel') ? 'channel' :
+            Object.hasOwn(message, 'connection') ? 'connection' : 'request']: 'A'.repeat(42) + 'B'}]) {
         assert.throws(() => encode({message: invalid, limits}), {code: 'MALFORMED'});
         assert.throws(() => decode({bytes: new TextEncoder().encode(JSON.stringify(invalid)), limits}), {code: 'MALFORMED'});
     }
@@ -55,7 +59,7 @@ for (const version of ['1', '4', '7']) {
     assert.equal(decode({bytes: encode({message, limits}), limits}).desk, message.desk);
     assert.throws(() => encode({message: {...message, desk: message.desk.toUpperCase()}, limits}), {code: 'MALFORMED'});
 }
-for (const message of [examples['office.attach'], {...examples['channel.hello'], cv: 2}]) {
+for (const message of [examples['office.transit'], {...examples['channel.hello'], cv: 2}]) {
     assert.throws(() => encode({message, limits}), {code: 'UNSUPPORTED'});
     assert.throws(() => decode({bytes: new TextEncoder().encode(JSON.stringify(message)), limits}), {code: 'UNSUPPORTED'});
 }
@@ -69,4 +73,36 @@ assert.throws(() => encode({message: {...examples['channel.hello'],
 assert.throws(() => encode({message: {...examples['channel.hello'],
     toJSON() {reads++; return examples['channel.hello'];}}, limits}), {code: 'MALFORMED'});
 assert.equal(reads, 0);
+const mount = {desk: 'abcdef01-abcd-7abc-8abc-0123456789ab', origin: 'https://[2001:db8::1]:8443',
+    office: 'abcdef01-abcd-1abc-9abc-0123456789ab', officeCode: 'a'.repeat(32), mountCode: 'home_desk'};
+const registry = {...examples['office.registry'], mounts: [{...mount}, {...mount, mountCode: 'other'}, {...mount}]};
+const before = structuredClone(registry);
+const output = encode({message: registry, limits});
+const exact = {maxBytes: output.length, maxDepth: 3, maxTokens: 87};
+const result = decode({bytes: encode({message: registry, limits: exact}), limits: exact});
+assert.deepEqual(JSON.parse(JSON.stringify(result)), before);
+assert.deepEqual(registry, before);
+assert(Object.isFrozen(result.mounts));
+assert.notEqual(result.mounts, registry.mounts);
+for (let i = 0; i < result.mounts.length; i++) {
+    assert(Object.isFrozen(result.mounts[i]));
+    assert.notEqual(result.mounts[i], registry.mounts[i]);
+}
+for (const key of Object.keys(exact)) {
+    const smaller = {...exact, [key]: exact[key] - 1};
+    assert.throws(() => encode({message: registry, limits: smaller}), {code: 'LIMIT_EXCEEDED'});
+    assert.throws(() => decode({bytes: output, limits: smaller}), {code: 'LIMIT_EXCEEDED'});
+}
+for (const nested of [{...mount, extra: true}, {...mount, officeCode: 'a'.repeat(33)},
+    {...mount, origin: 'https://desk.example:443'}, {...mount, desk: mount.desk.toUpperCase()}]) {
+    const message = {...registry, mounts: [nested]};
+    assert.throws(() => encode({message, limits}), {code: 'MALFORMED'});
+    assert.throws(() => decode({bytes: new TextEncoder().encode(JSON.stringify(message)), limits}), {code: 'MALFORMED'});
+}
+assert.throws(() => encode({message: {...registry, mounts: [{...mount,
+    get origin() {reads++; return mount.origin;}}]}, limits}), {code: 'MALFORMED'});
+assert.equal(reads, 0);
+registry.mounts[0].origin = 'https://changed.example';
+registry.mounts.reverse();
+assert.deepEqual(JSON.parse(JSON.stringify(result)), before);
 console.log(`Installed Codec consumer passed on ${process.version}`);

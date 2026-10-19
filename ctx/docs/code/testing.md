@@ -56,7 +56,8 @@ The package test packs the actual artifact, asserts its exact file inventory,
 installs that tarball plus TeqFW DI 2.11.0 into a new temporary host, copies only the
 shared test Composition Root/consumer entries and normative examples, then resolves installed Raw and both Codec producer products. Public codec imports are compared to DI Direct identities; products are exercised through real DI.
 It verifies real positive/negative behavior, immutable extension data, no symlink,
-private-subpath rejection and absence of fake public capabilities. Root JsonValue, four-kind message/limits/error vocabulary and distinct Codec producer/product
+private-subpath rejection and absence of fake public capabilities. Root JsonValue, exact four-kind channel and seven-kind Office unions, combined eleven-kind
+SupportedCommunicationMessage, readonly MountView/limits/error vocabulary and distinct Codec producer/product
 types plus public codec imports compile under strict NodeNext, allowJs/checkJs false, skipLibCheck false and
 no ambient types. The compiler executable belongs to development tools; its input
 program resolves only installed consumer declarations. No production source is copied.
@@ -69,7 +70,23 @@ qualify the selected language/platform APIs; no Node 26 requirement is introduce
 ## Evidence Boundaries
 
 [Raw](raw.md) implements lexical/encoding portions of W01/W03/W04 only. Unsigned
-fixtures do not establish validly signed W03 rejection. The four-kind [Codec](codec.md) adds complete selected closed shapes, independent cv dispatch, canonical Digest pad bits/UUIDs, no-accessor serialization, round trips and exact output ceilings. All 64 final Digest sextets, every schema-permitted UUID version/variant nibble and explicit v1/v4/v7 real round trips are covered. Other communication/logical schema, Compact/base64url segments, Definition, signatures, Crypto, JCS, replay and host effects remain future work. The [conformance specification](../verification/product/wire-conformance.md)
+fixtures do not establish validly signed W03 rejection. The eleven-kind [Codec](codec.md) adds complete selected closed shapes, independent cv dispatch, canonical Digest pad bits/UUIDs/Code/Origin, nested closed MountViews, no-accessor serialization, round trips and exact output ceilings. All 64 final Digest sextets, every schema-permitted UUID version/variant nibble and explicit v1/v4/v7 real round trips are covered. The other eleven communication kinds/logical schema, Compact/base64url segments, Definition, signatures, Crypto, JCS, replay and host effects remain future work. The [conformance specification](../verification/product/wire-conformance.md)
 owns the complete allocation; successful package tests do not establish full Wire
 conformance, browser interoperability, production clock quality or host authority.
 Actual run evidence belongs under ctx/agent, separate from this durable specification.
+
+
+## Office Registry Coverage
+
+Both directions cover every added kind and all eleven normative examples through
+real DI. MountView matrices include empty/one/multiple entries, duplicate entries
+and array order, IPv6/nondefault ports, exact Code lengths, missing/extra/hidden/
+symbol fields, getters/hooks, holes and prototype-pollution attempts. No authority
+or state-transition oracle is inferred from valid DTOs. Independent lexical token
+counting plus Raw checks exact byte/depth/token boundaries for nested output.
+Schema-driven integration reads committed $defs and recursively exercises required
+fields, scalar references and closed objects; URL canonicality and Digest pad bits
+are additional normative prose checks. Existing artifact hashes remain asserted.
+The packed consumer exercises all eleven kinds, a nonempty ordered Registry with
+duplicates, exact nested ceilings, private-path restrictions and NodeNext kind
+narrowing after decoder-union widening, on the current runtime and optional floor.

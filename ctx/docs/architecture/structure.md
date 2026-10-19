@@ -3,7 +3,7 @@
 - Path: `ctx/docs/architecture/structure.md`
 - Changed: `20261019`
 
-Codec/Security/Rules and replaceable Crypto architecture are **accepted** under [A12](decisions.md). [Internal/Raw](../code/raw.md) and the [four-kind communication Codec](../code/codec.md) are implemented. Other capability modules and remaining signatures are proposed.
+Codec/Security/Rules and replaceable Crypto architecture are **accepted** under [A12](decisions.md). [Internal/Raw](../code/raw.md) and the [eleven-kind communication Codec](../code/codec.md) are implemented. Other capability modules and remaining signatures are proposed.
 
 ## Dependency Direction
 
@@ -20,7 +20,7 @@ No dependency in either direction between Wire and Gate API is needed to share t
 | Surface / proposed physical module | Responsibility | Private implementation concerns |
 | --- | --- | --- |
 | internal `src/Internal/Raw.mjs` (implemented) | Strict bounded raw JSON. | Lexical guard, native materialization, immutable JSON; no schema or authority. |
-| `codec` / `src/Codec.mjs` (four-kind subset implemented) | channel.hello/ready/identity.query/identity encode/decode; Definition assessment remains future. | Injected Raw for decode; shared Internal/Communication fixed field/Digest/UUID checks for both producers. |
+| `codec` / `src/Codec.mjs` (eleven-kind subset implemented) | Four channel plus seven Office connection/registry/signout kinds (11/22) encode/decode; Definition assessment remains future. | Injected Raw for decode; shared Internal/Communication fixed closed fields, MountView arrays, Digest/UUID/Code/Origin checks and nested output ceilings for both producers. |
 | `security` / `src/Security.mjs` | Sign/verify exact logical bytes; protocol-specific derivations and fresh nonces. | Header enforcement, JWS segment boundaries, hashing/JCS, immutable verified records. |
 | `rules` / `src/Rules.mjs` | Context and evidence checks, replay/sequence transitions, Snapshot comparison, conservative time. | Fixed type-to-role/domain rules; overflow-safe integer helpers. |
 | `crypto/webcrypto` / `src/Runtime/WebCrypto.mjs` | First-party provider implementing the Crypto contract. | JOSE and host Web Crypto handles; no private-key export or automatic key generation. |

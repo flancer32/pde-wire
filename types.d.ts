@@ -12,6 +12,8 @@ export interface WireFailure extends Error {readonly code: WireFailureCode}
 /** Canonical scalar strings are checked at runtime; types do not confer authority. */
 export type Digest = string;
 export type UUID = string;
+export type Code = string;
+export type Origin = string;
 export interface ChannelHello {
     readonly kind: 'channel.hello'; readonly cv: 1; readonly channel: Digest;
 }
@@ -26,12 +28,49 @@ export interface ChannelIdentity {
 }
 /** Only the four implemented channel kinds, not the full CommunicationMessage schema. */
 export type ChannelCommunicationMessage = ChannelHello | ChannelReady | ChannelIdentityQuery | ChannelIdentity;
-export type DecodeCommunication = (input: {readonly bytes: Uint8Array; readonly limits: Limits}) => ChannelCommunicationMessage;
-export type EncodeCommunication = (input: {readonly message: ChannelCommunicationMessage; readonly limits: Limits}) => Uint8Array;
+export interface MountView {
+    readonly desk: UUID;
+    readonly origin: Origin;
+    readonly office: UUID;
+    readonly officeCode: Code;
+    readonly mountCode: Code;
+}
+export interface OfficeConnected {
+    readonly kind: 'office.connected'; readonly cv: 1; readonly connection: Digest;
+}
+export interface OfficeAttach {
+    readonly kind: 'office.attach'; readonly cv: 1; readonly connection: Digest;
+    readonly request: Digest; readonly account: UUID; readonly office: UUID;
+}
+export interface OfficeAttached {
+    readonly kind: 'office.attached'; readonly cv: 1; readonly connection: Digest;
+    readonly request: Digest; readonly account: UUID; readonly office: UUID;
+}
+export interface OfficeRegistryQuery {
+    readonly kind: 'office.registry.query'; readonly cv: 1; readonly request: Digest; readonly account: UUID;
+}
+export interface OfficeRegistry {
+    readonly kind: 'office.registry'; readonly cv: 1; readonly request: Digest;
+    readonly account: UUID; readonly mounts: readonly MountView[];
+}
+export interface OfficeSignout {
+    readonly kind: 'office.signout'; readonly cv: 1; readonly request: Digest;
+    readonly connection: Digest; readonly account: UUID; readonly office: UUID;
+}
+export interface OfficeSignedout {
+    readonly kind: 'office.signedout'; readonly cv: 1; readonly request: Digest;
+    readonly connection: Digest; readonly account: UUID; readonly office: UUID;
+}
+export type OfficeCommunicationMessage = OfficeConnected | OfficeAttach | OfficeAttached |
+    OfficeRegistryQuery | OfficeRegistry | OfficeSignout | OfficeSignedout;
+/** Exactly eleven implemented cv:1 kinds, not the complete normative 22-kind profile. */
+export type SupportedCommunicationMessage = ChannelCommunicationMessage | OfficeCommunicationMessage;
+export type DecodeCommunication = (input: {readonly bytes: Uint8Array; readonly limits: Limits}) => SupportedCommunicationMessage;
+export type EncodeCommunication = (input: {readonly message: SupportedCommunicationMessage; readonly limits: Limits}) => Uint8Array;
 /** Structural collaborator contracts keep public declarations independent of private sources. */
 export interface RawBoundary {parse(input: {readonly bytes: Uint8Array; readonly limits: Limits}): JsonValue}
 export interface CommunicationValidator {
-    validate(message: unknown): ChannelCommunicationMessage;
+    validate(message: unknown, limits?: Limits): SupportedCommunicationMessage;
     readLimits(limits: unknown): Limits;
 }
 export type DecodeCommunicationProducer = (dependencies: {raw: RawBoundary; communication: CommunicationValidator}) => DecodeCommunication;
@@ -41,6 +80,7 @@ declare global {
     type Pde_Wire_Internal_FailureCode = 'INVALID_INPUT' | 'MALFORMED' | 'LIMIT_EXCEEDED';
     type Pde_Wire_FailureCode = WireFailureCode;
     type Pde_Wire_Limits = Limits;
+    type Pde_Wire_SupportedCommunicationMessage = SupportedCommunicationMessage;
     type Pde_Wire_ChannelCommunicationMessage = ChannelCommunicationMessage;
     type Pde_Wire_DecodeCommunication = DecodeCommunication;
     type Pde_Wire_EncodeCommunication = EncodeCommunication;

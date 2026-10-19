@@ -1,7 +1,7 @@
 import type {DecodeCommunicationProducer, EncodeCommunicationProducer} from './types.js';
 /**
  * TeqFW producers, not their callable products: resolve the named `$` DI identifiers.
- * Supports only cv:1 channel.hello, channel.ready, channel.identity.query and channel.identity.
+ * Supports eleven cv:1 channel and Office connection/registry/signout kinds.
  * This subset cannot establish complete cv:1 interoperability, channel trust or authority.
  * Products are synchronous, require explicit Limits, and throw bounded WireFailure errors.
  */

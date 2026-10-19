@@ -13,7 +13,7 @@
 | A4 | Invocation budget starts at normalized Gate Core entry before Core checks/async work; pre-entry external authentication/parsing excluded. All later Core work/Timeout determination/preparation counts. This is already accepted upstream, not awaiting approval. |
 | A5 | No automatic Invocation retry/alternate route/queue; current Desk authority survives neither revocation nor deletion merely because Admission occurred. Timely admitted continuation and bounded original-result exceptions remain required. Account deletion blocks Gate results. |
 | A6 | TeqFW first-party modular monoliths with native ESM, explicit injection, application-owned Composition Roots; independent implementations interoperate through Wire, without npm/TeqFW adoption. Correctness/security → simplicity → rapid evolution → availability. |
-| A7 | Strict Raw and the four-kind channel Codec are implemented; other communication kinds, Definition, Security/Rules/Crypto remain future scope. Accepted capability architecture is distinct from implementation evidence. |
+| A7 | Strict Raw and the eleven-kind channel/Office Codec are implemented; the other eleven communication kinds, Definition, Security/Rules/Crypto remain future scope. Accepted capability architecture is distinct from implementation evidence. |
 | A8 | Node >=24.0.0, stable native APIs, ESM and Web Crypto; no obsolete-runtime compatibility pipeline/fallback. Development Node declarations use major 24. |
 | A9 | All ordinary first-party modules use TeqFW DI for internal, npm and provider dependencies; static imports only at application Composition Roots. No second dependency mechanism. |
 | A10 | Pure utility named exports have no redundant default-object duplicates. Dependency-bearing functions use supported injected producers, not classes solely for DI. |
@@ -22,7 +22,7 @@
 ## A12: Capability Surfaces and Namespace — Accepted
 
 On 2026-10-19, the human architect's “Approved Contracts, DI Namespaces, and First Executable Gate Slice” instruction explicitly accepts Codec, Security and Rules as the public capability surfaces, replaceable Crypto provider architecture and `Pde_Wire_` as the DI prefix. Wire owns no persistent state, authority manager, transport or Composition Root. That approval increment was documentation-only; the subsequent explicit Strict Raw JSON task authorizes the implementation described below.
-This accepts the capability split in P1 and the prefix/provider allocation in P6. It does not automatically accept exact helper signatures, WebCrypto/JOSE adapter requirements, npm exports, library pins, generated-validator technique, source distribution/update policy or versioning. The corrective decisions below now select artifact distribution/development policy while preserving the remaining evidence gates. At the Strict Raw increment, namespace metadata mapped only Internal/Raw. The subsequent Codec slice adds actual src/Codec.mjs and src/Internal/Communication.mjs under the same mapping; the public /codec export and declarations are implemented for four kinds (E4).
+This accepts the capability split in P1 and the prefix/provider allocation in P6. It does not automatically accept exact helper signatures, WebCrypto/JOSE adapter requirements, npm exports, library pins, generated-validator technique, source distribution/update policy or versioning. The corrective decisions below now select artifact distribution/development policy while preserving the remaining evidence gates. At the Strict Raw increment, namespace metadata mapped only Internal/Raw. The subsequent Codec slice adds actual src/Codec.mjs and src/Internal/Communication.mjs under the same mapping; the public /codec export and declarations are implemented for eleven kinds (E4).
 
 ## Corrective Decisions — Accepted
 
@@ -45,7 +45,7 @@ Priority is correctness and security → simplicity → rapid evolution → avai
 | I1 | Unpublished first-party dependencies use GitHub `main` in manifests, or selected published npm versions. No cross-repository file/link/workspace/absolute paths or human-selected commit pins. Commit ordinary npm lockfiles; separately refresh and check actual current main. The Raw increment adds only the development host @teqfw/di; no production dependency is needed. |
 | I2 | Carry exact reviewed normative resources locally, with source revision/path, hash, destination and license/provenance under the [distribution policy](sources.md#artifact-distribution-policy). No runtime GitHub/schema fetch. Provenance revisions identify copied bytes; they are distinct from moving dependency branches. |
 | I3 | A strict bounded raw-input adapter preserves lexical evidence before ordinary JSON materialization. Compare maintained tooling and a minimal lexical guard using the [candidate assessment](../environment/dependencies.md); the Raw implementation decision below selects a lexical guard after installed-source evaluation. |
-| I4 | The [Codec foundation plan](../code/overview.md#first-codec-increment) has delivered strict Raw, four channel communication kinds, real DI and independent consumers. Remaining foundation work is the other 18 communication kinds and Definition handling. Signed processing and Crypto remain later work. |
+| I4 | The [Codec foundation plan](../code/overview.md#first-codec-increment) has delivered strict Raw, four channel and seven Office communication kinds, real DI and independent consumers. Remaining foundation work is the other eleven communication kinds and Definition handling. Signed processing and Crypto remain later work. |
 
 ## Still Requiring Implementation Evidence
 
@@ -54,7 +54,7 @@ Priority is correctness and security → simplicity → rapid evolution → avai
 | E1 | Momoa versus another maintained parser/tokenizer or a minimal lexical guard: exact duplicate, Unicode, numeric, grammar and resource-limit behavior on real negative fixtures. Satisfied for Raw by the implementation decision and tests below; future parser changes require requalification. |
 | E2 | Whether optional Ajv development-time generation saves enough complexity; exact generated module shape, helper closure, license inventory, reproducibility and TeqFW compatibility. Fixed shape checks must not claim full Draft 2020-12 validation. |
 | E3 | Preferred JOSE/canonicalize adapters: exact Ed25519/serialization/failure behavior, actual Node/Web Crypto interoperability and deterministic vectors. No library installed or runtime-qualified in this corrective task. |
-| E4 | Public decodeCommunication/encodeCommunication exports, named-producer DI and strict installed NodeNext declarations are qualified for the four-kind subset. Other public signatures/exports retain their implementation evidence gates. |
+| E4 | Public decodeCommunication/encodeCommunication exports, named-producer DI and strict installed NodeNext declarations are qualified for the eleven-kind subset. Other public signatures/exports retain their implementation evidence gates. |
 | E5 | Production persistence, atomicity, clocks/suspension, browser/runtime qualification, independent endpoints and publication/release policy. Node 26 availability creates no qualification or new minimum. |
 
 Previous P1/P6 architecture is accepted in A12; P2's no-storage boundary remains accepted while its exact transition signatures remain future design. P3's mandatory Momoa/Ajv set is withdrawn. P5 distribution direction is selected as I2. P7 exact initial first-party manifest pins are superseded by I1; release readiness remains E5. P8 becomes I4, without authorizing executable Wire work in this corrective task.
@@ -85,7 +85,7 @@ metadata rather than inventing collaborators. Platform primitives are not npm mo
 The package has no runtime dependencies; @teqfw/di 2.11.0 is the development test host.
 
 
-## Implemented Decision: First Communication Codec Slice
+## Historical Implemented Decision: First Communication Codec Slice
 
 The explicit First Communication Codec Slice task authorizes public codec producers
 for exactly channel.hello, channel.ready, channel.identity.query and channel.identity.
@@ -98,3 +98,17 @@ JCS is justified. Real Container, artifact and declaration tests qualify this ch
 Exact reviewed schemas and examples are committed with provenance/license for audit;
 neither is runtime-required by fixed checks, so neither ships in the npm artifact.
 Full communication coverage and Definition checks remain future work.
+
+
+## Implemented Decision: Office Connection and Registry Codec
+
+The subsequent Office connection/registry/signout task extends the same producers
+and Internal/Communication validator with seven closed message kinds: 11 of the
+normative 22 cv:1 kinds. No DI identity, runtime export or production dependency is added.
+MountView adds exact UUID/Code/canonical HTTPS Origin checks and a closed array of
+closed records. Known-shape depth/token preflight and incremental exact JSON byte
+accounting run before output copying; there is no general object-walker framework.
+A detached frozen array preserves order and duplicates. Public SupportedCommunicationMessage
+widens decoder results deliberately while ChannelCommunicationMessage remains exact.
+Registry discovery, attachment, authentication, correlation and signout effects stay
+with the host; checkCommunicationContext and the remaining eleven kinds stay future.

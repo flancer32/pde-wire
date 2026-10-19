@@ -1,4 +1,4 @@
-# Implemented Four-Kind Communication Codec
+# Implemented Eleven-Kind Communication Codec
 
 - Path: `ctx/docs/code/codec.md`
 - Changed: `20261019`
@@ -10,11 +10,11 @@
 Their synchronous callable products are:
 
 ```js
-decodeCommunication({bytes, limits}); // -> ChannelCommunicationMessage
+decodeCommunication({bytes, limits}); // -> SupportedCommunicationMessage
 encodeCommunication({message, limits}); // -> Uint8Array
 ```
 
-Only `cv:1` and the following four closed objects are implemented:
+Only `cv:1` and the following eleven closed objects are implemented:
 
 | Kind / normative $defs entry | Exact required own fields |
 | --- | --- |
@@ -22,35 +22,51 @@ Only `cv:1` and the following four closed objects are implemented:
 | channel.ready | kind, cv, channel |
 | channel.identity.query | kind, cv, channel, query |
 | channel.identity | kind, cv, channel, query, desk |
+| office.connected | kind, cv, connection |
+| office.attach / office.attached | kind, cv, connection, request, account, office |
+| office.registry.query | kind, cv, request, account |
+| office.registry | kind, cv, request, account, mounts |
+| office.signout / office.signedout | kind, cv, request, connection, account, office |
 
-This is a subset of the 22-kind CommunicationMessage schema. It cannot establish
+This implements 11 communication kinds out of the normative 22-kind cv:1 profile. It cannot establish
 complete cv:1 interoperability for a Gate, Office or Desk. No other kind is partly
 handled, forwarded, repaired or automatically answered. Structural validation
 establishes no channel readiness, identity, trust, authorization or delivery.
 Definition checking, signatures, JWS, Crypto/JCS, replay/session Rules, routing,
-transport, storage and remaining 18 kinds are unimplemented.
+transport, storage and remaining eleven kinds are unimplemented.
 
 ## Shape, Scalars and Data
 
 Internal/Communication exposes fixed private checks shared through DI by both
-Codec producers. Its correspondence test checks all four complete schema entries,
+Codec producers. Its correspondence test checks all eleven complete schema entries and MountView,
 required/property lists, additionalProperties:false and scalar references against
 [the exact reviewed source](../architecture/sources.md#codec-artifact-snapshot).
 No runtime schema compiler, Ajv, generic registry or second schema language exists.
 
-kind is the exact selected string and cv is numeric 1. channel/query are exactly
+kind is the exact selected string and cv is numeric 1. channel/query/connection/request are exactly
 43 ASCII base64url characters encoding 32 bytes, without padding; the final sextet
 has zero low two bits (one of AEIMQUYcgkosw048). This fully enforces canonical
-encoding, not just the schema's lexical prefilter. desk matches the exact lowercase
+encoding, not just the schema's lexical prefilter. desk/account/office match the exact lowercase
 8-4-4-4-12 hexadecimal UUID shape. No version or variant restriction is added;
 canonical v1/v4/v7 and other schema-permitted nibbles are accepted.
+
+MountView has exactly desk, origin, office, officeCode and mountCode. Code is ASCII
+[a-z][a-z0-9_]*, maximum 32 characters; no normalization occurs. Origin matches the
+normative HTTPS lexical prefilter and must equal standard URL.origin exactly:
+HTTPS DNS/IPv6 and nondefault ports work; credentials, paths, queries, fragments,
+default-port spelling, host case/IDN/whitespace normalization and malformed hosts/
+ports reject. No DNS/HTTP validation occurs. An origin grants no endpoint trust.
 
 Every required property must be an enumerable own data property. Additional string,
 symbol and nonenumerable properties reject; accessors and custom prototypes reject
 without execution. Ordinary current-realm and null-prototype records are supported.
 Unsupported outbound values never reach JSON.stringify. The validator first checks
-the complete field inventory and values, then constructs a frozen null-prototype
-record of the same scalar data. No data is dropped, normalized, coerced or defaulted.
+the complete field inventory and values, then constructs frozen null-prototype
+records. Registry mounts is an ordinary detached frozen array of frozen records.
+Empty/nonempty arrays are valid; each element must be a closed MountView record.
+Array holes, symbols, hidden properties, accessors and unexpected own array properties
+reject. Order and duplicate entries are preserved; no sorting, deduplication or
+registry authority checks occur. No data is dropped, normalized, coerced or defaulted.
 Caller messages and received byte views remain untouched; decoded results are detached
 and immutable, output bytes are fresh caller-owned arrays. Hostile Proxies/compromised
 intrinsics are outside the trusted in-process call model, as in the Raw contract.
@@ -58,18 +74,27 @@ intrinsics are outside the trusted in-process call model, as in the Raw contract
 Decode invokes [Raw](raw.md) exactly once, preserving its byte/JSON/Unicode/number/
 duplicate evidence checks, then validates the closed protocol object. Raw continues
 to accept extensions in arbitrary JSON; Codec rejects protocol extras. Encode checks
-the outbound object directly and serializes only the fresh scalar record: no caller
+the outbound object directly and serializes only fresh checked records/arrays: no caller
 toJSON hooks, reparsing cycle or JCS. Supported complete data survives encode/decode;
 member order and whitespace have no canonicalization or byte reproduction promise.
 
 ## Limits and Errors
 
 limits requires own data maxBytes/maxDepth/maxTokens positive safe integers, without
-defaults. Decode uses Raw's exact conventions. Encode depth is exactly 1, so every
-valid positive maxDepth permits it; invalid zero depth is INVALID_INPUT. A flat
-n-member object has 4n+1 tokens (13, 17 or 21). Equality with limits passes. Encode
-checks tokens before serialization and actual UTF-8 output length before return.
-The closed scalar lengths bound its serialization independently of caller ceilings.
+defaults. Decode uses Raw's exact conventions. Flat messages have depth 1 and
+4n+1 tokens for n fields. Registry has depth 2 with empty mounts, depth 3 otherwise.
+For m MountViews it has 22 tokens when m=0 and 21+22m tokens otherwise. Each MountView
+adds a 21-token five-field object and the applicable array comma. Equality passes.
+
+Encode passes validated ceilings to Internal/Communication. It checks known-shape
+depth/tokens from the own array length before walking elements, then incrementally
+accounts for exact JSON punctuation, property names and escaped scalar byte lengths.
+All accepted scalars are ASCII. An origin's length is checked against the remaining
+byte allowance before URL parsing/escaping. No hidden maximum is imposed. Validation
+and all ceilings complete before the detached output graph is allocated. There is
+no generic recursive object walker, schema runtime or encode/decode round trip.
+Codec also checks the actual serialized UTF-8 size before return. Decode calls Raw
+once; its already bounded result needs no second limit pass or reparsing.
 
 Errors are ordinary Error objects with fixed bounded messages and code, no cause or
 raw data. Invalid wrappers/missing local bytes/message/limits or invalid ceilings
@@ -80,7 +105,7 @@ unknown data conforms to any unimplemented schema. For an unsupported kind it me
 only that this implementation does not handle that kind. It proves no cryptographic
 authentication, sender/channel trust or validity for processing by another component.
 Raw parsing success does not validate that kind's required fields or full structure.
-No version negotiation, automatic fallback or validation of the remaining 18 kinds
+No version negotiation, automatic fallback or validation of the remaining eleven kinds
 is performed. Missing/non-string/empty kind, missing/wrong-type/noninteger cv and invalid container shape are MALFORMED.
 LIMIT_EXCEEDED identifies explicit byte/depth/token ceilings. Checks fail at the
 first observed failure; a raw ceiling may precede a later shape/version error.
@@ -95,11 +120,28 @@ Composition Roots resolve these products; no application-owned Preprocessor is n
 Singleton returns one callable per Container, Transient ($$) returns fresh callables,
 and Direct selected exports are producers, not decoders/encoders.
 
-Root types.d.ts remains canonical and type-only. It declares the exact four-kind
-ChannelCommunicationMessage union, scalar aliases, Limits, WireFailure and distinct
-callable/producer types with structural collaborator contracts. codec.d.mts describes
+Root types.d.ts remains canonical and type-only. It preserves the exact four-kind
+ChannelCommunicationMessage union, adds seven Office interfaces/OfficeCommunicationMessage,
+MountView, Code/Origin aliases and the exact eleven-kind SupportedCommunicationMessage.
+DecodeCommunication returns the widened union; consumers must narrow by kind before
+assuming channel-only fields. EncodeCommunication accepts the same combined union.
+Registry arrays and entries are readonly. Limits, WireFailure and distinct
+callable/producer types retain structural collaborator contracts. The private validator
+accepts optional already-validated outbound limits; public producer DI identifiers
+and dependency metadata are unchanged. codec.d.mts describes
 only the codec runtime subpath and references root declarations; no private source
 analysis is required. Runtime exports are only codec; Raw and the validator remain
 closed npm paths, as do unimplemented Security/Rules/Crypto. Schemas/provenance and
 examples are authoring/test resources excluded from the tarball: fixed checks require
 no runtime artifacts. See [tests](testing.md) for independent consumer qualification.
+
+
+## Office Host Responsibilities
+
+Connection labels remain volatile host-owned data. Structural success does not attach
+an Office, authenticate a Human Session or account association, match an outstanding
+request, query registry topology or perform signout/revocation. Registry data proves
+no Person approval, Gate–Desk trust, Grants, Operator Permissions or usable Secure
+Session. Gate/Office own authenticated account-scoped discovery and current topology.
+Codec performs no CSRF, transport, persistence, allocation, retries or follow-up
+messages. checkCommunicationContext remains unimplemented.
