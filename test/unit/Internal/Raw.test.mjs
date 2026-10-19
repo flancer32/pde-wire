@@ -147,3 +147,66 @@ test('optional exact root integer fields retain numeric evidence without changin
     assert.equal(exact('{"nested":{"time":1.00000000000000001},"other":1e-4000}').nested.time, 1);
     assert.throws(() => exact('{"\\u0074ime":1.00000000000000001}'), {code: 'MALFORMED'});
 });
+
+test('selected integer names apply only to root object members, including the empty name', async () => {
+    const raw = await (await compose()).get('Pde_Wire_Internal_Raw$');
+    const selected = text => raw.parse({bytes: encoder.encode(text), limits}, ['']);
+    assert.deepEqual(selected('[-1,1.5,1e-4000]'), [-1, 1.5, 0]);
+    assert.deepEqual(selected('{"nested":{"":1.5},"array":[1.5]}'), {nested: {'': 1.5}, array: [1.5]});
+    assert.throws(() => selected('{"":1.00000000000000001}'), {code: 'MALFORMED'});
+});
+
+test('numeric policy arguments never execute caller accessors or collection methods', async () => {
+    const raw = await (await compose()).get('Pde_Wire_Internal_Raw$');
+    const input = {bytes: encoder.encode('{"time":1}'), limits};
+    let reads = 0;
+    const selectors = Object.defineProperty(['time'], 'includes', {get() {reads++; return () => false;}});
+    assert.equal(raw.parse(input, selectors).time, 1);
+    const accessor = Object.defineProperty(['time'], '0', {get() {reads++; return 'time';}});
+    for (const policy of [null, 'time', {}, [1], new Array(1), accessor]) {
+        assert.throws(() => raw.parse(input, policy), {code: 'INVALID_INPUT'});
+    }
+    for (const policy of [null, 1, 'true', {}]) {
+        assert.throws(() => raw.parse(input, [], policy), {code: 'INVALID_INPUT'});
+    }
+    assert.equal(reads, 0);
+});
+
+test('integer-only numeric policy preserves exact signed integers without restricting ordinary Resource JSON', async () => {
+    const raw = await (await compose()).get('Pde_Wire_Internal_Raw$');
+    const integers = text => raw.parse({bytes: encoder.encode(text), limits}, [], true);
+    for (const token of ['-1', '-0', '0e99999', '1.0', '10e-1', '-90071992547409910e-1']) {
+        assert.equal(integers(token), Number(token));
+        assert.equal(integers(`{"nested":[${token}]}`).nested[0], Number(token));
+    }
+    for (const token of ['0.5', '1.00000000000000001', '0.999999999999999999', '1e-4000', '-1e-4000']) {
+        assert.throws(() => integers(`{"nested":[${token}]}`), {code: 'MALFORMED'});
+        assert.equal(raw.parse({bytes: encoder.encode(token), limits}), Number(token));
+    }
+});
+
+test('decimal and exponent classification agrees with an independent bounded BigInt rational oracle', async () => {
+    const raw = await (await compose()).get('Pde_Wire_Internal_Raw$');
+    const maximum = 9007199254740991n;
+    const coefficients = [0n, 1n, 10n, 125n, maximum - 1n, maximum, maximum + 1n, maximum * 10n + 1n];
+    for (const coefficient of coefficients) for (const decimals of [0, 1, 3, 18]) {
+        const digits = coefficient.toString().padStart(decimals + 1, '0');
+        const mantissa = decimals ? digits.slice(0, -decimals) + '.' + digits.slice(-decimals) : digits;
+        for (let exponent = -4; exponent <= 4; exponent++) for (const negative of [false, true]) {
+            const text = `${negative ? '-' : ''}${mantissa}e${exponent}`;
+            // Bounded rational arithmetic uses neither production's significant-digit
+            // trimming nor its exponent saturation/comparison strategy.
+            const numerator = coefficient * 10n ** BigInt(Math.max(0, exponent));
+            const denominator = 10n ** BigInt(decimals + Math.max(0, -exponent));
+            const integral = numerator % denominator === 0n;
+            const safe = !integral || numerator / denominator <= maximum;
+            const binary = Number(text);
+            const ordinary = safe && Number.isFinite(binary) && (!Number.isInteger(binary) || Number.isSafeInteger(binary));
+            for (const integersOnly of [false, true]) {
+                const call = () => raw.parse({bytes: encoder.encode(text), limits}, [], integersOnly);
+                if (ordinary && (!integersOnly || integral)) assert.equal(call(), binary, text);
+                else assert.throws(call, {code: 'MALFORMED'}, text);
+            }
+        }
+    }
+});

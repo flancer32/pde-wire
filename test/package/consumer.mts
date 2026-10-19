@@ -138,6 +138,17 @@ encode({message: {kind: 'gate.prepare', cv: 1, account: uuid, office: uuid, desk
 type Remaining = 'office.not-forwarded' | 'office.observation' | 'communication.unsupported' | 'admin.request' | 'admin.evidence';
 type AssertNever<T extends never> = T;
 type AllFinalKinds = AssertNever<Exclude<Remaining, SupportedCommunicationMessage['kind']>>;
+type ExpectedKinds = 'channel.hello' | 'channel.ready' | 'channel.identity.query' | 'channel.identity' |
+    'office.connected' | 'office.attach' | 'office.attached' | 'office.registry.query' | 'office.registry' |
+    'office.signout' | 'office.signedout' | 'gate.transit' | 'office.transit' | 'channel.transit' |
+    'gate.prepare' | 'office.prepared' | 'gate.prepared' | Remaining;
+type NoMissingKinds = AssertNever<Exclude<ExpectedKinds, SupportedCommunicationMessage['kind']>>;
+type NoExtraKinds = AssertNever<Exclude<SupportedCommunicationMessage['kind'], ExpectedKinds>>;
+type ExactChannelKinds = AssertNever<Exclude<ChannelCommunicationMessage['kind'],
+    'channel.hello' | 'channel.ready' | 'channel.identity.query' | 'channel.identity'>>;
+type ExactOfficeKinds = AssertNever<Exclude<OfficeCommunicationMessage['kind'],
+    'office.connected' | 'office.attach' | 'office.attached' | 'office.registry.query' | 'office.registry' |
+    'office.signout' | 'office.signedout'>>;
 void [incompleteRoute, extraRoute, readyReason, missingReason, failedSession, missingSession, extraPrepare];
 
 const notForwarded: OfficeNotForwarded = {kind: 'office.not-forwarded', cv: 1, connection: digest,
@@ -170,9 +181,9 @@ if (decoded.kind === 'admin.evidence' && decoded.endpoint === 'gate') {
     const operation: 'remove-gate' | 'reassociate' = decoded.operation; void operation;
 }
 // @ts-expect-error Reassociation requires targetOffice.
-const missingTarget: AdminRequest = {...remove, operation: 'reassociate'};
+const missingTarget: AdminRequest = {kind: 'admin.request', cv: 1, action: digest, account: uuid, desk: uuid, expectedAuthorization: digest, operation: 'reassociate'};
 // @ts-expect-error set-grants requires grants.
-const missingGrants: AdminRequest = {...remove, operation: 'set-grants'};
+const missingGrants: AdminRequest = {kind: 'admin.request', cv: 1, action: digest, account: uuid, desk: uuid, expectedAuthorization: digest, operation: 'set-grants'};
 // @ts-expect-error Removal forbids targetOffice.
 const forbiddenTarget: AdminRequest = {...remove, targetOffice: uuid};
 // @ts-expect-error Removal forbids grants.

@@ -11,7 +11,9 @@ test('decoder invokes the substituted Raw once with original input, then validat
     const parsed = {extension: 'retained by Raw'};
     const result = Object.freeze({...examples['channel.hello']});
     const calls = [];
-    const c = await setup({parse: (value, integers) => {assert.deepEqual(integers, ['startMs', 'timeoutMs', 'gateMs']); calls.push(['raw', value]); return parsed;}}, {
+    const c = await setup({parse: (value, fields, integersOnly) => {
+        assert.deepEqual(fields, []); assert.equal(integersOnly, true); calls.push(['raw', value]); return parsed;
+    }}, {
         validate: value => {calls.push(['validate', value]); return result;},
     });
     const decode = await c.get('Pde_Wire_Codec__decodeCommunication$');

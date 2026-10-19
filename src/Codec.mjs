@@ -12,8 +12,9 @@
  */
 export function decodeCommunication({raw, communication}) {
     return function (input) {
-        // Raw owns local input validation and all byte/lexical limits, once.
-        return communication.validate(raw.parse(input, ['startMs', 'timeoutMs', 'gateMs']));
+        // Every communication number is an integer, including version constants
+        // inside arrays. Preserve that evidence before binary64 rounding.
+        return communication.validate(raw.parse(input, [], true));
     };
 }
 

@@ -9,6 +9,17 @@ const container = await compose({appRoot: root});
 const raw = await container.get('Pde_Wire_Internal_Raw$');
 const limits = {maxBytes: 10000, maxDepth: 10, maxTokens: 100};
 const parse = text => raw.parse({bytes: new TextEncoder().encode(text), limits});
+// Count the serialized lexemes independently of the production shape formulas.
+const jsonLimits = message => {
+    const text = JSON.stringify(message);
+    const tokens = text.match(/"(?:[^"\\]|\\.)*"|[{}\[\]:,]|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null/g);
+    let depth = 0, maxDepth = 0;
+    for (const token of tokens) {
+        if (token === '{' || token === '[') maxDepth = Math.max(maxDepth, ++depth);
+        if (token === '}' || token === ']') depth--;
+    }
+    return {maxBytes: new TextEncoder().encode(text).length, maxDepth, maxTokens: tokens.length};
+};
 assert.deepEqual(parse('{"extension":{"customAttribute":true},"__proto__":{"safe":1}}'),
     JSON.parse('{"extension":{"customAttribute":true},"__proto__":{"safe":1}}'));
 assert(Object.isFrozen(parse('{"a":[{}]}').a[0]));
@@ -46,9 +57,13 @@ for (const kind of ['channel.hello', 'channel.ready', 'channel.identity.query', 
     const result = decode({bytes: output, limits});
     assert.deepEqual(JSON.parse(JSON.stringify(result)), message);
     assert(Object.isFrozen(result));
-    const exact = {maxBytes: output.length, maxDepth: kind === 'office.registry' || message.route || message.supported ? 2 : 1,
-        maxTokens: kind === 'office.registry' ? 22 : 4 * Object.keys(message).length + 1 + (message.route ? 8 : 0) + (message.supported ? 2 : 0)};
+    const exact = jsonLimits(message);
+    assert.equal(output.length, exact.maxBytes);
     assert.deepEqual(JSON.parse(JSON.stringify(decode({bytes: encode({message, limits: exact}), limits: exact}))), message);
+    for (const token of ['1.00000000000000001', '0.999999999999999999', '1e-4000']) {
+        const text = JSON.stringify(message).replace('"cv":1', `"c\\u0076":${token}`);
+        assert.throws(() => decode({bytes: new TextEncoder().encode(text), limits}), {code: 'MALFORMED'});
+    }
     for (const invalid of [{...message, extension: true}, {...message, [Object.hasOwn(message, 'channel') ? 'channel' :
             Object.hasOwn(message, 'connection') ? 'connection' : 'request']: 'A'.repeat(42) + 'B'}]) {
         assert.throws(() => encode({message: invalid, limits}), {code: 'MALFORMED'});
@@ -80,7 +95,7 @@ const mount = {desk: 'abcdef01-abcd-7abc-8abc-0123456789ab', origin: 'https://[2
 const registry = {...examples['office.registry'], mounts: [{...mount}, {...mount, mountCode: 'other'}, {...mount}]};
 const before = structuredClone(registry);
 const output = encode({message: registry, limits});
-const exact = {maxBytes: output.length, maxDepth: 3, maxTokens: 87};
+const exact = jsonLimits(registry);
 const result = decode({bytes: encode({message: registry, limits: exact}), limits: exact});
 assert.deepEqual(JSON.parse(JSON.stringify(result)), before);
 assert.deepEqual(registry, before);
@@ -131,9 +146,7 @@ const prepared = examples['office.prepared'];
 for (const message of [{...prepared, session: 'A'.repeat(43)},
     ...['', '雪😀é', '"\\\n\u0000'].map(reason => ({...prepared, status: 'failed', reason}))]) {
     const output = encode({message, limits});
-    const text = JSON.stringify(message);
-    const exact = {maxBytes: new TextEncoder().encode(text).length, maxDepth: 2,
-        maxTokens: text.match(/"(?:[^"\\]|\\.)*"|[{}\[\]:,]|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null/g).length};
+    const exact = jsonLimits(message);
     assert.equal(output.length, exact.maxBytes);
     assert.deepEqual(JSON.parse(JSON.stringify(decode({bytes: encode({message, limits: exact}), limits: exact}))), message);
     for (const key of Object.keys(exact)) {
@@ -170,10 +183,7 @@ for (const certainty of ['confirmed', 'inferred', 'unknown', 'contradictory']) f
 for (const layer of ['logical', 'communication']) finalMessages.push({...examples['communication.unsupported'], layer});
 finalMessages.push({...examples['office.not-forwarded'], reason: ''});
 for (const message of finalMessages) {
-    const text = JSON.stringify(message);
-    const exact = {maxBytes: new TextEncoder().encode(text).length,
-        maxDepth: message.route || message.grants || message.supported ? 2 : 1,
-        maxTokens: text.match(/"(?:[^"\\]|\\.)*"|[{}\[\]:,]|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null/g).length};
+    const exact = jsonLimits(message);
     const output = encode({message, limits: exact});
     const result = decode({bytes: output, limits: exact});
     assert.deepEqual(JSON.parse(JSON.stringify(result)), message);
@@ -199,3 +209,7 @@ for (const message of [
     assert.throws(() => decode({bytes: new TextEncoder().encode(JSON.stringify(message)), limits}), {code: 'MALFORMED'});
 }
 console.log('Installed complete 22-kind communication consumer passed');
+const hint = JSON.stringify(examples['communication.unsupported']);
+assert.throws(() => decode({bytes: new TextEncoder().encode(hint.replace('[1]', '[1.00000000000000001]')), limits}), {code: 'MALFORMED'});
+assert.deepEqual(raw.parse({bytes: new TextEncoder().encode('[-1,1.5]'), limits}, ['']), [-1, 1.5]);
+console.log('Installed stabilization regressions passed');

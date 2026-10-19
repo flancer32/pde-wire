@@ -139,7 +139,9 @@ export type SupportedCommunicationMessage = ChannelCommunicationMessage | Office
 export type DecodeCommunication = (input: {readonly bytes: Uint8Array; readonly limits: Limits}) => SupportedCommunicationMessage;
 export type EncodeCommunication = (input: {readonly message: SupportedCommunicationMessage; readonly limits: Limits}) => Uint8Array;
 /** Structural collaborator contracts keep public declarations independent of private sources. */
-export interface RawBoundary {parse(input: {readonly bytes: Uint8Array; readonly limits: Limits}, integerFields?: readonly string[]): JsonValue}
+export interface RawBoundary {
+    parse(input: {readonly bytes: Uint8Array; readonly limits: Limits}, integerFields?: readonly string[], integersOnly?: boolean): JsonValue;
+}
 export interface CommunicationValidator {
     validate(message: unknown, limits?: Limits): SupportedCommunicationMessage;
     readLimits(limits: unknown): Limits;

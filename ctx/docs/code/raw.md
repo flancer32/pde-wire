@@ -54,11 +54,21 @@ is applied to genuine supported fractions. Exact larger integers belong in strin
 
 The optional internal second parse argument integerFields selects decoded root
 property names whose numeric tokens must denote exact nonnegative safe integers.
-Codec supplies startMs, timeoutMs and gateMs. This reuses the existing decimal/exponent
-classification before conversion: 1.00000000000000001 and 1e-4000 reject in those fields,
-but remain accepted in ordinary Raw parsing. Escaped field names work identically;
-nested Resource numbers and unspecified fields retain the original behavior. There
-is no second raw parse, schema dispatch, clock access or generic parser framework.
+This reuses the existing decimal/exponent classification before conversion:
+1.00000000000000001 and 1e-4000 reject in selected fields,
+but remain accepted in ordinary Raw parsing. Escaped and empty field names work identically;
+selection applies only to root object members, never root-array items or nested Resource numbers.
+Selectors must be an array of own string data entries; holes, accessors and other
+entry types are INVALID_INPUT. Caller collection methods are never invoked.
+
+The optional third argument integersOnly requires every numeric token to denote an
+exact signed safe integer. Codec uses parse(input, [], true): all communication
+numbers are protocol integers, including cv and the fixed supported array. Negative
+integer versions remain available for UNSUPPORTED dispatch; the structural validator
+rejects negative Millis. Raw's default Resource-number policy is unchanged. Neither
+numeric policy interprets protocol names or schemas. A supplied integersOnly must
+be boolean. There is no second raw parse, schema dispatch, clock access or generic
+parser framework.
 
 Native materialization preserves own data properties named `__proto__`, `constructor`
 and `prototype`; it does not perform assignment to inherited setters. Every returned

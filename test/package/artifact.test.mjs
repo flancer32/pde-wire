@@ -33,17 +33,21 @@ test('packed artifact works in an independent installed host with strict NodeNex
         assert.match(current, /Installed Raw consumer passed/);
         assert.match(current, /Installed Codec consumer passed/);
         assert.match(current, /Installed complete 22-kind communication consumer passed/);
+        assert.match(current, /Installed stabilization regressions passed/);
         t.diagnostic(current.trim());
         await fs.writeFile(path.join(temporary, 'tsconfig.json'), JSON.stringify({compilerOptions: {
             strict: true, module: 'NodeNext', moduleResolution: 'NodeNext', noEmit: true,
             allowJs: false, checkJs: false, skipLibCheck: false, target: 'ES2024', types: [],
         }, files: ['consumer.mts']}));
         run(process.execPath, [path.join(repo, 'node_modules/typescript/bin/tsc'), '-p', temporary], temporary);
+        run(process.execPath, [path.join(repo, 'node_modules/typescript/bin/tsc'), '-p', temporary,
+            '--exactOptionalPropertyTypes'], temporary);
         if (process.env.PDE_WIRE_MIN_NODE) {
             const minimum = run(process.env.PDE_WIRE_MIN_NODE, ['consumer.mjs'], temporary);
             assert.match(minimum, /Installed Raw consumer passed on v24\.0\.0/);
             assert.match(minimum, /Installed Codec consumer passed on v24\.0\.0/);
             assert.match(minimum, /Installed complete 22-kind communication consumer passed/);
+            assert.match(minimum, /Installed stabilization regressions passed/);
             t.diagnostic(minimum.trim());
         }
     } finally {

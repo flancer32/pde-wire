@@ -83,8 +83,11 @@ and immutable, output bytes are fresh caller-owned arrays. Hostile Proxies/compr
 intrinsics are outside the trusted in-process call model, as in the Raw contract.
 
 Decode invokes [Raw](raw.md) exactly once, preserving its byte/JSON/Unicode/number/
-duplicate evidence checks, then validates the closed protocol object. Raw continues
-to accept extensions in arbitrary JSON; Codec rejects protocol extras. Encode checks
+duplicate evidence checks, with the integer-only numeric policy, then validates the closed protocol object.
+Every communication number, including cv and supported-array items, must denote an
+exact safe integer before binary64 conversion; fractional tokens cannot round into
+supported versions. Exact integer fraction/exponent spellings such as 10e-1 remain valid.
+Raw continues to accept extensions in arbitrary JSON; Codec rejects protocol extras. Encode checks
 the outbound object directly and serializes only fresh checked records/arrays: no caller
 toJSON hooks, reparsing cycle or JCS. Supported complete data survives encode/decode;
 member order and whitespace have no canonicalization or byte reproduction promise.

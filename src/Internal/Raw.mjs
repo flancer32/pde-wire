@@ -38,9 +38,10 @@ export default class Raw {
         /**
          * @param {string} text
          * @param {boolean} integerOnly
+         * @param {boolean} nonnegative
          * @returns {void}
          */
-        const number = function (text, integerOnly) {
+        const number = function (text, integerOnly, nonnegative) {
             // The lexical scanner has already checked JSON number syntax. Work and
             // storage are linear in the input, never in the exponent's numeric value.
             const match = /^-?(\d+)(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/.exec(text);
@@ -59,7 +60,7 @@ export default class Raw {
             let end = digits.length;
             while (digits[end - 1] === '0') end--;
             const shift = exponent - fraction.length + digits.length - end;
-            if (integerOnly && (shift < 0 || text[0] === '-')) fail('MALFORMED');
+            if ((integerOnly && shift < 0) || (nonnegative && text[0] === '-')) fail('MALFORMED');
             if (shift >= 0) {
                 const length = end + shift;
                 if (length > 16 || (length === 16 &&
@@ -74,9 +75,10 @@ export default class Raw {
         /**
          * @param {unknown} input Own data properties bytes and limits; ordinary, nonshared Uint8Array.
          * @param {ReadonlyArray<string>} [integerFields] Root numeric fields requiring exact nonnegative integer tokens.
+         * @param {boolean} [integersOnly] Require exact signed safe integers for every numeric token.
          * @returns {Pde_Wire_Internal_JsonValue}
          */
-        this.parse = function (input, integerFields = []) {
+        this.parse = function (input, integerFields = [], integersOnly = false) {
             const bytes = field(input, 'bytes');
             const limits = field(input, 'limits');
             const maxBytes = field(limits, 'maxBytes');
@@ -84,6 +86,15 @@ export default class Raw {
             const maxTokens = field(limits, 'maxTokens');
             for (const limit of [maxBytes, maxDepth, maxTokens]) {
                 if (!Number.isSafeInteger(limit) || limit <= 0) fail('INVALID_INPUT');
+            }
+            if (!Array.isArray(integerFields) || typeof integersOnly !== 'boolean') fail('INVALID_INPUT');
+            const selectedFields = new Set();
+            for (let index = 0; index < integerFields.length; index++) {
+                const descriptor = Object.getOwnPropertyDescriptor(integerFields, String(index));
+                if (!descriptor || !Object.hasOwn(descriptor, 'value') || typeof descriptor.value !== 'string') {
+                    fail('INVALID_INPUT');
+                }
+                selectedFields.add(descriptor.value);
             }
             if (!(bytes instanceof Uint8Array) || Object.getPrototypeOf(bytes) !== Uint8Array.prototype) {
                 fail('INVALID_INPUT');
@@ -146,7 +157,10 @@ export default class Raw {
                     lexeme.lastIndex = i;
                     const match = lexeme.exec(text);
                     if (!match) fail('MALFORMED');
-                    if (c === '-' || (c >= '0' && c <= '9')) number(match[0], stack.length === 1 && integerFields.includes(rootField));
+                    if (c === '-' || (c >= '0' && c <= '9')) {
+                        const selected = stack.length === 1 && stack[0] !== null && selectedFields.has(rootField);
+                        number(match[0], integersOnly || selected, selected);
+                    }
                     i = lexeme.lastIndex;
                 }
             }

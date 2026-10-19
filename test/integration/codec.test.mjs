@@ -236,29 +236,76 @@ test('committed normative schemas drive recursive positive and negative correspo
     const {decode, encode} = await setup();
     // Test-only evaluator of the exact keywords used by this finite schema slice.
     // It reads the committed artifact, not a second table of message fields.
+    const keywords = new Set(['$ref', 'type', 'const', 'enum', 'allOf', 'anyOf', 'oneOf', 'if', 'then', 'else',
+        'not', 'properties', 'required', 'additionalProperties', 'pattern', 'maxLength', 'minimum', 'maximum',
+        'items', 'uniqueItems']);
+    const checkKeywords = rule => {
+        for (const key of Object.keys(rule)) assert(keywords.has(key), `Unreviewed schema keyword: ${key}`);
+    };
+    const reference = ref => {
+        assert.match(ref, /^#\/\$defs\/[^/]+$/);
+        const rule = schema.$defs[ref.slice('#/$defs/'.length)];
+        assert(rule, `Missing schema reference: ${ref}`);
+        return rule;
+    };
+    // Review even dormant conditional branches before evaluating examples.
+    const reviewed = new Set();
+    const review = rule => {
+        if (reviewed.has(rule)) return;
+        reviewed.add(rule);
+        checkKeywords(rule);
+        if (rule.$ref) review(reference(rule.$ref));
+        for (const key of ['allOf', 'anyOf', 'oneOf']) for (const child of rule[key] || []) review(child);
+        for (const key of ['if', 'then', 'else', 'not', 'items']) if (rule[key]) review(rule[key]);
+        for (const child of Object.values(rule.properties || {})) review(child);
+    };
+    review(schema.$defs.CommunicationMessage);
     const conforms = (value, rule) => {
-        if (rule.$ref) return conforms(value, schema.$defs[rule.$ref.slice('#/$defs/'.length)]);
+        checkKeywords(rule);
+        if (rule.$ref && !conforms(value, reference(rule.$ref))) return false;
         if (rule.allOf && !rule.allOf.every(item => conforms(value, item))) return false;
-        if (rule.if && !conforms(value, conforms(value, rule.if) ? rule.then : rule.else)) return false;
+        if (rule.if) {
+            const branch = conforms(value, rule.if) ? rule.then : rule.else;
+            if (branch && !conforms(value, branch)) return false;
+        }
         if (rule.not && conforms(value, rule.not)) return false;
         if (rule.anyOf && !rule.anyOf.some(item => conforms(value, item))) return false;
-        if (rule.enum && !rule.enum.includes(value)) return false;
+        if (rule.oneOf && rule.oneOf.filter(item => conforms(value, item)).length !== 1) return false;
+        if (rule.enum && !rule.enum.some(item => isDeepStrictEqual(value, item))) return false;
         if (Object.hasOwn(rule, 'const') && !isDeepStrictEqual(value, rule.const)) return false;
-        if (rule.type === 'string') return typeof value === 'string' &&
-            (!rule.pattern || new RegExp(rule.pattern).test(value)) && (!rule.maxLength || [...value].length <= rule.maxLength);
-        if (rule.type === 'integer') return Number.isInteger(value) && value >= rule.minimum && value <= rule.maximum;
-        if (rule.type === 'null') return value === null;
-        if (rule.type === 'array') return Array.isArray(value) && value.every(item => conforms(item, rule.items)) &&
-            (!rule.uniqueItems || value.every((item, index) => !value.slice(0, index).some(previous => isDeepStrictEqual(item, previous))));
-        if (rule.type === 'object' || rule.properties || rule.required) return value !== null && typeof value === 'object' && !Array.isArray(value) &&
-            (rule.required || []).every(key => Object.hasOwn(value, key)) && Object.keys(value).every(key =>
-                Object.hasOwn(rule.properties || {}, key) ? conforms(value[key], rule.properties[key]) : rule.additionalProperties !== false);
-        if (['const', 'enum', 'not', 'if', 'allOf', 'anyOf'].some(key => Object.hasOwn(rule, key))) return true;
-        assert.fail(`Unreviewed schema keyword: ${JSON.stringify(rule)}`);
+        const object = value !== null && typeof value === 'object' && !Array.isArray(value);
+        if (rule.type) {
+            const types = {string: typeof value === 'string', integer: Number.isInteger(value), null: value === null,
+                array: Array.isArray(value), object};
+            assert(Object.hasOwn(types, rule.type), `Unreviewed schema type: ${rule.type}`);
+            if (!types[rule.type]) return false;
+        }
+        if (typeof value === 'string' && ((rule.pattern && !new RegExp(rule.pattern).test(value)) ||
+            (Object.hasOwn(rule, 'maxLength') && [...value].length > rule.maxLength))) return false;
+        if (typeof value === 'number' && ((Object.hasOwn(rule, 'minimum') && value < rule.minimum) ||
+            (Object.hasOwn(rule, 'maximum') && value > rule.maximum))) return false;
+        if (Array.isArray(value) && ((rule.items && !value.every(item => conforms(item, rule.items))) ||
+            (rule.uniqueItems && value.some((item, index) => value.slice(0, index).some(previous => isDeepStrictEqual(item, previous)))))) return false;
+        if (object && (!(rule.required || []).every(key => Object.hasOwn(value, key)) ||
+            !Object.keys(value).every(key => Object.hasOwn(rule.properties || {}, key) ?
+                conforms(value[key], rule.properties[key]) : rule.additionalProperties !== false))) return false;
+        return true;
     };
+    assert.throws(() => conforms([1], {type: 'array', items: {const: 1}, maxItems: 0}), /Unreviewed schema keyword/);
+    assert.throws(() => review({if: {const: 1}, then: {type: 'string', minLength: 2}}), /Unreviewed schema keyword/);
+    assert.throws(() => conforms(1, {$ref: '#/$defs/Missing'}), /Missing schema reference/);
+    assert.equal(conforms([1], {const: [1]}), true);
+    assert.equal(conforms([2], {const: [1]}), false);
+    assert.equal(conforms([1], {enum: [[1], [2]]}), true);
+    assert.equal(conforms(digest, {$ref: '#/$defs/Digest', const: 'different'}), false);
+    assert.equal(conforms('failed', {if: {const: 'failed'}, then: {const: 'ready'}}), false);
+    assert.equal(conforms('ready', {if: {const: 'failed'}, then: {const: 'ready'}}), true);
+    assert.equal(conforms({}, {oneOf: [{type: 'object'}, {type: 'object'}]}), false);
+    assert.equal(conforms(['a', 'a'], {type: 'array', items: {type: 'string'}, uniqueItems: true}), false);
     const exercise = (message, expected) => {
         const rule = schema.$defs[message.kind];
         assert.equal(conforms(message, rule), expected, JSON.stringify(message));
+        assert.equal(conforms(message, schema.$defs.CommunicationMessage), expected, 'CommunicationMessage.oneOf');
         if (expected) {
             assert.deepEqual(JSON.parse(JSON.stringify(decode({bytes: encode({message, limits}), limits}))), message);
         } else {
@@ -400,6 +447,30 @@ test('exact wire Millis tokens cannot be rounded into valid integers at the Raw/
     }
     const escaped = JSON.stringify(examples['gate.prepare']).replace('"startMs":1000', '"\\u0073tartMs":1.00000000000000001');
     assert.throws(() => decode({bytes: bytes(escaped), limits}), {code: 'MALFORMED'});
+});
+
+test('version constants reject fractional tokens before rounding in all twenty-two kinds', async () => {
+    const {decode} = await setup();
+    for (const kind of kinds) {
+        const text = JSON.stringify(examples[kind]);
+        for (const token of ['1.00000000000000001', '0.999999999999999999', '1e-4000', '-1e-4000']) {
+            for (const key of ['cv', 'c\\u0076']) {
+                const wire = text.replace('"cv":1', `"${key}":${token}`);
+                assert.throws(() => decode({bytes: bytes(wire), limits}), {code: 'MALFORMED'});
+            }
+        }
+        for (const token of ['1.0', '10e-1']) {
+            assert.equal(decode({bytes: bytes(text.replace('"cv":1', `"cv":${token}`)), limits}).cv, 1);
+        }
+        for (const cv of [-1, 0, 2]) {
+            assert.throws(() => decode({bytes: bytes(text.replace('"cv":1', `"cv":${cv}`)), limits}), {code: 'UNSUPPORTED'});
+        }
+    }
+    const hint = JSON.stringify(examples['communication.unsupported']);
+    for (const token of ['1.00000000000000001', '0.999999999999999999']) {
+        assert.throws(() => decode({bytes: bytes(hint.replace('[1]', `[${token}]`)), limits}), {code: 'MALFORMED'});
+    }
+    assert.deepEqual([...decode({bytes: bytes(hint.replace('[1]', '[10e-1]')), limits}).supported], [1]);
 });
 
 test('all final variants round trip at exact Raw limits and retain detached immutable data', async () => {
