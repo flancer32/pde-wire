@@ -243,3 +243,21 @@ test('unknown keyword identifiers are annotations, never embedded schema resourc
     assert.throws(() => check({definition: make({...input, $ref: '#hidden'}), limits}), {code: 'MALFORMED'});
     assert.deepEqual(check({definition: make({...input, $ref: 'child'}), limits}).issues, ['REFERENCE_UNSUPPORTED']);
 });
+
+test('Definition shared JSON failures retain sanitized contextual messages through real DI', () => {
+    const definition = {format: 'urn:example:definition', document: {secret: 'submitted-secret'}};
+    const invalid = {...definition, document: {secret: () => 'submitted-secret'}};
+    const verify = (run, code) => assert.throws(run, error => {
+        assert.equal(error.code, code);
+        assert.equal(error.message, `Wire Definition: ${code}`);
+        assert.equal(Object.hasOwn(error, 'cause'), false);
+        assert.deepEqual(Object.keys(error), ['code']);
+        return true;
+    });
+    verify(() => check({definition: invalid, limits}), 'MALFORMED');
+    const exact = jsonLimits(definition);
+    assert.equal(check({definition, limits: exact}).support, 'translator-required');
+    for (const key of Object.keys(exact)) {
+        verify(() => check({definition, limits: {...exact, [key]: exact[key] - 1}}), 'LIMIT_EXCEEDED');
+    }
+});

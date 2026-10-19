@@ -255,3 +255,23 @@ test('deep Resource arrays encode and decode iteratively beyond the native strin
     assert.equal(item, 0.5);
     assert.throws(() => c.encode({message, limits: {...limits, maxDepth: 12000}}), {code: 'LIMIT_EXCEEDED'});
 });
+
+test('Logical Resource shared JSON failures use sanitized Logical context through real DI', async () => {
+    const c = await setup();
+    const message = {...examples['invocation.request'], arguments: {context: 'Definition', secret: 'submitted-secret'}};
+    const invalid = {...message, arguments: {context: 'Definition', secret: () => 'submitted-secret'}};
+    const verify = (run, code) => assert.throws(run, error => {
+        assert.equal(error.code, code);
+        assert.equal(error.message, `Wire logical: ${code}`);
+        assert.equal(Object.hasOwn(error, 'cause'), false);
+        assert.deepEqual(Object.keys(error), ['code']);
+        return true;
+    });
+    verify(() => c.encode({message: invalid, limits}), 'MALFORMED');
+    const exact = jsonLimits(message);
+    const encoded = c.encode({message, limits: exact});
+    assert.deepEqual(plain(c.decode({bytes: encoded, limits: exact})), message);
+    for (const key of Object.keys(exact)) {
+        verify(() => c.encode({message, limits: {...exact, [key]: exact[key] - 1}}), 'LIMIT_EXCEEDED');
+    }
+});

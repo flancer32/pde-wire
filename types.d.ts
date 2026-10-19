@@ -259,7 +259,7 @@ export interface CommunicationValidator {
 export type DecodeCommunicationProducer = (dependencies: {raw: RawBoundary; communication: CommunicationValidator}) => DecodeCommunication;
 export type EncodeCommunicationProducer = (dependencies: {communication: CommunicationValidator}) => EncodeCommunication;
 /** Internal immutable JSON copier; no submitted hooks or schema interpretation. */
-export interface JsonDetacher {detach(source: unknown, limits: Limits): JsonValue; stringify(value: JsonValue): string}
+export interface JsonDetacher {detach(source: unknown, limits: Limits, logical?: boolean): JsonValue; stringify(value: JsonValue): string}
 export type DefinitionQualifier = (data: JsonValue) => DefinitionCheck;
 declare global {
     type Pde_Wire_Internal_Json = JsonDetacher;

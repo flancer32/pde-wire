@@ -4,19 +4,20 @@
  * @description Bounded descriptor-only immutable I-JSON detachment shared by untrusted value boundaries.
  */
 
-/** @param {Pde_Wire_FailureCode} code @returns {never} */
-const fail = function (code) {
-    throw Object.assign(new Error(`Wire Definition: ${code}`), {code});
-};
-
 /**
  * Iterative descriptor-only copy. Account for the exact compact JSON representation
  * before allocating children. Shared acyclic subtrees are copied independently.
  * @param {unknown} source
  * @param {Pde_Wire_Limits} limits
+ * @param {boolean} [logical=false] Use the trusted internal Logical caller context.
  * @returns {Pde_Wire_Internal_JsonValue}
  */
-export const detach = function (source, limits) {
+export const detach = function (source, limits, logical = false) {
+    /** @param {Pde_Wire_FailureCode} code @returns {never} */
+    const fail = function (code) {
+        const prefix = logical ? 'Wire logical' : 'Wire Definition';
+        throw Object.assign(new Error(`${prefix}: ${code}`), {code});
+    };
     let bytes = 0;
     let tokens = 0;
     const active = new Set();

@@ -239,7 +239,7 @@ export default function Logical({json, qualifier}) {
         if (required.some(key => !Object.hasOwn(message, key)) ||
             keys.some(key => typeof key !== 'string' || !required.includes(key) && !optional.includes(key))) fail('MALFORMED');
         const ceilings = limits || {maxBytes: Number.MAX_SAFE_INTEGER, maxDepth: Number.MAX_SAFE_INTEGER, maxTokens: Number.MAX_SAFE_INTEGER};
-        const data = /** @type {any} */ (json.detach(message, ceilings));
+        const data = /** @type {any} */ (json.detach(message, ceilings, true));
         digest(data.gate); uuid(data.account); uuid(data.desk);
         digest(data.session); counter(data.seq); digest(data.authorization);
         if (kind.startsWith('snapshot.')) {
