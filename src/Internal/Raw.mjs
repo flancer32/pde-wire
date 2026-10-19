@@ -104,11 +104,12 @@ export default class Raw {
             if (!(bytes instanceof Uint8Array) || Object.getPrototypeOf(bytes) !== Uint8Array.prototype) {
                 fail('INVALID_INPUT');
             }
-            const buffer = getBuffer.call(bytes);
-            if (Object.getPrototypeOf(buffer) !== ArrayBuffer.prototype || getResizable.call(buffer)) fail('INVALID_INPUT');
             let view;
-            try { view = new Uint8Array(buffer, getOffset.call(bytes), getLength.call(bytes)); }
-            catch { fail('INVALID_INPUT'); }
+            try {
+                const buffer = getBuffer.call(bytes);
+                if (Object.getPrototypeOf(buffer) !== ArrayBuffer.prototype || getResizable.call(buffer)) fail('INVALID_INPUT');
+                view = new Uint8Array(buffer, getOffset.call(bytes), getLength.call(bytes));
+            } catch { fail('INVALID_INPUT'); }
             if (view.byteLength > maxBytes) fail('LIMIT_EXCEEDED');
             if (view[0] === 0xef && view[1] === 0xbb && view[2] === 0xbf) fail('MALFORMED');
 

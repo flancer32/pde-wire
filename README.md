@@ -10,6 +10,10 @@ Desk, Office, transport or authorization service.
   names, Unicode and numeric-domain checks before information is lost to parsing.
 - Structural encoding and decoding of all **22 normative `cv:1` communication
   message kinds**, including closed nested structures and applicable conditional fields.
+- Structural encoding and decoding of all **12 normative unsigned `lv:1` logical
+  message kinds**, including complete Snapshot Definitions and Resource JSON values.
+- Complete Definition preservation and bounded Draft 2020-12 schema qualification,
+  with explicit reporting of valid data that requires translation or semantic review.
 - Canonical Digest, UUID, Code and Origin validation, safe-integer Millis checks,
   and opaque Compact JWS framing checks.
 - Explicit byte, depth and token limits, detached deeply immutable decoded data,
@@ -18,16 +22,28 @@ Desk, Office, transport or authorization service.
 Raw is internal infrastructure used by Codec, not an independently exported public
 npm runtime API.
 
+| Layer | Supported kinds |
+| --- | --- |
+| Communication: Channel | `channel.hello`, `channel.ready`, `channel.identity.query`, `channel.identity` |
+| Communication: Office | `office.connected`, `office.attach`, `office.attached`, `office.registry.query`, `office.registry`, `office.signout`, `office.signedout` |
+| Communication: Transit/preparation | `gate.transit`, `office.transit`, `channel.transit`, `gate.prepare`, `office.prepared`, `gate.prepared` |
+| Communication: Evidence/admin | `office.not-forwarded`, `office.observation`, `communication.unsupported`, `admin.request`, `admin.evidence` |
+| Logical: Session/trust | `session.hello`, `session.challenge`, `session.confirm`, `trust.acceptance` |
+| Logical: Snapshot | `snapshot.revision`, `snapshot.publish`, `snapshot.accepted` |
+| Logical: Invocation/evidence | `invocation.request`, `invocation.result`, `relationship.status`, `gate.observation`, `desk.observation` |
+
 ## Public API and TeqFW integration
 
-The public ESM module `@flancer32/pde-wire/codec` exports two named TeqFW producers:
-`decodeCommunication` and `encodeCommunication`. Resolve their callable products
-through these DI identifiers:
+The public ESM module `@flancer32/pde-wire/codec` exports five named TeqFW producers
+and their `__deps__` metadata. Resolve callable products through these DI identifiers:
 
 | Producer | Callable product identifier |
 | --- | --- |
 | `decodeCommunication` | `Pde_Wire_Codec__decodeCommunication$` |
 | `encodeCommunication` | `Pde_Wire_Codec__encodeCommunication$` |
+| `decodeLogical` | `Pde_Wire_Codec__decodeLogical$` |
+| `encodeLogical` | `Pde_Wire_Codec__encodeLogical$` |
+| `checkDefinition` | `Pde_Wire_Codec__checkDefinition$` |
 
 An imported producer expects injected collaborators; it is not the decoder or
 encoder itself. The resolved synchronous products use these signatures:
@@ -35,10 +51,14 @@ encoder itself. The resolved synchronous products use these signatures:
 ```js
 decodeCommunication({bytes, limits}); // -> SupportedCommunicationMessage
 encodeCommunication({message, limits}); // -> Uint8Array
+decodeLogical({bytes, limits}); // -> SupportedLogicalMessage
+encodeLogical({message, limits}); // -> Uint8Array
+checkDefinition({definition, limits}); // -> {definition, support, issues}
 ```
 
 The package root provides types only, including `SupportedCommunicationMessage`,
-`Limits` and the distinct producer/product types. It has no runtime entry point.
+`SupportedLogicalMessage`, `DefinitionCheck`, `Limits` and the distinct
+producer/product types. It has no runtime entry point.
 
 At a Node.js host Composition Root, discover the installed package namespace and
 resolve the products using the existing TeqFW registry conventions:
@@ -68,9 +88,25 @@ const message = decodeCommunication({bytes, limits});
 Run this in the consuming host with Wire and `@teqfw/di` installed. Decode accepts
 an ordinary `Uint8Array`; encode returns fresh caller-owned bytes.
 
+## Definition qualification
+
+`checkDefinition` returns the complete detached, deeply frozen `{format, document}`
+wrapper with `support: 'baseline'` or `'translator-required'` and sorted `issues`.
+The baseline `urn:pde:definition:json-schema:1` requires a nonempty description,
+an object Draft 2020-12 input schema with root `type: 'object'`, and optionally an
+object output schema, constraints and annotations. Output retains its actual type;
+unknown data stays intact. Other formats require a translator.
+
+Qualification checks fixed meta-schemas, core keyword placement, URI/regex syntax,
+local references, resource identifiers/anchors and vocabulary support. Required
+unknown vocabularies, unsupported references/assertions and document extensions
+are reported explicitly. No external schema is fetched or submitted schema compiled
+into an instance validator. `baseline` certifies neither faithful MCP projection,
+satisfiability nor Resource argument/result validity.
+
 ## Resource limits
 
-Both callable products require an explicit `Limits` object:
+All five callable products require an explicit `Limits` object:
 
 ```js
 {maxBytes, maxDepth, maxTokens}
@@ -81,16 +117,23 @@ UTF-8 bytes, container nesting depth and JSON lexical tokens. The root object ha
 depth 1; punctuation and property names count as tokens. Equality with a limit passes.
 Failures throw ordinary errors with a bounded message and a `code` of
 `INVALID_INPUT`, `MALFORMED`, `UNSUPPORTED` or `LIMIT_EXCEEDED`.
+Definition's unsupported valid semantics return `translator-required` issues.
+Ceilings bound represented data, not total process heap or elapsed time. Local
+object key enumeration has its own allocation cost; Ajv's recursive meta-validation
+may reach a runtime stack ceiling and return `LIMIT_EXCEEDED` below host maxima.
 
 ## Requirements
 
 - Node.js `>=24.0.0` and native ESM.
+- Native JavaScript `.mjs` with JSDoc; declaration-only `.d.ts` / `.d.mts` types.
+  Type checking uses `tsc --noEmit`; there is no TypeScript transpilation or build step.
 - TeqFW DI integration in the consuming host for runtime component resolution.
 - Apache-2.0 license; see [LICENSE](LICENSE).
 
-The package declares no runtime npm dependencies. `@teqfw/di`, TypeScript and
-`@types/node` are development/test dependencies; the consuming host supplies its DI
-runtime. No `.env` configuration or environment loader is required.
+Runtime dependencies are `ajv` (8.20.0) and `ajv-formats` (3.0.1). `@teqfw/di`
+(2.11.0), TypeScript and `@types/node` are development/test dependencies; the consuming
+host installs its DI runtime and discovers the package's `Pde_Wire_` namespace.
+No `.env` configuration or environment loader is required.
 
 ## Development
 
@@ -106,19 +149,23 @@ Run the groups separately with `npm run test:unit`, `npm run test:integration` o
 
 ## Current limitations
 
-Definition checking, logical message Codec, JWS signature verification, Security
-and Crypto, replay/session Rules, and runtime communication-context validation are
-unimplemented. HTTP/SSE/postMessage transport and actual cross-component
-interoperability are also unimplemented and unqualified.
+Security and JWS verification, cryptographic hashing/signing, trust and authorization
+enforcement, replay and live session Rules, Snapshot application and Permission
+effects, Resource execution, MCP projection, and runtime communication-context
+validation are unimplemented. Runtime transport (including HTTP/SSE/postMessage)
+and cross-component interoperability are also unimplemented and unqualified.
 
-**Complete structural `cv:1` message coverage is not full PDE Wire v1 conformance.**
+**Complete structural `cv:1` / `lv:1` coverage is not full PDE Wire v1 conformance.**
 A structurally valid message is not thereby authenticated or authorized. Transit
 JWS strings remain opaque; their headers, payloads and signatures are not verified.
 
 ## Further documentation
 
-- [Codec contract and supported message kinds](ctx/docs/code/codec.md).
-- [Raw JSON contract and exact limits](ctx/docs/code/raw.md).
-- [TeqFW integration](ctx/docs/code/di.md).
-- [Testing and evidence boundaries](ctx/docs/code/testing.md).
-- [Normative-source provenance](ctx/docs/architecture/sources.md).
+These repository links also work from the published package; `ctx/` is not packaged.
+
+- [Codec and Logical contracts](https://github.com/flancer32/pde-wire/blob/87b2c404623e2814dad61bc3685af73fb01cd3d8/ctx/docs/code/codec.md).
+- [Definition qualification](https://github.com/flancer32/pde-wire/blob/87b2c404623e2814dad61bc3685af73fb01cd3d8/ctx/docs/code/definition.md).
+- [Raw JSON and exact limits](https://github.com/flancer32/pde-wire/blob/87b2c404623e2814dad61bc3685af73fb01cd3d8/ctx/docs/code/raw.md).
+- [TeqFW integration](https://github.com/flancer32/pde-wire/blob/87b2c404623e2814dad61bc3685af73fb01cd3d8/ctx/docs/code/di.md).
+- [Testing and evidence boundaries](https://github.com/flancer32/pde-wire/blob/87b2c404623e2814dad61bc3685af73fb01cd3d8/ctx/docs/code/testing.md).
+- [Normative-source provenance](https://github.com/flancer32/pde-wire/blob/87b2c404623e2814dad61bc3685af73fb01cd3d8/ctx/docs/architecture/sources.md).

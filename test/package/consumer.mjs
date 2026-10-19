@@ -416,3 +416,40 @@ assert.throws(() => encodeLogical({message: {...examples['invocation.request'], 
 assert.equal(resourceReads, 0);
 logicalReject({kind: 'future.logical', lv: 1}, 'UNSUPPORTED');
 console.log(`Installed complete twelve-kind Logical consumer passed on ${process.version}`);
+
+// Original independent-audit failures must close in the actual npm artifact too.
+const checkDefinition = await container.get('Pde_Wire_Codec__checkDefinition$');
+const vocabulary = 'https://json-schema.org/draft/2020-12/vocab/validation';
+for (const field of ['input', 'output']) for (const required of [true, false]) {
+    const definition = {format: 'urn:pde:definition:json-schema:1', document: {
+        description: 'Vocabulary placement', input: {type: 'object'},
+        [field]: {type: 'object', properties: {x: {$vocabulary: {[vocabulary]: required}}}},
+    }};
+    assert.throws(() => checkDefinition({definition, limits: logicalLimits}),
+        {code: 'MALFORMED', message: 'Wire Definition schema: MALFORMED'});
+    const message = structuredClone(examples['snapshot.publish']);
+    message.snapshot.operations = [{code: 'read', definition}];
+    logicalReject(message);
+    definition.document[field].properties.x.$id = 'embedded';
+    assert.equal(checkDefinition({definition, limits: logicalLimits}).support, 'baseline');
+    assert.deepEqual(JSON.parse(JSON.stringify(decodeLogical({
+        bytes: encodeLogical({message, limits: logicalLimits}), limits: logicalLimits}))), message);
+}
+for (const product of [decode, decodeLogical]) {
+    assert.throws(() => product({bytes: Object.create(Uint8Array.prototype), limits}), error => {
+        assert.equal(Object.getPrototypeOf(error), Error.prototype);
+        assert.equal(error.code, 'INVALID_INPUT');
+        assert.equal(error.message, 'Wire raw JSON: INVALID_INPUT');
+        assert.equal(Object.hasOwn(error, 'cause'), false);
+        assert.deepEqual(Object.keys(error), ['code']);
+        return true;
+    });
+}
+const readme = await fs.readFile('node_modules/@flancer32/pde-wire/README.md', 'utf8');
+for (const name of Object.keys(codec).filter(name => name !== '__deps__')) {
+    assert(readme.includes(`Pde_Wire_Codec__${name}$`));
+}
+for (const dependency of Object.keys(pkg.dependencies)) assert(readme.includes('`' + dependency + '`'));
+assert(!readme.includes('](ctx/'));
+assert.match(readme, /https:\/\/github\.com\/flancer32\/pde-wire\/blob\/[a-f0-9]{40}\/ctx\//);
+console.log(`Installed audit corrections passed on ${process.version}`);

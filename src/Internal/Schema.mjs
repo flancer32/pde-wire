@@ -92,6 +92,9 @@ export default function Schema({Ajv, addFormats}) {
                     }
                 }
                 if (node.$vocabulary) {
+                    // Core 8.1.2 forbids subschema declarations; an embedded $id
+                    // starts its own resource (Core 8.2.1 / 9.3).
+                    if (node !== resource.root) fail('MALFORMED');
                     for (const [name, required] of Object.entries(node.$vocabulary)) {
                         if (!matches(uri, name)) fail('MALFORMED');
                         if (required && !vocabulary.has(name)) {
