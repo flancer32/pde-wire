@@ -3,8 +3,9 @@
 - Path: `ctx/docs/ai-intro.md`
 - Changed: `20261019`
 
-`@flancer32/pde-wire` is the shared implementation package for PDE Wire v1 formats, cryptography and protocol checks used by Gate, Desk and Office. The human confirmed this boundary on 2026-10-19 after inspection showed that the root README only described a scaffold.
+`@flancer32/pde-wire` is the shared implementation library for Wire v1 formats, crypto and protocol checks used by Gate, Desk and Office. The human confirmed the package scope on 2026-10-19; it is not a host or a new authority owner.
+Read [product](product/overview.md) and [domain](product/domain.md), [architecture](architecture/overview.md), [structure](architecture/structure.md), [integration](architecture/integration.md) and [source authority](architecture/sources.md), then [runtime](environment/overview.md) and [dependency assessment](environment/dependencies.md), followed by [code orientation](code/overview.md).
+[Decisions](architecture/decisions.md) separate inherited accepted constraints from review recommendations. [Contracts](code/contracts.md), [state/time](code/state-time.md) and [DI](code/di.md) contain concrete API proposals, all awaiting human architectural approval. [Conformance](verification/product/wire-conformance.md) allocates package versus host/runtime evidence across the upstream matrix.
 
-Read [product scope](product/overview.md), [domain boundaries](product/domain.md), [architecture](architecture/overview.md), [source authority](architecture/sources.md), [environment](environment/overview.md) and [code constraints](code/overview.md) before implementation.
-
-The repository has metadata and an empty source/test scaffold. No wire API, DI namespace, cryptographic provider, transport or state adapter is implemented or selected. Read [decisions](architecture/decisions.md) before assigning concrete modules or dependencies. [Conformance](verification/product/wire-conformance.md) separates package evidence from host/runtime acceptance.
+The selected normative baseline is pde-skill main 77b3e13bf7a09808996dea2cc4be447830225461. Normalized Gate Core entry as the Invocation budget start is already accepted; do not reopen it. Seven JSON artifact hashes are unchanged from the prior baseline; provenance and explicit distribution/update policy are in sources.
+No library or executable tests are implemented, no production dependencies installed, and types.d.ts/package.json remain scaffold files. Proposed public surfaces are Codec, Security and pure Rules, with a replaceable Crypto provider; actual source names/tokens/runtime floor require approval. Stop at design for this task; no implementation follows from committing these documents.

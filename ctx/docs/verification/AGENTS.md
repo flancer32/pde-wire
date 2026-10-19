@@ -3,8 +3,20 @@
 - Path: `ctx/docs/verification/AGENTS.md`
 - Changed: `20261019`
 
-Cross-cutting verification specifications; never a fifth declarative level.
+## Purpose
 
-`overview.md` routes specifications; `product/wire-conformance.md` targets the package protocol obligations.
+Holds durable cross-cutting verification specifications.
 
-Read upstream declarations before refinement. Keep unknown decisions explicit; do not promote proposals or passing checks into accepted product facts. Ordinary Markdown is agent-facing context. Read any matching `*.skin.<lang>.md` before editing and escalate changes to skin-controlled meaning. Keep generated evidence outside `docs/`, under `ctx/assets/` or project-local operational space.
+## Level Map
+
+- `product/` — Primary product-target specifications, currently wire-conformance.md.
+- `AGENTS.md` — Local reading and editing instructions.
+- `overview.md` — Verification scope and interpretation.
+
+## Level Boundary
+
+Verification is cross-cutting, never a fifth declarative level. Specifications are not run evidence.
+
+## Reading and Editing
+
+Read product → architecture → environment → code; consult the cross-cutting verification specification for affected obligations. Read matching semantic skins before edits; none currently exist. Keep actual run evidence outside durable declarations. Do not promote proposals or successful structure checks into accepted meaning or runtime conformance.

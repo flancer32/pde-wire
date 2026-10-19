@@ -3,8 +3,20 @@
 - Path: `ctx/docs/product/AGENTS.md`
 - Changed: `20261019`
 
-Defines the package purpose, consumers and inherited PDE boundaries.
+## Purpose
 
-`overview.md` owns scope; `domain.md` owns local terminology and responsibility routing.
+Defines accepted package purpose, consumers and inherited PDE constraints.
 
-Read upstream declarations before refinement. Keep unknown decisions explicit; do not promote proposals or passing checks into accepted product facts. Ordinary Markdown is agent-facing context. Read any matching `*.skin.<lang>.md` before editing and escalate changes to skin-controlled meaning. Keep generated evidence outside `docs/`, under `ctx/assets/` or project-local operational space.
+## Level Map
+
+- `AGENTS.md` — Local reading and editing instructions.
+- `domain.md` — Terminology and authority routing.
+- `overview.md` — Scope, guarantees and exclusions.
+
+## Level Boundary
+
+Product meaning belongs here; executable choices remain visibly proposed at lower levels.
+
+## Reading and Editing
+
+Read product → architecture → environment → code; consult the cross-cutting verification specification for affected obligations. Read matching semantic skins before edits; none currently exist. Keep actual run evidence outside durable declarations. Do not promote proposals or successful structure checks into accepted meaning or runtime conformance.

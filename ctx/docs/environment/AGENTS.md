@@ -3,8 +3,20 @@
 - Path: `ctx/docs/environment/AGENTS.md`
 - Changed: `20261019`
 
-Defines known development facts and runtime qualification gaps.
+## Purpose
 
-`overview.md` separates the current Node development baseline from intended host environments.
+Defines current environment facts, proposed support and qualification conditions.
 
-Read upstream declarations before refinement. Keep unknown decisions explicit; do not promote proposals or passing checks into accepted product facts. Ordinary Markdown is agent-facing context. Read any matching `*.skin.<lang>.md` before editing and escalate changes to skin-controlled meaning. Keep generated evidence outside `docs/`, under `ctx/assets/` or project-local operational space.
+## Level Map
+
+- `AGENTS.md` — Local reading and editing instructions.
+- `dependencies.md` — Current candidate versions, licenses, source evidence and limitations.
+- `overview.md` — Declared versus proposed Node/browser support, clock/crypto and distribution prerequisites.
+
+## Level Boundary
+
+Runtime availability, proposed support and observed qualification are distinct; do not claim compatibility from ESM alone.
+
+## Reading and Editing
+
+Read product → architecture → environment → code; consult the cross-cutting verification specification for affected obligations. Read matching semantic skins before edits; none currently exist. Keep actual run evidence outside durable declarations. Do not promote proposals or successful structure checks into accepted meaning or runtime conformance.

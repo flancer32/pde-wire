@@ -1,0 +1,46 @@
+# Functional Structure and State Ownership
+
+- Path: `ctx/docs/architecture/structure.md`
+- Changed: `20261019`
+
+**PROPOSED — awaiting human architectural approval.** Module/export choices refine the accepted [boundaries](overview.md); they are not implemented.
+
+## Dependency Direction
+
+```text
+Gate / Desk / Office owners → Codec + Rules + constructed Security
+                                         Security → Crypto contract
+host Composition Root → selected WebCrypto/JOSE adapter → maintained primitives
+Codec → strict JSON adapter + generated fixed validators
+canonical content adapter → maintained JCS implementation
+```
+
+No dependency in either direction between Wire and Gate API is needed to share terminology. Hosts translate API contracts to Wire DTOs without passing opaque Operator Context or Credentials downstream. No sibling implementation, browser host, DB, CLI or web framework becomes a Wire production dependency.
+
+| Surface / proposed physical module | Responsibility | Private implementation concerns |
+| --- | --- | --- |
+| `codec` / `src/Codec.mjs` | Communication encode/decode; Definition support assessment. | Raw UTF-8/JSON validation reused by Security; fixed schema dispatch; canonical scalar checks. |
+| `security` / `src/Security.mjs` | Sign/verify exact logical bytes; protocol-specific derivations and fresh nonces. | Header enforcement, JWS segment boundaries, hashing/JCS, immutable verified records. |
+| `rules` / `src/Rules.mjs` | Context and evidence checks, replay/sequence transitions, Snapshot comparison, conservative time. | Fixed type-to-role/domain rules; overflow-safe integer helpers. |
+| `crypto/webcrypto` / `src/Runtime/WebCrypto.mjs` | First-party provider implementing the Crypto contract. | JOSE and host Web Crypto handles; no private-key export or automatic key generation. |
+
+Keep generated validators and raw/JCS adapters private. Helpers may be split into private modules when actual complexity warrants it; no public wildcard export makes them consumer contracts. Internal catalog switches enumerate only the pinned profile and are not an extensible global registry.
+
+## Data and Trust Boundaries
+
+Raw input is untrusted until checked. Parsing cannot establish authority. A verified record establishes signature possession under the explicitly selected key, not approval. Context comparisons use host-supplied records selected through trusted routing; a bare `session` or `kid` cannot select cross-account authority.
+Private keys are opaque provider handles supplied for one signing call. The service retains no keys or transcript/session records across calls. All returned JSON and state proposals are detached and read-only in effect; no caller-owned objects, arrays, bytes or storage are mutated.
+
+Pure replay transitions return a replacement value. The host serializes calculation/commit/handoff with current session validity, or performs compare-and-swap against a versioned record that also changes on invalidation. No library storage interface or state-access callback is needed initially. A stale successful calculation is never a reservation.
+Sender sequence allocation is similarly host-atomic, shared across transports/Offices by session, direction and inferred domain. Failed sending burns allocated values; exhaustion retires the session without wrapping. No exactly-once execution or UUID deduplication is promised.
+
+## Lifecycle Allocation
+
+Gate/Desk own pending establishment and live nonce records. Expiring handshake nonces does not revoke still-valid Person approval. Fresh continued transcripts can wrap the same retained approval; absent local continuity cannot be reconstructed from remote Acceptance.
+One general session per Mount is host-owned. Replacement invalidates it for new work. Hosts may retain only bounded original-result context: original Invocation/request hash/route/keys/fingerprint, receive window and Gate deadline, or the corresponding Desk result sender. It permits no new requests, Snapshot, Acceptance or administration; Gate account deletion removes even this scope.
+Replay or clock state loss invalidates that session; intact trust approval may survive. Reconnection alone cannot reset either sequence domain. Observation has independently bounded resources and cannot evict protocol traffic.
+
+## Snapshot and Definition
+
+Wire calculates canonical bytes/digests and ordering proposals; Desk derives a sorted unique granted-only publication, never a full ungranted catalog. Gate owns persistent full Definitions and consistent Snapshot/Permission effects. A duplicate revision/content is a no-op even after later Permission grants; gaps disclose no intermediate history. New authorization cannot inherit prior state.
+The baseline Definition requires valid 2020-12 input/output schemas with only document-local fragment references. Meta-schema validation is distinct from support assessment: unknown required vocabularies/assertions or dialects must produce explicit unsupported status. Unknown document members/annotation keywords are preserved; external adapters decide whether their semantics can be faithfully projected. Wire never validates actual Resource arguments at Gate or supplies MCP translators.

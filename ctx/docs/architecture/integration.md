@@ -1,0 +1,38 @@
+# Integration and Verification Boundaries
+
+- Path: `ctx/docs/architecture/integration.md`
+- Changed: `20261019`
+
+[Source authority](sources.md) owns citations. This design applies the Trust, Mount Lifecycle, Discovery/Exposure and Invocation contracts and their trust-establishment, reconnection/removal, Snapshot, Invocation and observation interactions. Gate API is an organization precedent, not a Wire contract owner.
+
+## Incoming Logical Data
+
+1. Host selects expected relationship or live pending establishment from authenticated delivery context, without trusting payload key selectors.
+2. Security checks strict Compact segments, header/payload JSON bytes, schema and profile, then signature with an explicit pinned/proposed key. An initial proposed key establishes possession only; Person approval remains independent.
+3. Rules checks fixed role/direction/version, tuple, authorization/session, transcript or correlation and actual delivery bindings against explicit host records. For results/Office nonforward assertions, check evidence cross-fields and original-request correlation before any reservation. Gate Acceptance additionally recomputes stable approval/session derivations before owner commitment.
+4. In the owner's serialized section, revalidate current applicability/invalidation and recalculate context checks as needed; reserve the correct replay window and hand off at most once to logical handling. Cryptographic work can precede this section using detached input, but its context snapshot cannot replace current checks.
+5. Host evaluates Operation availability, current Grants and Desk Admission after valid sequence reservation. A valid but refused logical message consumes its sequence. Invalid bytes/signature/version/context consume none. For Desk time-dependent work, capture/check time at the serialized Admission boundary, not before asynchronous verification.
+
+The package offers no combined `verifyAndExecute` or permissive `verify` shortcut. No message-controlled schema/key URI is fetched. Native/provider error details and raw JWS/Payload never enter diagnostics.
+
+## Handshake and Snapshot
+
+Use `new`, `continue`, `existing` only under the matching host-owned pending/relationship state. Match exact Hello/Challenge/Confirm hashes, tuple, attempt and pinned keys; consume successful live challenges once under invalidation serialization. Trust Acceptance uses the retained establishment/initial Grant binding and fresh transcript; it creates no missing local approval.
+Snapshot application requires current Office association at effect, unlike the original-route result exception. Compare full canonical content and uint64 revisions in the same authorization; compute omitted Codes only for a newer complete publication. Gate commits accepted visibility and Permission deletions consistently, then may issue optional signed acknowledgment. Fresh revision-check nonces distinguish a delayed publication from a freshly-behind report.
+
+## Gate, Desk and Office Use
+
+| Consumer | Reuses | Retains exclusive ownership |
+| --- | --- | --- |
+| Gate Trust/Snapshot/Invocation owners | Codec/Security/Rules, immutable request hash/result bindings and time arithmetic. | Operator auth/Permissions, approved keys/pending state, route and start capture, dispatch guard, Snapshot effects and outcome projection. |
+| Desk Core | Same logical processing, handshake derivations, replay and Admission estimate. | Person approval/Grants, challenge consumption, final Admission/current execution authority, confirmation and Resource behavior. |
+| Office Bridge | Communication DTOs/context/time checks, Security.compactHash for exact JWS hash without signature certification. | Registered frame/identity readiness, authenticated delivery, immutable exact relay bytes, sole forwarding/nonforwarding guard. No endpoint signature certification by relay alone. |
+
+Preparation carries identifiers/budget only, no arguments. `gate.prepared` is valid only as the exact ready-POST response on its authenticated context; it is no execution evidence. Outer communication labels never override signed inner bindings. A shared frame or stream does not share account/time/session authority.
+
+Gate Core captures its own start immediately on normalized Invocation entry; no Wire clock helper creates it on Gate's behalf. External authentication/parsing precedes entry, all later Core work counts even before Timeout determination. No session replacement/preparation step extends the budget. Desk timely Admission permits later work under current authority; Wire introduces no second executor deadline.
+
+## Evidence
+
+Signature, correlation and structural evidence checks are reusable; source honesty and owner guards are prerequisites. A functioning authenticated original Office can assert terminal nonforwarding under the accepted policy; Gate must verify its own dispatched request, exact route/hash and lack of contradictory evidence. This is not cryptographic proof against a malicious Office.
+A Desk result retains Desk outcome/effects and Resource attribution. HTTP 2xx, readiness, timeout or absent observation prove no execution. Unknown/conflicting evidence stays uncertain; API adapters outside Wire translate it. No retries, cancellation, automatic uncertain-outcome recovery or late-result store follows a successful library call.

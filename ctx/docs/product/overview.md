@@ -16,7 +16,9 @@ The human confirmed this package boundary on 2026-10-19. The root README supplie
 - Reusable checks for versions, direction, context binding, correlation, replay, Snapshot representations and conservative time arithmetic where defined by Wire v1.
 - Contracts that allow host-supplied state and runtime capabilities without moving application authority into the library.
 
-These are product responsibilities, not an approved JavaScript API or module inventory. The first implementation increment and release acceptance subset remain undecided; version `0.1.0` in the scaffold is not an implemented feature claim.
+These are accepted product responsibilities, not approved JavaScript signatures. [Design decisions](../architecture/decisions.md) recommend an implementation sequence and record approval gates; version `0.1.0` in the scaffold is not an implemented feature claim.
+
+Design priority is correctness and security → simplicity → availability. Within these constraints, support independently evolving packages in application-owned modular monoliths. A shared library must reduce protocol mistakes without adding an authority service or making other PDE packages evolve in lockstep.
 
 ## Consumers and Boundaries
 
@@ -41,3 +43,13 @@ Out of scope: UI, OAuth/MCP integration, HTTP/SSE servers, iframe management, pe
 2. An endpoint constructs protected messages and deterministic derivations under explicit host-supplied key/context capabilities.
 3. Office validates communication DTOs and preserves exact Compact JWS bytes during relay; readiness grants no execution authority.
 4. A developer verifies portable fixtures and negative cases, then validates host composition and lifecycle behavior separately.
+
+## Required Reusable Guarantees
+
+The package must distinguish structural validity, signature validity, current-context applicability and host authorization. No single successful check implies all four.
+Strict parsing preserves evidence before ordinary JSON parsing; exact signed bytes remain distinct from canonical content bytes. Unsupported versions, encodings, required Definition semantics or runtime capabilities fail explicitly.
+Cryptographic helpers implement the accepted Ed25519/JWS/hash profile through maintained primitives, with no algorithm substitution, remote key lookup or confidentiality claim.
+Replay and time calculations are reusable; active session state, atomic use and qualified measurements remain host obligations. Invalid input cannot advance replay state; loss of session continuity cannot be repaired by a sequence reset.
+Complete Definitions, Resource values and source-attributed execution evidence retain their meaning. The library checks evidence consistency; it does not certify that an external Resource effect occurred.
+
+Gate Core captures Invocation start immediately at normalized execution entry, before its validation or asynchronous work. External authentication/parsing is excluded; all later resolution, Timeout determination and preparation consume that same budget. This inherited accepted rule is not an open API decision.
