@@ -11,8 +11,8 @@
 | `AGENTS.md` | Root work rules and protected-file boundary. |
 | `CHANGELOG.md` | Initial changelog template, not release evidence. |
 | `ctx/` | Package cognitive context; navigation starts at its `AGENTS.md`. |
-| `src/` | Future native ESM implementation; currently empty. |
-| `test/` | Future package tests; currently empty. |
+| `src/` | Reserved native ESM source path; absent in this checkout, with no tracked modules. |
+| `test/` | Reserved package test path; absent in this checkout, with no tracked tests. |
 | `LICENSE` | Official Apache License 2.0 text for owned package contents. |
 | `package.json` | Package identity, scripts, engine and development dependencies. |
 | `jsconfig.json` | JavaScript checking configuration copied from the shared template. |

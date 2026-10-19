@@ -12,7 +12,7 @@ Initial scaffold for the `@flancer32/pde-wire` package, based on the Alarisa rep
 
 ## Development
 
-Requires Node.js 20 or later.
+Requires Node.js 24 or later (matching `package.json`).
 
 ```bash
 npm install
