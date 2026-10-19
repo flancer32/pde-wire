@@ -3,7 +3,7 @@
 - Path: `ctx/docs/code/contracts.md`
 - Changed: `20261019`
 
-**Accepted capability architecture:** Codec, Security, Rules and a replaceable Crypto provider. **Remaining detailed executable proposals:** future signatures, provider requirements, exports and dependency details below retain their own approval gates; see [A12](../architecture/decisions.md). The [Raw contract](raw.md), [Definition contract](definition.md) and [twenty-two-kind Codec contract](codec.md) are implemented, including their types and INVALID_INPUT/MALFORMED/UNSUPPORTED/LIMIT_EXCEEDED codes. Remaining capability exports, logical message unions and future DTOs below remain proposals. Read [architecture](../architecture/structure.md) and [state/time contracts](state-time.md) together. Wire shapes remain upstream-owned.
+**Accepted capability architecture:** Codec, Security, Rules and a replaceable Crypto provider. **Remaining detailed executable proposals:** future signatures, provider requirements, exports and dependency details below retain their own approval gates; see [A12](../architecture/decisions.md). The [Raw contract](raw.md), [Definition contract](definition.md) and [structural Codec contract](codec.md) are implemented, including their types and INVALID_INPUT/MALFORMED/UNSUPPORTED/LIMIT_EXCEEDED codes. The four-kind SupportedLogicalMessage subset is implemented; remaining capability exports, the full logical union and future DTOs below remain proposals. Read [architecture](../architecture/structure.md) and [state/time contracts](state-time.md) together. Wire shapes remain upstream-owned.
 
 ## Validation Boundaries
 
@@ -15,7 +15,7 @@ Do not apply those closed protocol schemas to arbitrary trusted internal JavaScr
 
 | Package subpath (implemented or proposed) | Public exports |
 | --- | --- |
-| `@flancer32/pde-wire/codec` | Implemented named DI producers `decodeCommunication`, `encodeCommunication` for twenty-two communication kinds; implemented `checkDefinition`; no default export. |
+| `@flancer32/pde-wire/codec` | Implemented named DI producers `decodeCommunication`, `encodeCommunication` for twenty-two communication kinds; implemented `checkDefinition`; `decodeLogical`/`encodeLogical` for four session/trust kinds; no default export. |
 | `@flancer32/pde-wire/security` | Proposed default constructor `Security`; methods listed below. |
 | `@flancer32/pde-wire/rules` | Proposed named dependency-free pure functions in this document and [state/time](state-time.md); no default export. |
 | `@flancer32/pde-wire/crypto/webcrypto` | Proposed default constructor `WebCrypto`, implementing the Crypto contract. |
@@ -23,7 +23,7 @@ Do not apply those closed protocol schemas to arbitrary trusted internal JavaScr
 
 The implemented /codec path maps to `src/Codec.mjs` with `codec.d.mts` declarations. Future Security, Rules and WebCrypto paths would map respectively to `src/Security.mjs`, `src/Rules.mjs`, `src/Runtime/WebCrypto.mjs`; these modules and exports do not exist yet. Do not publish wildcard internal paths. Future subpaths must verify usable declaration resolution, while keeping root `types.d.ts` canonical; do not point every differently shaped subpath at an unrelated shared declaration merely to suppress checker errors.
 Types will include `JsonValue`, `LogicalMessage`, `CommunicationMessage`, `VerifiedLogical`, `PublicJwk`, `Limits`, `WireFailure`, `Crypto`, context/state/time DTOs and service aliases. Message unions mirror the pinned schemas without recreating a normative schema language. types.d.ts implements JsonValue, Limits, WireFailure, exact four-kind ChannelCommunicationMessage, seven-kind OfficeCommunicationMessage,
-twenty-two-kind SupportedCommunicationMessage, MountView, Code/Origin and distinct Codec producer/product types. SupportedCommunicationMessage covers the complete normative communication union; LogicalMessage and future capability types are not exported as placeholders.
+twenty-two-kind SupportedCommunicationMessage, four-kind SupportedLogicalMessage, SessionHello/SessionChallenge/SessionConfirm/TrustAcceptance, PublicJwk, Counter, MountView, Code/Origin and distinct Codec producer/product types. SupportedCommunicationMessage covers the complete normative communication union; LogicalMessage and future capability types are not exported as placeholders.
 DecodeCommunication now returns SupportedCommunicationMessage; consumers previously
 assuming a channel-only return must narrow by kind. ChannelCommunicationMessage
 remains unchanged, and OfficeRegistry.mounts is readonly MountView[] with readonly fields.
@@ -40,6 +40,8 @@ remains unchanged, and OfficeRegistry.mounts is readonly MountView[] with readon
 // Export-selected producers receive dependencies as specified in di.md.
 decodeCommunication({bytes, limits}); // implemented: Uint8Array -> SupportedCommunicationMessage (twenty-two kinds)
 encodeCommunication({message, limits}); // implemented: SupportedCommunicationMessage -> Uint8Array
+decodeLogical({bytes, limits}); // implemented: Uint8Array -> SupportedLogicalMessage (four kinds)
+encodeLogical({message, limits}); // implemented: SupportedLogicalMessage -> Uint8Array
 checkDefinition({definition, limits}); // implemented -> DefinitionCheck
 ```
 
@@ -47,8 +49,11 @@ Decode is raw UTF-8 only. SSE strings, postMessage JSON strings and HTTP text ar
 Current encode/decode supports four channel, seven Office connection/registry/signout, three transit, three preparation and five diagnostic/administrative kinds at cv:1, with exact closed fields, nested MountView arrays/Route, canonical Digest/UUID/Code/Origin scalars, opaque lexical JWS, safe Millis and conditional office.prepared/admin.request, unique ordered Grants, fixed [1] hints and endpoint-operation pairing; see the [implemented contract](codec.md). All twenty-two normative cv:1 communication kinds are structurally implemented. This does not establish operational interoperability. For an unimplemented kind, UNSUPPORTED means this implementation does not handle that kind. It establishes neither complete normative-schema conformance nor cryptographic authentication, sender/channel trust or validity for another component to process. Invalid raw JSON and invalid implemented-kind structures remain MALFORMED; dispatch and error ordering follow [Codec limits and errors](codec.md#limits-and-errors). No negotiation or automatic fallback occurs.
 
 Definition qualification is implemented; see [Definition contract](definition.md).
-Each implemented message validates exactly one concrete cv:1 schema. Counter and
-future-kind cross-field constraints apply only when those kinds are implemented. Canonical HTTPS origin comparison uses URL parsing and exact URL.origin equality, including IPv6. Never choose UUID v4 exclusively. Logical-version support is not implied by communication compatibility; transit preserves the JWS string exactly without interpreting Resource contents.
+Each implemented message validates its concrete cv:1 or selected lv:1 schema.
+The [Logical subset](codec.md#logical-session-and-trust-subset) validates Hello conditions,
+public JWKs, canonical uint64 strings and ASCII-sorted initialGrants.
+Unsigned structural acceptance establishes no approval or session-correct sequencing;
+Trust Acceptance sequence zero remains a future authenticated context requirement. Canonical HTTPS origin comparison uses URL parsing and exact URL.origin equality, including IPv6. Never choose UUID v4 exclusively. Logical-version support is not implied by communication compatibility; transit preserves the JWS string exactly without interpreting Resource contents.
 Encode checks detached JSON-domain values and the same shape/semantic constraints; returns ordinary UTF-8 JSON, not a new envelope or automatic JCS. It preserves every payload member/array order and exact transit JWS. Local outbound invalidity fails before transport.
 
 Implemented `DefinitionCheck = {definition, support:'baseline'|'translator-required', issues:readonly DefinitionIssue[]}`.

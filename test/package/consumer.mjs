@@ -29,7 +29,7 @@ for (const text of ['{"a":1,"a":2}', '{"a":1,"\\u0061":2}', '9.007199254740993e1
 }
 assert.throws(() => raw.parse({bytes: new Uint8Array([0xff]), limits}), {code: 'MALFORMED'});
 assert.throws(() => raw.parse({bytes: new TextEncoder().encode('[[]]'), limits: {...limits, maxDepth: 1}}), {code: 'LIMIT_EXCEEDED'});
-for (const subpath of ['src/Internal/Raw.mjs', 'Internal/Raw', 'Internal/Communication', 'src/Codec.mjs', 'package.json',
+for (const subpath of ['src/Internal/Raw.mjs', 'Internal/Raw', 'Internal/Communication', 'Internal/Logical', 'src/Internal/Logical.mjs', 'logical', 'src/Codec.mjs', 'package.json',
     'security', 'rules', 'crypto', 'crypto/webcrypto']) {
     await assert.rejects(import(`@flancer32/pde-wire/${subpath}`), {code: 'ERR_PACKAGE_PATH_NOT_EXPORTED'});
 }
@@ -45,7 +45,7 @@ const decode = await container.get('Pde_Wire_Codec__decodeCommunication$');
 const encode = await container.get('Pde_Wire_Codec__encodeCommunication$');
 assert.equal(codec.decodeCommunication, await container.get('Pde_Wire_Codec__decodeCommunication'));
 assert.equal(codec.encodeCommunication, await container.get('Pde_Wire_Codec__encodeCommunication'));
-assert.deepEqual(Object.keys(codec).sort(), ['__deps__', 'checkDefinition', 'decodeCommunication', 'encodeCommunication']);
+assert.deepEqual(Object.keys(codec).sort(), ['__deps__', 'checkDefinition', 'decodeCommunication', 'decodeLogical', 'encodeCommunication', 'encodeLogical']);
 const examples = JSON.parse(await fs.readFile('examples.json', 'utf8'));
 for (const kind of ['channel.hello', 'channel.ready', 'channel.identity.query', 'channel.identity',
     'office.connected', 'office.attach', 'office.attached', 'office.registry.query', 'office.registry',
@@ -292,3 +292,83 @@ try {
 } finally {
     globalThis.fetch = previousFetch;
 }
+
+// Four unsigned payload kinds, exercised only through the independently installed package.
+const decodeLogical = await container.get('Pde_Wire_Codec__decodeLogical$');
+const encodeLogical = await container.get('Pde_Wire_Codec__encodeLogical$');
+assert.equal(codec.decodeLogical, await container.get('Pde_Wire_Codec__decodeLogical'));
+assert.equal(codec.encodeLogical, await container.get('Pde_Wire_Codec__encodeLogical'));
+assert.notEqual(codec.decodeLogical, decodeLogical);
+assert.notEqual(codec.encodeLogical, encodeLogical);
+assert.deepEqual(codec.__deps__.decodeLogical, {raw: 'Pde_Wire_Internal_Raw$', logical: 'Pde_Wire_Internal_Logical'});
+assert.deepEqual(codec.__deps__.encodeLogical, {logical: 'Pde_Wire_Internal_Logical'});
+const unsignedKinds = ['session.hello', 'session.challenge', 'session.confirm', 'trust.acceptance'];
+const logicalLimits = {...limits, maxTokens: 1000};
+const encodeText = text => new TextEncoder().encode(text);
+const logicalReject = (message, code = 'MALFORMED') => {
+    assert.throws(() => encodeLogical({message, limits: logicalLimits}), {code});
+    assert.throws(() => decodeLogical({bytes: encodeText(JSON.stringify(message)), limits: logicalLimits}), {code});
+};
+for (const kind of unsignedKinds) {
+    const message = structuredClone(examples[kind]);
+    const before = structuredClone(message);
+    const exact = jsonLimits(message);
+    const encoded = encodeLogical({message, limits: exact});
+    const decoded = decodeLogical({bytes: encoded, limits: exact});
+    assert.deepEqual(JSON.parse(JSON.stringify(decoded)), before);
+    assert.deepEqual(message, before);
+    assert(Object.isFrozen(decoded));
+    for (const key of Object.keys(message)) if (message[key] && typeof message[key] === 'object') {
+        assert(Object.isFrozen(decoded[key]));
+        assert.notEqual(decoded[key], message[key]);
+    }
+    for (const key of Object.keys(exact)) if (exact[key] > 1) {
+        const smaller = {...exact, [key]: exact[key] - 1};
+        assert.throws(() => encodeLogical({message, limits: smaller}), {code: 'LIMIT_EXCEEDED'});
+        assert.throws(() => decodeLogical({bytes: encoded, limits: smaller}), {code: 'LIMIT_EXCEEDED'});
+    }
+    for (const key of Object.keys(message)) {
+        const missing = {...message}; delete missing[key]; logicalReject(missing);
+    }
+    logicalReject({...message, extra: true});
+    logicalReject({...message, gate: 'A'.repeat(42) + 'B'});
+    logicalReject({...message, lv: 2}, 'UNSUPPORTED');
+    logicalReject({...message, lv: -1}, 'UNSUPPORTED');
+    encoded.fill(0); message.gate = 'changed';
+    assert.deepEqual(JSON.parse(JSON.stringify(decoded)), before);
+}
+const hello = examples['session.hello'];
+const dg = hello.gate;
+for (const mode of ['new', 'continue', 'existing']) for (const establishment of [null, dg]) {
+    for (const priorAuthorization of [null, dg]) for (const deskKey of [null, dg]) {
+        const message = {...hello, mode, establishment, priorAuthorization, deskKey};
+        const valid = mode === 'new' ? establishment !== null && priorAuthorization === null && deskKey === null :
+            mode === 'continue' ? establishment !== null && deskKey !== null : establishment === null && priorAuthorization !== null && deskKey !== null;
+        if (valid) assert.equal(decodeLogical({bytes: encodeLogical({message, limits: logicalLimits}), limits: logicalLimits}).mode, mode);
+        else logicalReject(message);
+    }
+}
+for (const seq of ['0', '1', '9007199254740993', '18446744073709551615']) {
+    const message = {...examples['trust.acceptance'], seq, initialGrants: ['a', 'a0', 'a_', 'z']};
+    const exact = jsonLimits(message);
+    assert.equal(decodeLogical({bytes: encodeLogical({message, limits: exact}), limits: exact}).seq, seq);
+}
+for (const seq of ['01', '-1', '1e1', '1\n', '18446744073709551616', 1]) logicalReject({...examples['trust.acceptance'], seq});
+for (const initialGrants of [['a', 'a'], ['z', 'a'], ['a_', 'a0'], ['A'], ['a\n']]) logicalReject({...examples['trust.acceptance'], initialGrants});
+for (const [kind, key] of [['session.hello', 'gateKey'], ['session.challenge', 'deskKey']]) {
+    for (const extra of ['d', 'kid', 'use', 'alg']) logicalReject({...examples[kind], [key]: {...examples[kind][key], [extra]: 'forbidden'}});
+    let reads = 0;
+    assert.throws(() => encodeLogical({message: {...examples[kind], [key]: {...examples[kind][key], get x() {reads++;}}}, limits: logicalLimits}), {code: 'MALFORMED'});
+    assert.equal(reads, 0);
+}
+for (const [kind, key] of [['session.hello', 'g1Ms'], ['session.challenge', 'd2Ms'], ['session.challenge', 'd3Ms'], ['session.confirm', 'g4Ms']]) {
+    for (const lexeme of ['1.00000000000000001', '1e-4000', '9007199254740991.1', '9007199254740993']) {
+        const text = JSON.stringify(examples[kind]).replace(`"${key}":1000`, `"${key}":${lexeme}`);
+        assert.throws(() => decodeLogical({bytes: encodeText(text), limits: logicalLimits}), {code: 'MALFORMED'});
+    }
+}
+assert.throws(() => decodeLogical({bytes: encodeText(JSON.stringify(hello).replace('"lv":1', '"lv":1,"\\u006cv":1')), limits: logicalLimits}), {code: 'MALFORMED'});
+for (const kind of ['snapshot.revision', 'snapshot.publish', 'snapshot.accepted', 'invocation.request', 'invocation.result', 'relationship.status', 'gate.observation', 'desk.observation']) {
+    logicalReject(examples[kind], 'UNSUPPORTED');
+}
+console.log(`Installed four-kind Logical consumer passed on ${process.version}`);

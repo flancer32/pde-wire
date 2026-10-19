@@ -111,3 +111,23 @@ Fixture shape/project values remain original source data, never rewritten as
 checkDefinition expectations. A valid array output is accepted despite project:false;
 a syntactically shaped but invalid embedded schema rejects despite shape:true.
 Host and MCP obligations remain independently necessary. No group is marked complete.
+
+
+## Four-Kind Unsigned Logical Evidence Allocation
+
+The [Logical subset](../../code/codec.md#logical-session-and-trust-subset) extends U/K
+evidence to exactly session.hello, session.challenge, session.confirm and
+trust.acceptance. W01 gains four unsigned schema examples; W02 gains their closed
+structures, Hello conditions and independent lv dispatch; W04 gains canonical
+JWK/Digest/UUID/Code/Counter/Millis, numeric lexical integrity, exact limits and safe
+outbound data handling. Unsigned escaped-duplicate negatives still only prepare W03.
+Independent installed DI/NodeNext/current Node and explicit Node 24.0.0 execution
+qualify the shipped subset when run; actual outcomes remain in ctx/agent reports.
+
+All eight other Logical kinds, protected headers, signed Compact verification,
+validly signed duplicate tests, transcript/key/role/live pending state, approval,
+Desk Acceptance sequence zero, replay and timestamp/clock correlation remain future
+Security/Rules/host obligations. The unchanged example seq:"1" establishes no
+context-correct sequencing. Empty sorted initialGrants is structurally valid and
+establishes no current Grants. No complete W01–W04, T/R group, full lv:1 support or
+runtime interoperability claim follows from this increment.

@@ -13,7 +13,7 @@ Namespace matching uses the longest prefix, converts remaining underscore-separa
 
 ## Implemented and Proposed Tokens and Exports
 
-The selected prefix is `Pde_Wire_`. Installed metadata uses `teqfw.fw.di.namespaces:[{prefix:'Pde_Wire_',path:'src',ext:'.mjs'}]` for the actual Raw, Codec, Communication, Definition and Schema modules. The Codec slice adds the public codec subpath; root remains type-only and other proposed capability subpaths remain absent.
+The selected prefix is `Pde_Wire_`. Installed metadata uses `teqfw.fw.di.namespaces:[{prefix:'Pde_Wire_',path:'src',ext:'.mjs'}]` for the actual Raw, Codec, Communication, Logical, Definition and Schema modules. The Codec slice adds the public codec subpath; root remains type-only and other proposed capability subpaths remain absent.
 
 | Identifier | Resolution and use |
 | --- | --- |
@@ -21,6 +21,8 @@ The selected prefix is `Pde_Wire_`. Installed metadata uses `teqfw.fw.di.namespa
 | `Pde_Wire_Rules__advanceReplay` | Direct named function; no invocation during injection. |
 | `Pde_Wire_Codec__decodeCommunication$` | Implemented named producer returning the synchronous twenty-two-kind decode function with Raw/Communication injected. |
 | `Pde_Wire_Codec__encodeCommunication$` | Implemented named producer returning the synchronous twenty-two-kind encode function with Communication injected. |
+| `Pde_Wire_Codec__decodeLogical$` | Implemented named producer returning the synchronous four-kind unsigned payload decoder, with Raw$/Internal_Logical injected. |
+| `Pde_Wire_Codec__encodeLogical$` | Implemented named producer returning the synchronous four-kind encoder, with Internal_Logical injected. |
 | `Pde_Wire_Codec__checkDefinition$` | Implemented named producer injecting Pde_Wire_Internal_Definition$, returning the synchronous Definition callable. |
 | `Pde_Wire_Security$` | Default constructed service with explicit Crypto, raw/schema and JCS dependencies. No key/session custody. |
 | `Pde_Wire_Api_Crypto$` | Contract token mapped by host preprocessor to `Pde_Wire_Runtime_WebCrypto$` or another implementation; no permissive placeholder. |
@@ -52,6 +54,8 @@ export const __deps__ = {
         raw: 'Pde_Wire_Internal_Raw$',
         communication: 'Pde_Wire_Internal_Communication',
     },
+    decodeLogical: {raw: 'Pde_Wire_Internal_Raw$', logical: 'Pde_Wire_Internal_Logical'},
+    encodeLogical: {logical: 'Pde_Wire_Internal_Logical'},
     checkDefinition: {definition: 'Pde_Wire_Internal_Definition$'},
     encodeCommunication: {communication: 'Pde_Wire_Internal_Communication'},
 };
@@ -141,3 +145,13 @@ for standard imports and type inspection. Direct named DI resolution returns the
 same producer identity; `$` invokes it with its export-scoped dependencies and returns
 the callable. Do not use an imported producer as though it were the decoder itself.
 See [Codec](codec.md) for the exact twenty-two-kind capability boundary.
+
+
+## Installed Logical Usage
+
+Resolve `Pde_Wire_Codec__decodeLogical$` and `Pde_Wire_Codec__encodeLogical$` from the
+same host Container. Products synchronously accept `{bytes,limits}` or
+`{message,limits}`; imported /codec exports are their producers. Internal/Logical
+is a dependency-free fixed structural namespace, not a public subpath or registry.
+Only session.hello/challenge/confirm and trust.acceptance are supported at lv:1;
+see [the exact subset and Security boundary](codec.md#logical-session-and-trust-subset).

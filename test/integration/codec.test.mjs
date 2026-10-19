@@ -16,7 +16,7 @@ const setup = async () => {
 test('actual named producer identity, singleton/transient products and independent scopes', async () => {
     const {container, decode, encode} = await setup();
     const namespace = await container.get('Pde_Wire_Codec');
-    assert.deepEqual(Object.keys(namespace).sort(), ['__deps__', 'checkDefinition', 'decodeCommunication', 'encodeCommunication']);
+    assert.deepEqual(Object.keys(namespace).sort(), ['__deps__', 'checkDefinition', 'decodeCommunication', 'decodeLogical', 'encodeCommunication', 'encodeLogical']);
     assert.equal(namespace.decodeCommunication, await container.get('Pde_Wire_Codec__decodeCommunication'));
     assert.notEqual(namespace.decodeCommunication, decode);
     assert.equal(decode, await container.get('Pde_Wire_Codec__decodeCommunication$'));
@@ -28,6 +28,8 @@ test('actual named producer identity, singleton/transient products and independe
         assert.equal(typeof first, 'function');
     }
     assert.deepEqual(namespace.__deps__, {
+        decodeLogical: {raw: 'Pde_Wire_Internal_Raw$', logical: 'Pde_Wire_Internal_Logical'},
+        encodeLogical: {logical: 'Pde_Wire_Internal_Logical'},
         checkDefinition: {definition: 'Pde_Wire_Internal_Definition$'},
         decodeCommunication: {raw: 'Pde_Wire_Internal_Raw$', communication: 'Pde_Wire_Internal_Communication'},
         encodeCommunication: {communication: 'Pde_Wire_Internal_Communication'},

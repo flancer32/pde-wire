@@ -167,3 +167,25 @@ meta-data path preserves the synchronous API with per-product isolation and no
 submitted-schema compilation or remote loading. Standalone generation would add a
 reproducible helper/bundling workflow without removing the necessary semantic pass;
 it was not selected. No new general-purpose schema engine or plugin framework exists.
+
+
+## Implemented Decision: Logical Session and Trust Structures
+
+The human's Logical Codec Increment 1 instruction authorizes decodeLogical and
+encodeLogical named producers on the existing /codec subpath, with the existing
+Pde_Wire_ namespace and explicit export-scoped dependencies. A dedicated fixed
+Internal/Logical namespace validates exactly session.hello/challenge/confirm and
+trust.acceptance; no registry, new framework or production dependency is added.
+Raw's selected signed root integer option is necessary to preserve exact lv lexemes
+and unsupported integer-version dispatch without imposing integer semantics on all
+future Resource numbers. Existing default and Communication policies remain intact.
+Definition/Schema and Communication implementation are unchanged.
+
+Public types describe the implemented partial union, not full twelve-kind lv:1.
+The [Logical contract](../code/codec.md#logical-session-and-trust-subset) preserves
+Hello nullability, strict uint64, canonical scalars and ASCII Grant ordering.
+The unchanged example's Acceptance seq:"1" is structural data; the normative
+Desk seq=0 rule belongs to future authenticated Security/Rules and owner checks.
+Neither unsigned decoding nor serialization authenticates approval, establishes
+trust, derives a session or authorizes effects. The remaining eight logical kinds
+and every cryptographic/live-state capability remain unimplemented.

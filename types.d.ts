@@ -138,6 +138,45 @@ export type SupportedCommunicationMessage = ChannelCommunicationMessage | Office
     OfficeNotForwarded | OfficeObservation | CommunicationUnsupported | AdminRequest | AdminEvidence;
 export type DecodeCommunication = (input: {readonly bytes: Uint8Array; readonly limits: Limits}) => SupportedCommunicationMessage;
 export type EncodeCommunication = (input: {readonly message: SupportedCommunicationMessage; readonly limits: Limits}) => Uint8Array;
+/** Canonical decimal uint64 text, never a JavaScript number. */
+export type Counter = string;
+/** Exact public key shape only; no key-possession or curve-point claim. */
+export interface PublicJwk {readonly kty: 'OKP'; readonly crv: 'Ed25519'; readonly x: Digest}
+export interface SessionHello {
+    readonly kind: 'session.hello'; readonly lv: 1; readonly gate: Digest;
+    readonly account: UUID; readonly desk: UUID; readonly attempt: Digest;
+    readonly mode: 'new' | 'continue' | 'existing'; readonly establishment: Digest | null;
+    readonly g1Ms: Millis; readonly priorAuthorization: Digest | null;
+    readonly gateKey: PublicJwk; readonly deskKey: Digest | null; readonly gateNonce: Digest;
+}
+export interface SessionChallenge {
+    readonly kind: 'session.challenge'; readonly lv: 1; readonly gate: Digest;
+    readonly account: UUID; readonly desk: UUID; readonly attempt: Digest; readonly helloHash: Digest;
+    readonly deskKey: PublicJwk; readonly deskNonce: Digest; readonly d2Ms: Millis; readonly d3Ms: Millis;
+}
+export interface SessionConfirm {
+    readonly kind: 'session.confirm'; readonly lv: 1; readonly gate: Digest;
+    readonly account: UUID; readonly desk: UUID; readonly attempt: Digest;
+    readonly helloHash: Digest; readonly challengeHash: Digest; readonly g4Ms: Millis;
+}
+/** Unsigned structural data; acceptance does not authenticate approval or sequence context. */
+export interface TrustAcceptance {
+    readonly kind: 'trust.acceptance'; readonly lv: 1; readonly gate: Digest;
+    readonly account: UUID; readonly desk: UUID; readonly session: Digest; readonly seq: Counter;
+    readonly authorization: Digest; readonly establishment: Digest; readonly authorizationNonce: Digest;
+    readonly helloHash: Digest; readonly challengeHash: Digest; readonly confirmHash: Digest;
+    readonly initialGrants: readonly Code[]; readonly approvalHash: Digest;
+}
+/** Deliberately partial lv:1 union: four implemented kinds out of twelve. */
+export type SupportedLogicalMessage = SessionHello | SessionChallenge | SessionConfirm | TrustAcceptance;
+export type DecodeLogical = (input: {readonly bytes: Uint8Array; readonly limits: Limits}) => SupportedLogicalMessage;
+export type EncodeLogical = (input: {readonly message: SupportedLogicalMessage; readonly limits: Limits}) => Uint8Array;
+export interface LogicalValidator {
+    validate(message: unknown, limits?: Limits): SupportedLogicalMessage;
+    readLimits(limits: unknown): Limits;
+}
+export type DecodeLogicalProducer = (dependencies: {raw: RawBoundary; logical: LogicalValidator}) => DecodeLogical;
+export type EncodeLogicalProducer = (dependencies: {logical: LogicalValidator}) => EncodeLogical;
 /** Complete exported Resource contract; format identifiers are never fetched. */
 export interface OperationDefinition {
     readonly format: string;
@@ -158,7 +197,7 @@ export type CheckDefinitionProducer = (dependencies: {definition: CheckDefinitio
 export type DefinitionSchemaChecker = (schema: Readonly<Record<string, JsonValue>>, issues: Set<DefinitionIssue>) => void;
 /** Structural collaborator contracts keep public declarations independent of private sources. */
 export interface RawBoundary {
-    parse(input: {readonly bytes: Uint8Array; readonly limits: Limits}, integerFields?: readonly string[], integersOnly?: boolean): JsonValue;
+    parse(input: {readonly bytes: Uint8Array; readonly limits: Limits}, integerFields?: readonly string[], integersOnly?: boolean, signedIntegerFields?: readonly string[]): JsonValue;
 }
 export interface CommunicationValidator {
     validate(message: unknown, limits?: Limits): SupportedCommunicationMessage;
@@ -167,6 +206,12 @@ export interface CommunicationValidator {
 export type DecodeCommunicationProducer = (dependencies: {raw: RawBoundary; communication: CommunicationValidator}) => DecodeCommunication;
 export type EncodeCommunicationProducer = (dependencies: {communication: CommunicationValidator}) => EncodeCommunication;
 declare global {
+    type Pde_Wire_Internal_Logical = LogicalValidator;
+    type Pde_Wire_SupportedLogicalMessage = SupportedLogicalMessage;
+    type Pde_Wire_DecodeLogical = DecodeLogical;
+    type Pde_Wire_EncodeLogical = EncodeLogical;
+    type Pde_Wire_Codec__decodeLogical = DecodeLogicalProducer;
+    type Pde_Wire_Codec__encodeLogical = EncodeLogicalProducer;
     type Pde_Wire_Internal_Schema_Ajv = typeof import('ajv/dist/2020.js').Ajv2020;
     type Pde_Wire_Internal_Schema_Formats = typeof import('ajv-formats').default;
     type Pde_Wire_Internal_Schema_Format = RegExp | ((value: string) => boolean);

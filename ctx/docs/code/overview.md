@@ -22,9 +22,9 @@ Use current version-matched upstream contracts before introducing actual TeqFW o
 
 Codec/Security/Rules and replaceable Crypto architecture are accepted. Raw parser selection and the twenty-two-kind Codec producers, /codec export and declarations are implemented. Remaining executable signatures, export/provider choices, optional generation and release readiness retain their evidence gates; local artifact distribution and GitHub-main development policy are selected directions.
 Read [contracts](contracts.md) for exports, raw/parsed values, Codec/Security/provider/context/evidence DTOs and failures; [state/time](state-time.md) for pure transitions, atomic-use requirements, Snapshot comparison and integer time; [DI](di.md) for TeqFW composition and explicit host capabilities.
-The proposed source map has Codec, Security, Rules and Runtime/WebCrypto public modules with private adapters and any justified generated validators. Current sources are src/Internal/Raw.mjs, src/Internal/Communication.mjs, src/Internal/Definition.mjs, src/Internal/Schema.mjs and src/Codec.mjs; other modules remain future scope. [Architecture decisions](../architecture/decisions.md) gates implementation and dependency changes.
+The proposed source map has Codec, Security, Rules and Runtime/WebCrypto public modules with private adapters and any justified generated validators. Current sources are src/Internal/Raw.mjs, src/Internal/Communication.mjs, src/Internal/Logical.mjs, src/Internal/Definition.mjs, src/Internal/Schema.mjs and src/Codec.mjs; other modules remain future scope. [Architecture decisions](../architecture/decisions.md) gates implementation and dependency changes.
 The first strict Raw increment implements native ESM, mirrored unit tests, real DI integration and packed-consumer checks. The initial four-kind slice added root vocabulary and the public codec subpath;
-the Office connection/registry/signout, transit/preparation and final diagnostic/administrative expansions bring support to twenty-two kinds; no other runtime capability is exported. The manifest now records accepted Node >=24.0.0, Node 24 development types and Apache-2.0; root README and other protected files remain unchanged.
+the Office connection/registry/signout, transit/preparation and final diagnostic/administrative expansions bring support to twenty-two kinds; the four-kind unsigned Logical subset now shares /codec. No Security capability is exported. The manifest now records accepted Node >=24.0.0, Node 24 development types and Apache-2.0; root README and other protected files remain unchanged.
 
 ## First Codec Increment
 
@@ -37,3 +37,15 @@ The accepted Codec foundation plan is tracked below; signed message and session 
 5. **Completed for Raw and twenty-two-kind Codec:** one test Composition Root, mirrored isolated unit tests, actual collaborators/producer lifetimes and installed strict NodeNext consumer. Definition coverage adds mirrored isolated tests and real meta-validator/installed-consumer checks. Use one test Composition Root and mirrored unit tests with explicit substitutions, real parser/Codec DI integration, deterministic positive/negative fixtures and ordinary strict NodeNext installed consumers. Verify actual packed namespace/artifact contents, npm addressing and missing bindings. Record only covered W01/W02/W04 and raw preparation for W03; D01/D02 retain host/projection and Snapshot obligations beyond Definition qualification, as specified under the [increment allocation](../verification/product/wire-conformance.md#increment-allocation-without-premature-conformance).
 
 Signed logical/header/JWS processing, cryptographic providers/JCS derivations, replay reservation, session management, Invocation, OAuth2/MCP, real Office/Desk transport, persistent storage and full conformance remain later increments. Do not grow this foundation into a generic validation/coordination framework. Exact parser/generation choices require the stated evidence; reviewed primary-source recommendations are not approvals.
+
+
+## First Logical Structural Increment
+
+The explicit Logical session/trust task adds synchronous decodeLogical/encodeLogical
+producers to /codec, a fixed Internal/Logical validator and actual readonly public
+interfaces for session.hello, session.challenge, session.confirm and trust.acceptance.
+See [Codec](codec.md#logical-session-and-trust-subset) for exact conditions, limits,
+errors and sequencing boundaries. Raw adds selected signed root integers for lv,
+without changing generic Resource-number or Communication behavior. Remaining eight
+logical kinds, all JWS/Crypto/Security/Rules and runtime authority remain later work.
+No full LogicalMessage or VerifiedLogical type is exported.

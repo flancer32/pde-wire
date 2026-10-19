@@ -76,9 +76,10 @@ export default class Raw {
          * @param {unknown} input Own data properties bytes and limits; ordinary, nonshared Uint8Array.
          * @param {ReadonlyArray<string>} [integerFields] Root numeric fields requiring exact nonnegative integer tokens.
          * @param {boolean} [integersOnly] Require exact signed safe integers for every numeric token.
+         * @param {ReadonlyArray<string>} [signedIntegerFields] Root numeric fields requiring exact signed safe integer tokens.
          * @returns {Pde_Wire_Internal_JsonValue}
          */
-        this.parse = function (input, integerFields = [], integersOnly = false) {
+        this.parse = function (input, integerFields = [], integersOnly = false, signedIntegerFields = []) {
             const bytes = field(input, 'bytes');
             const limits = field(input, 'limits');
             const maxBytes = field(limits, 'maxBytes');
@@ -87,14 +88,17 @@ export default class Raw {
             for (const limit of [maxBytes, maxDepth, maxTokens]) {
                 if (!Number.isSafeInteger(limit) || limit <= 0) fail('INVALID_INPUT');
             }
-            if (!Array.isArray(integerFields) || typeof integersOnly !== 'boolean') fail('INVALID_INPUT');
+            if (!Array.isArray(integerFields) || !Array.isArray(signedIntegerFields) || typeof integersOnly !== 'boolean') fail('INVALID_INPUT');
             const selectedFields = new Set();
-            for (let index = 0; index < integerFields.length; index++) {
-                const descriptor = Object.getOwnPropertyDescriptor(integerFields, String(index));
-                if (!descriptor || !Object.hasOwn(descriptor, 'value') || typeof descriptor.value !== 'string') {
-                    fail('INVALID_INPUT');
+            const signedFields = new Set();
+            for (const [fields, selected] of /** @type {const} */ ([[integerFields, selectedFields], [signedIntegerFields, signedFields]])) {
+                for (let index = 0; index < fields.length; index++) {
+                    const descriptor = Object.getOwnPropertyDescriptor(fields, String(index));
+                    if (!descriptor || !Object.hasOwn(descriptor, 'value') || typeof descriptor.value !== 'string') {
+                        fail('INVALID_INPUT');
+                    }
+                    selected.add(descriptor.value);
                 }
-                selectedFields.add(descriptor.value);
             }
             if (!(bytes instanceof Uint8Array) || Object.getPrototypeOf(bytes) !== Uint8Array.prototype) {
                 fail('INVALID_INPUT');
@@ -159,7 +163,8 @@ export default class Raw {
                     if (!match) fail('MALFORMED');
                     if (c === '-' || (c >= '0' && c <= '9')) {
                         const selected = stack.length === 1 && stack[0] !== null && selectedFields.has(rootField);
-                        number(match[0], integersOnly || selected, selected);
+                        const signed = stack.length === 1 && stack[0] !== null && signedFields.has(rootField);
+                        number(match[0], integersOnly || selected || signed, selected);
                     }
                     i = lexeme.lastIndex;
                 }

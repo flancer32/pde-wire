@@ -210,3 +210,23 @@ test('decimal and exponent classification agrees with an independent bounded Big
         }
     }
 });
+
+test('signed root integer selectors preserve version dispatch and do not constrain nested Resource fractions', async () => {
+    const container = await compose();
+    const raw = await container.get('Pde_Wire_Internal_Raw$');
+    const limits = {maxBytes: 10000, maxDepth: 10, maxTokens: 1000};
+    const input = text => ({bytes: new TextEncoder().encode(text), limits});
+    for (const text of ['-1', '0', '1.00', '1e3', '-9007199254740991']) {
+        assert.equal(raw.parse(input(`{"lv":${text},"resource":{"lv":1.5}}`), [], false, ['lv']).lv, Number(text));
+    }
+    for (const text of ['1.00000000000000001', '1e-4000', '9007199254740991.1', '-9007199254740993', '1e999999']) {
+        assert.throws(() => raw.parse(input(`{"\\u006cv":${text}}`), [], false, ['lv']), {code: 'MALFORMED'});
+    }
+    assert.throws(() => raw.parse(input('{"lv":-1}'), ['lv'], false, ['lv']), {code: 'MALFORMED'});
+    assert.deepEqual(raw.parse(input('[1.5,{"lv":0.5}]'), [], false, ['lv']), [1.5, {lv: 0.5}]);
+    let reads = 0;
+    for (const fields of [null, {}, [1], Array(1), Object.defineProperty(['lv'], '0', {get() {reads++;}})]) {
+        assert.throws(() => raw.parse(input('{}'), [], false, fields), {code: 'INVALID_INPUT'});
+    }
+    assert.equal(reads, 0);
+});

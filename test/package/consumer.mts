@@ -239,3 +239,72 @@ const unknownIssue: DefinitionIssue = 'secret-schema-source';
 // @ts-expect-error Returned nested JSON is readonly.
 (checked.definition.document as {readonly input: {readonly type: string}}).input.type = 'array';
 void [support, issue, definitionIdentifier, checkAlias, projection, unknownIssue];
+
+import type {SessionHello, SessionChallenge, SessionConfirm, TrustAcceptance, SupportedLogicalMessage,
+    PublicJwk, Counter, DecodeLogical, EncodeLogical, DecodeLogicalProducer, EncodeLogicalProducer,
+    LogicalValidator} from '@flancer32/pde-wire';
+import {decodeLogical, encodeLogical} from '@flancer32/pde-wire/codec';
+declare const logical: LogicalValidator;
+const logicalDecodeProducer: DecodeLogicalProducer = decodeLogical;
+const logicalEncodeProducer: EncodeLogicalProducer = encodeLogical;
+const logicalDecode: DecodeLogical = logicalDecodeProducer({raw, logical});
+const logicalEncode: EncodeLogical = logicalEncodeProducer({logical});
+const publicJwk: PublicJwk = {kty: 'OKP', crv: 'Ed25519', x: digest};
+const counter: Counter = '18446744073709551615';
+const hello: SessionHello = {kind: 'session.hello', lv: 1, gate: digest, account: uuid, desk: uuid,
+    attempt: digest, mode: 'new', establishment: digest, g1Ms: time, priorAuthorization: null,
+    gateKey: publicJwk, deskKey: null, gateNonce: digest};
+const challenge: SessionChallenge = {kind: 'session.challenge', lv: 1, gate: digest, account: uuid, desk: uuid,
+    attempt: digest, helloHash: digest, deskKey: publicJwk, deskNonce: digest, d2Ms: time, d3Ms: time};
+const confirm: SessionConfirm = {kind: 'session.confirm', lv: 1, gate: digest, account: uuid, desk: uuid,
+    attempt: digest, helloHash: digest, challengeHash: digest, g4Ms: time};
+const acceptance: TrustAcceptance = {kind: 'trust.acceptance', lv: 1, gate: digest, account: uuid, desk: uuid,
+    session: digest, seq: counter, authorization: digest, establishment: digest, authorizationNonce: digest,
+    helloHash: digest, challengeHash: digest, confirmHash: digest, initialGrants: [], approvalHash: digest};
+for (const message of [hello, challenge, confirm, acceptance] satisfies SupportedLogicalMessage[]) {
+    const result: SupportedLogicalMessage = logicalDecode({bytes: logicalEncode({message, limits}), limits});
+    if (result.kind === 'session.hello') {
+        const typed: SessionHello = result;
+        const key: PublicJwk = typed.gateKey;
+        // @ts-expect-error Nested keys are immutable.
+        key.x = digest;
+    }
+    if (result.kind === 'session.challenge') {const typed: SessionChallenge = result; void typed;}
+    if (result.kind === 'session.confirm') {const typed: SessionConfirm = result; void typed;}
+    if (result.kind === 'trust.acceptance') {
+        const typed: TrustAcceptance = result;
+        const value: Counter = typed.seq;
+        // @ts-expect-error Decoded Grants are immutable.
+        typed.initialGrants.push('a');
+        // @ts-expect-error Top-level fields are immutable.
+        typed.seq = value;
+    }
+}
+const logicalId: 'Pde_Wire_Internal_Logical' = __deps__.decodeLogical.logical;
+const logicalRawId: 'Pde_Wire_Internal_Raw$' = __deps__.decodeLogical.raw;
+const logicalEncodeId: 'Pde_Wire_Internal_Logical' = __deps__.encodeLogical.logical;
+const logicalAlias: Pde_Wire_Codec__decodeLogical = decodeLogical;
+const logicalEncodeAlias: Pde_Wire_Codec__encodeLogical = encodeLogical;
+type ExpectedLogicalKinds = 'session.hello' | 'session.challenge' | 'session.confirm' | 'trust.acceptance';
+type NoMissingLogicalKinds = AssertNever<Exclude<ExpectedLogicalKinds, SupportedLogicalMessage['kind']>>;
+type NoExtraLogicalKinds = AssertNever<Exclude<SupportedLogicalMessage['kind'], ExpectedLogicalKinds>>;
+// @ts-expect-error Producer is not its callable product.
+const wrongLogicalProducer: DecodeLogical = decodeLogical;
+// @ts-expect-error Explicit limits are required.
+logicalDecode({bytes: new Uint8Array()});
+// @ts-expect-error Decoder requires bytes, not transport strings.
+logicalDecode({bytes: '{}', limits});
+// @ts-expect-error Counter is a decimal string.
+const numericCounter: Counter = 1;
+// @ts-expect-error No placeholders for the remaining logical kinds.
+const futureLogical: SupportedLogicalMessage = {kind: 'snapshot.publish', lv: 1};
+// @ts-expect-error Logical version is independent of cv.
+const wrongVersion: SessionConfirm = {...confirm, lv: 2};
+// @ts-expect-error The exact JWK rejects private material in fresh literals.
+const privateJwk: PublicJwk = {...publicJwk, d: digest};
+// @ts-expect-error Exact public JWK is required on Challenge.
+const digestAsJwk: SessionChallenge = {...challenge, deskKey: digest};
+// @ts-expect-error Hello deskKey is a fingerprint, not a public JWK.
+const jwkAsDigest: SessionHello = {...hello, deskKey: publicJwk};
+void [logicalId, logicalRawId, logicalEncodeId, logicalAlias, logicalEncodeAlias, wrongLogicalProducer,
+    numericCounter, futureLogical, wrongVersion, privateJwk, digestAsJwk, jwkAsDigest];

@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * @namespace Pde_Wire_Codec
- * @description Dependency-bearing producers for structural Wire v1 communication and complete Definition qualification.
+ * @description Dependency-bearing producers for Wire v1 communication, unsigned session/trust payloads and Definition qualification.
  */
 
 /**
@@ -48,6 +48,45 @@ export function encodeCommunication({communication}) {
 
 /**
  * @param {object} deps
+ * @param {Pde_Wire_Internal_Raw} deps.raw
+ * @param {Pde_Wire_Internal_Logical} deps.logical
+ * @returns {Pde_Wire_DecodeLogical}
+ */
+export function decodeLogical({raw, logical}) {
+    return function (input) {
+        // Select only these root protocol integers; future Resource fractions remain valid.
+        return logical.validate(raw.parse(input, ['g1Ms', 'd2Ms', 'd3Ms', 'g4Ms'], false, ['lv']));
+    };
+}
+
+/**
+ * @param {object} deps
+ * @param {Pde_Wire_Internal_Logical} deps.logical
+ * @returns {Pde_Wire_EncodeLogical}
+ */
+export function encodeLogical({logical}) {
+    const encoder = new TextEncoder();
+    return function (input) {
+        if (input === null || typeof input !== 'object') {
+            throw Object.assign(new Error('Wire logical: INVALID_INPUT'), {code: 'INVALID_INPUT'});
+        }
+        const message = Object.getOwnPropertyDescriptor(input, 'message');
+        const limits = Object.getOwnPropertyDescriptor(input, 'limits');
+        if (!message || !Object.hasOwn(message, 'value') || !limits || !Object.hasOwn(limits, 'value')) {
+            throw Object.assign(new Error('Wire logical: INVALID_INPUT'), {code: 'INVALID_INPUT'});
+        }
+        const ceilings = logical.readLimits(limits.value);
+        const data = logical.validate(message.value, ceilings);
+        const bytes = encoder.encode(JSON.stringify(data));
+        if (bytes.byteLength > ceilings.maxBytes) {
+            throw Object.assign(new Error('Wire logical: LIMIT_EXCEEDED'), {code: 'LIMIT_EXCEEDED'});
+        }
+        return bytes;
+    };
+}
+
+/**
+ * @param {object} deps
  * @param {Pde_Wire_CheckDefinition} deps.definition
  * @returns {Pde_Wire_CheckDefinition}
  */
@@ -56,6 +95,8 @@ export function checkDefinition({definition}) {
 }
 
 export const __deps__ = Object.freeze({
+    decodeLogical: Object.freeze({raw: 'Pde_Wire_Internal_Raw$', logical: 'Pde_Wire_Internal_Logical'}),
+    encodeLogical: Object.freeze({logical: 'Pde_Wire_Internal_Logical'}),
     checkDefinition: Object.freeze({definition: 'Pde_Wire_Internal_Definition$'}),
     decodeCommunication: Object.freeze({
         raw: 'Pde_Wire_Internal_Raw$',

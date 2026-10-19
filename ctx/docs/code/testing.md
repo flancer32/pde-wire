@@ -167,3 +167,31 @@ that impossible array lengths reject before own-key enumeration and impossible
 object counts reject before member descriptors. No timing or memory-exhaustion
 oracle is used. Exact lexical boundaries, nested Resource arrays, shared subtrees,
 Unicode/numbers and installed-package regressions preserve the existing contract.
+
+
+## Four-Kind Logical Verification
+
+src/Internal/Logical.mjs maps to test/unit/Internal/Logical.test.mjs, without exclusions.
+Codec unit cases inject Raw/Logical doubles; real integration uses the same sole
+Composition Root and fresh Containers alongside Communication/Definition products.
+The exact four source examples remain unchanged. Integration compiles the actual
+vendored `$defs` with Ajv as an independent test oracle (no new dependency), including
+all 24 Hello mode/nullability combinations. Prose-only digest pad bits, uint64 ceiling
+and ASCII Grant ordering are checked separately from schema prefilters.
+Every required/extra field, nested JWK, all terminal sextets, UUID version/variant
+nibbles, Millis lexical rounding/exponent regressions, Counter boundaries, empty and
+invalid Grants, descriptors/hooks/prototypes/special keys/cycles, exact limits and
+immutable detachment have executable coverage. A controlled ownKeys spy proves
+maximum-length sparse Grants reject before enumeration under impossible ceilings.
+Raw adds mirrored tests for signed root integer selection, escaped field names,
+invalid selectors and unchanged nested fractional behavior.
+
+The packed artifact inventory includes only the additional Internal/Logical module.
+Installed runtime tests exercise both new producers via DI, four exact examples,
+all Hello combinations, uint64/ordering/JWK/numeric negatives, exact limits and the
+unsupported eight kinds. Independent strict NodeNext tests check actual interfaces,
+partial union inventory, nested readonly values, producer/product separation and
+both exactOptionalPropertyTypes modes. Node 24.0.0 runs through the existing explicit
+minimum-runtime mechanism. No sibling checkout, source-analysis bypass or private
+npm export is needed. This remains unsigned structural evidence, never authenticated
+Trust Acceptance, full lv:1 support, replay correctness or complete W01–W04 conformance.

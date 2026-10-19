@@ -91,3 +91,16 @@ Definition semantics. Security must still check exact JWS segments, headers, exp
 signer and signatures. Raw does not check base64url. The twenty-two-kind Codec checks Digest/UUID/Code/Origin/Millis, opaque JWS framing, nested MountViews/Routes and preparation conditions; JCS,
 Crypto, replay, authority and host effects remain unimplemented. Tests cover raw lexical portions/preparation of W01/W03/W04 only;
 there is no full Wire conformance claim.
+
+
+## Selected Signed Root Integers
+
+The optional fourth parse argument `signedIntegerFields` selects root numeric
+members requiring exact signed safe integer tokens. It uses the same bounded
+lexical classification as unsigned selectors; an unsigned selector wins if both
+select the same field. Selector arrays require own string data entries, with no
+getters/collection methods. Root arrays and nested values are not selected.
+Logical decode selects lv here so negative integer versions reach UNSUPPORTED
+rather than being conflated with malformed numbers. Its Millis fields use the
+existing nonnegative selectors. The default Resource policy and Communication's
+all-number integer policy remain unchanged; no second parse occurs.
