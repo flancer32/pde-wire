@@ -7,11 +7,11 @@
 
 ## Surface and Value Rules
 
-| Proposed import | Public exports |
+| Proposed package subpath | Public exports |
 | --- | --- |
-| `@flancer32/pde-wire/codec` | Named pure `decodeCommunication`, `encodeCommunication`, `checkDefinition`; default frozen object containing those same functions. |
+| `@flancer32/pde-wire/codec` | Named DI producers `decodeCommunication`, `encodeCommunication`, `checkDefinition`, returning pure callable products; no default export. |
 | `@flancer32/pde-wire/security` | Default constructor `Security`; methods listed below. |
-| `@flancer32/pde-wire/rules` | Named pure functions in this document and [state/time](state-time.md); default frozen object of the same functions. |
+| `@flancer32/pde-wire/rules` | Named dependency-free pure functions in this document and [state/time](state-time.md); no default export. |
 | `@flancer32/pde-wire/crypto/webcrypto` | Default constructor `WebCrypto`, implementing the Crypto contract. |
 | `@flancer32/pde-wire` | Type-only named exports through the canonical root type map; no aggregate runtime that eagerly imports providers. |
 
@@ -26,7 +26,8 @@ Types will include `JsonValue`, `LogicalMessage`, `CommunicationMessage`, `Verif
 ## Codec
 
 ```js
-// Signature notation; functions are synchronous.
+// Signature notation for injected callable products; synchronous.
+// Export-selected producers receive dependencies as specified in di.md.
 decodeCommunication({bytes, limits}); // Uint8Array -> CommunicationMessage
 encodeCommunication({message, limits}); // CommunicationMessage -> Uint8Array
 checkDefinition({definition, limits}); // -> DefinitionCheck
@@ -42,7 +43,7 @@ Unknown annotation keywords/document extensions are preserved and reported for a
 ## Security Service
 
 ```js
-const security = new Security({crypto});
+// security is a DI-injected service; its private dependency set is in di.md.
 await security.signLogical({message, key, publicJwk, limits}); // -> compact ASCII string
 await security.verifySignature({compact, publicJwk, limits}); // -> VerifiedLogical
 await security.compactHash({compact, limits}); // -> H(ASCII(exact Compact string)); no signature claim
@@ -84,23 +85,23 @@ WebCrypto constructor inputs are `{webCrypto, jose}`: the host supplies a qualif
 ## Rules: Context and Evidence
 
 ```js
-checkLogicalContext({record, context, delivery}); // -> {signer:'gate'|'desk', domain:'protocol'|'observation'|null}
+checkHandshakeContext({record, pending, delivery}); // -> {signer, domain:null|'protocol'}
+checkSessionContext({record, session, delivery}); // -> {signer, domain:'protocol'|'observation'}
 checkCommunicationContext({message, context}); // -> undefined, or reject
-checkEvidence({message, attempt, source}); // -> detached unchanged message, or reject
+checkResult({result, attempt, delivery}); // -> {message, signer:'desk'|null, domain:'protocol'|null}
 ```
 
 These are synchronous comparisons, not signature checks or state changes. They require records obtained by Security, trusted host context and the current owner validity checks. All message kinds have a fixed direction/role table from upstream; snapshot.revision and relationship.status require the explicit expected signer. Enforce Acceptance sequence 0 and the initial directional sequence constraints for sessionMode; no later new/continued Desk message can occupy the reserved Acceptance value. Observation domain is inferred only from gate.observation/desk.observation; no caller-chosen lane overrides kind.
 
-`context` for logical checks is one of these explicit owner-provided records (all members mandatory unless stated):
+The three logical checks have disjoint responsibilities and narrower owner inputs. This replaces one broad lifecycle union plus a separately callable evidence checker. A single additional public entry removes nullable cross-lifecycle state and makes result correlation/evidence inseparable. No function per message or generic validation framework is introduced; common tuple/direction/scalar comparisons remain private shared helpers.
 
-| mode | Context inputs and enforced comparisons |
-| --- | --- |
-| `handshake` | `{mode, phase:'hello'\|'challenge'\|'confirm'\|'acceptance', handshakeMode:'new'\|'continue'\|'existing', signer, gate,account,desk, office, gateKey,deskKey, attempt, establishment, priorAuthorization, helloHash,challengeHash,confirmHash, session, approvalHash,authorization, initialGrants, authorizationNonce}`. Nullable fields are null only when not yet available under that phase/profile mode. Match known tuple/keys/pins, mode-specific retained establishment/fingerprint, exact prior hashes, live attempt and Acceptance derivations. Context keys here are thumbprints, initialGrants sorted Codes. For first Hello/Challenge the host chooses which proposed key possession to check; lack of Person approval is never inferred away. |
-| `session` | `{mode, signer,gate,account,desk,authorization,session, sessionMode:'new'\|'continue'\|'existing', office, allowedKinds, expected}`. Compare all signed bindings, type/role and host-selected permitted kinds; delivery association must match current Office for new work/Snapshot. The host only constructs this from a currently valid accepted relationship. expected contains kind-specific frozen correlations as described below. |
-| `result-only` | `{mode, signer:'desk',gate,account,desk,authorization,session, sessionMode:'new'\|'continue'\|'existing', invocation,route,requestHash}`. Only invocation.result with exact original bindings; host independently checks account alive, original budget and retained replay/time/communication context. No current-Mount lookup is substituted. |
+- `checkHandshakeContext`: only Hello, Challenge, Confirm and trust.acceptance. `pending = {phase, handshakeMode, signer, gate,account,desk,office,gateKey,deskKey,attempt,transcript,approval}`. phase is hello/challenge/confirm/acceptance; handshakeMode is new/continue/existing. transcript contains exactly the already authenticated prior hashes/readings/derived session required at that phase; absent future values are omitted, never null wildcards. approval is the profile-specific retained establishment/key/fingerprint/initialGrants/nonce/approvalHash evidence, with priorAuthorization nullable only where normative continuation permits it. Match every applicable tuple/key pin, attempt, exact prior hash and derivation. Acceptance requires complete verified session/approval derivations. Context keys are thumbprints; sorted Grant Codes retain upstream meaning. Reject missing phase prerequisites. Host owns live nonce/pending validity and Person approval; no wire boolean establishes them.
+- `checkSessionContext`: established messages other than trust.acceptance and invocation.result. `session = {signer,gate,account,desk,authorization,session,sessionMode,office,allowedKinds,expected}` with every field required. sessionMode is new/continue/existing. Host supplies a currently valid accepted relationship. Match signed tuple/fingerprint/session, fixed direction/kind/domain, current Office and expected pending correlation. expected is empty only for uncorrelated incoming request/publication/observation; snapshot.revision/relationship.status responses require the live check and expected view/direction, snapshot.accepted requires revision/contentHash. allowedKinds only narrows the fixed profile. Missing/inapplicable fields reject; no null wildcard or message-controlled lane.
+- `checkResult`: only invocation.result or an authenticated Office terminal-nonforward assertion. `result` is `{kind:'desk', record:VerifiedLogical}` or `{kind:'office', message, connection,office}`. `attempt = {gate,account,desk,authorization,session,sessionMode,deskKey,invocation,route,requestHash,connection}` is the frozen original dispatch record; connection is the authenticated original Office association. A Desk result requires record.signerKey equal to attempt.deskKey (the original public-key thumbprint), its explicit original Desk key/signature record and original receive-window scope. Office assertions have no endpoint signer/replay domain. Match all original bindings and evidence cross-fields in one check, before any applicable replay reservation. The same result path handles active or retained original attempts without a general-session capability; it cannot validate requests/Snapshot/administration. Host independently proves prior dispatch, account alive, original budget, retained keys/window/communication validity, terminal Office guard and absence of contradictory reliable evidence.
 
-`delivery = {account, office, desk}` is actual authenticated host delivery metadata, not labels trusted from the DTO. Rules compares it to context and all carried signed bindings; session office is the current association, while result-only delivery uses the original route.office. Handshake delivery must match the pending designated Office, supplied as an additional office field in handshake context. Where the signed route exists, compare route.office as well. `expected` is an exact kind-specific comparison record, empty only for an uncorrelated incoming request/publication/observation. For a snapshot.revision response or relationship.status echo, require the live check nonce and expected view/direction; for snapshot.accepted require revision/contentHash; for invocation.result require invocation/route/requestHash of the dispatched attempt. The host distinguishes query receipt from a response through its owning handler/pending record, not a new wire discriminator. For results, also run checkEvidence before replay reservation so misbound/invalid evidence cannot consume the window. Pending correlation consumption is serialized with owner invalidation. `allowedKinds` can narrow a fixed profile, never authorize a forbidden role/version or make an unaccepted session usable. Missing/inapplicable context rejects; no null wildcard comparison.
-For handshake fields not carried in a particular message, verify against derived/current transcript evidence, not a fabricated extra wire field. Phase preconditions (live nonce, still-valid pending authority, approval validity) remain owner rechecks, not boolean assertions accepted from wire data.
+For handshake `transcript`, Hello has no prior hashes; Challenge requires helloHash; Confirm requires helloHash/challengeHash; Acceptance requires helloHash/challengeHash/confirmHash and derived session. Readings are the authenticated values available at that phase. `approval` for new mode carries the live pending establishment and expected keys, with final initialGrants/authorizationNonce/approvalHash/authorization required at Acceptance; continue carries retained establishment and approval evidence (priorAuthorization may be null under T09); existing requires retained authorization and valid local relationship continuity. Newly presented key possession never supplies missing owner approval. This is a phase-specific proposed input contract, not permissive optional-field matching or new wire fields. The host distinguishes unsolicited queries from correlated responses through its owning handler, not a fabricated wire discriminator.
+
+`delivery = {account, office, desk}` is actual authenticated delivery metadata, never labels copied from a DTO. Handshake matches pending.office; session checks match current office; result checks match attempt.route.office and the original authenticated association. Compare all carried inner/outer bindings. Fixed type/role checks, reserved Acceptance sequence and sessionMode constraints are shared, never duplicated independent normative tables. Results run the combined context/evidence check before replay reservation. Pending consumption, current validity and invalidation are rechecked in the host's serialized effect section.
 
 Communication context is a discriminated host input:
 
@@ -109,7 +110,7 @@ Communication context is a discriminated host input:
 
 These transport facts are acquired by the host, not copied from the received DTO. Rules knows fixed legal path/kind/direction relations; origin/source checks alone do not prove cryptographic applicability.
 
-`attempt = {gate,account,desk,authorization,session,invocation,route,requestHash}` is frozen dispatch metadata. `source` is either `{kind:'desk'}` for an already signature/context-checked result, or `{kind:'office',connection,office}` for an already authenticated Office assertion. checkEvidence enforces exact correlation and the upstream outcome/effects/data cross-fields; Office assertion must match original office/route/hash/connection. Host must additionally prove it dispatched that request, original source applicability, terminal nonforwarding serialized against forwarding, and no contradictory reliable evidence. Returned message is a consistent source assertion, not a new public execution outcome. Malicious Office claims, conflicts or absence cannot yield success/nonexecution by this function alone.
+Result evidence checks preserve upstream success/error/effects/data relationships and exact original requestHash/ID/route. Office assertion must match original connection/Office and its allowed source-owned refusal. A returned consistent assertion is not a new public execution outcome. A malicious Office claim, conflict or absent evidence cannot prove nonexecution. The host owns dispatch/forward guards and external outcome projection; pure validation failure after possible dispatch preserves uncertainty.
 
 ## Error Contract
 

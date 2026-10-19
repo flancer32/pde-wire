@@ -1,75 +1,92 @@
-# Proposed TeqFW and Direct Integration
+# TeqFW Dependency Integration
 
 - Path: `ctx/docs/code/di.md`
 - Changed: `20261019`
 
-**PROPOSED — awaiting human architectural approval.** PDE names/exports below are proposed; upstream DI behavior is a verified external contract.
+**ACCEPTED:** all ordinary first-party modules receive internal, npm and provider dependencies through TeqFW DI. Static imports are confined to application Composition Roots. **PROPOSED — awaiting human architectural approval:** concrete Wire identifiers, exports and signatures below.
 
-## Upstream Contract
+## Verified Upstream Contract
 
-Reviewed `@teqfw/di 2.11.0` published skill and upstream current main [commit](https://github.com/teqfw/di/commit/6dff7bbb1015d5a3d16e9828c5f5505e5845e2c0), [usage](https://github.com/teqfw/di/blob/6dff7bbb1015d5a3d16e9828c5f5505e5845e2c0/skills/teqfw-di/references/usage.md), [identifiers](https://github.com/teqfw/di/blob/6dff7bbb1015d5a3d16e9828c5f5505e5845e2c0/skills/teqfw-di/references/dependency-id.md) and [extensions](https://github.com/teqfw/di/blob/6dff7bbb1015d5a3d16e9828c5f5505e5845e2c0/skills/teqfw-di/references/extensions.md).
-Use explicit export-scoped __deps__, default producers and host policy before first resolution. Container construction/mappings and test mode are upstream APIs, not invented bindings/registries. Recheck the selected version before implementation.
+Reviewed published `@teqfw/di 2.11.0` skill and current upstream main [6dff7bb](https://github.com/teqfw/di/commit/6dff7bbb1015d5a3d16e9828c5f5505e5845e2c0), including [usage](https://github.com/teqfw/di/blob/6dff7bbb1015d5a3d16e9828c5f5505e5845e2c0/skills/teqfw-di/references/usage.md), [identifiers](https://github.com/teqfw/di/blob/6dff7bbb1015d5a3d16e9828c5f5505e5845e2c0/skills/teqfw-di/references/dependency-id.md) and [extensions](https://github.com/teqfw/di/blob/6dff7bbb1015d5a3d16e9828c5f5505e5845e2c0/skills/teqfw-di/references/extensions.md).
+Without export selection or a lifestyle marker, Direct returns the entire ESM namespace. `__name` selects that named value as-is; `__name$` invokes a named producer once per Container scope. `$` without export selection selects a default producer. Export-scoped `__deps__` uses that producer's export name as its outer key. DI does not infer constructor parameters.
+Namespace matching uses the longest prefix, converts remaining underscore-separated segments to the configured path and extension. npm identities are not Teq namespaces. Host policy is configured before first get; preprocessors substitute dependency identities before loading. Runtime modules never call Container.get, discover packages or perform dynamic imports themselves.
 
-## Namespace and Tokens
+## Proposed Tokens and Exports
 
-Recommend metadata `teqfw.fw.di.namespaces:[{prefix:'Pde_Wire_',path:'src',ext:'.mjs'}]` in a later approved manifest change.
-Codec/Rules export named pure functions and an optional frozen default convenience object. Direct injection without export/lifecycle selection yields the whole module namespace, not its default object, under the reviewed DI contract. They need no Container, dependency metadata or singleton construction. Security is a constructor with explicit Crypto dependency; WebCrypto is a replaceable runtime-boundary adapter.
+Recommend future metadata `teqfw.fw.di.namespaces:[{prefix:'Pde_Wire_',path:'src',ext:'.mjs'}]`. No metadata/export map is installed by this task.
 
-| Consumer specifier | Meaning / composition |
+| Identifier | Resolution and use |
 | --- | --- |
-| `Pde_Wire_Codec`, `Pde_Wire_Rules` | Whole ESM module namespaces with named functions as-is, no lifecycle marker; use explicit export selection when selecting a single function/default object. |
-| `Pde_Wire_Security$` | Container-scoped Security product, no per-request state/key custody. |
-| `Pde_Wire_Api_Crypto$` | Proposed provider contract; host preprocessor selects `Pde_Wire_Runtime_WebCrypto$` or its provider. No physical permissive placeholder module. |
-| `Pde_Wire_Api_WebCrypto` | Host-supplied qualified Crypto object via substitution to a host named export (e.g. Host_Wire__webCrypto) or explicit producer product. No unselected module namespace is treated as Crypto. Missing binding fails. |
-| `npm:jose` | JOSE module namespace as-is for the adapter, selected pinned npm resolution by the host. |
+| `Pde_Wire_Rules` | Direct namespace of dependency-free named pure functions. No default collection. |
+| `Pde_Wire_Rules__advanceReplay` | Direct named function; no invocation during injection. |
+| `Pde_Wire_Codec__decodeCommunication$` | Named producer returning the documented pure decode function with parser/validators injected. Encode and checkDefinition use the same export-selected producer pattern. |
+| `Pde_Wire_Security$` | Default constructed service with explicit Crypto, raw/schema and JCS dependencies. No key/session custody. |
+| `Pde_Wire_Api_Crypto$` | Contract token mapped by host preprocessor to `Pde_Wire_Runtime_WebCrypto$` or another implementation; no permissive placeholder. |
+| `Pde_Wire_Api_WebCrypto` | Explicit qualified host Crypto capability mapped to a host named export or producer product, never an unselected namespace. |
+| `npm:jose`, `npm:@humanwhocodes/momoa` | Direct npm namespaces, injected only where needed. |
+| `npm:canonicalize__default` | Direct default function selected explicitly, not invoked as a DI producer. |
+
+Pure Rules functions require no producer metadata. Codec's exported producer is distinct from its returned callable: consumers inject the `$` product rather than calling a namespace producer as a decoder. This avoids a default object and leaves the pure call signatures unchanged. Do not turn pure functions into classes or add duplicate convenience exports.
 
 ```js
-// Proposed src/Security.mjs dependency declaration.
+// Ordinary host component, not a Composition Root.
 export const __deps__ = {
-    default: {crypto: 'Pde_Wire_Api_Crypto$'},
+    default: {
+        security: 'Pde_Wire_Security$',
+        decodeCommunication: 'Pde_Wire_Codec__decodeCommunication$',
+        rules: 'Pde_Wire_Rules',
+    },
 };
-export default function Security({crypto}) {
-    this.verifySignature = async function (input) {
-        // Full validation/signature contract belongs to contracts.md.
-    };
+export default function WireIngress({security, decodeCommunication, rules}) {
+    // Injected functions/services implement the contracts in contracts.md.
+    // Host ownership and serialized effects remain outside these utilities.
 }
 ```
 
 ```js
-// Proposed src/Runtime/WebCrypto.mjs dependency declaration.
+// Proposed dependency declarations only; no implementation bodies.
+// src/Codec.mjs
+export const __deps__ = {
+    decodeCommunication: {
+        raw: 'Pde_Wire_Internal_Raw$',
+        schemas: 'Pde_Wire_Internal_Schemas',
+    },
+    encodeCommunication: {
+        raw: 'Pde_Wire_Internal_Raw$',
+        schemas: 'Pde_Wire_Internal_Schemas',
+    },
+    checkDefinition: {schemas: 'Pde_Wire_Internal_Schemas'},
+};
+```
+
+```js
+// src/Security.mjs
+export const __deps__ = {
+    default: {
+        crypto: 'Pde_Wire_Api_Crypto$',
+        raw: 'Pde_Wire_Internal_Raw$',
+        schemas: 'Pde_Wire_Internal_Schemas',
+        jcs: 'npm:canonicalize__default',
+    },
+};
+```
+
+```js
+// src/Runtime/WebCrypto.mjs
 export const __deps__ = {
     default: {webCrypto: 'Pde_Wire_Api_WebCrypto', jose: 'npm:jose'},
 };
 ```
 
-Method bodies are intentionally absent: these are documentation excerpts, not implementation. Private pure helpers may use static internal imports at the package boundary; provider selection must not be bypassed by importing a concrete sibling service. External npm imports belong in the selected adapters/composition boundary. No DI dependency is needed merely for metadata.
+The private Raw producer injects `npm:@humanwhocodes/momoa`; Schemas is a namespace of self-contained generated named validators. Generator output must have no runtime imports or external helpers. If generation cannot emit such an artifact, revise generation or inject separately generated helper components explicitly; do not exempt ordinary modules from DI or add runtime compilation. Internal scalar/check helpers likewise use named injection when split into modules. Ajv is development-only; a standalone generation tool is a development Composition Root and may import its compiler. No runtime Ajv compiler is proposed.
 
-## Direct JavaScript Consumption
+## Host Composition and Capabilities
 
-```js
-import Security from '@flancer32/pde-wire/security';
-import WebCrypto from '@flancer32/pde-wire/crypto/webcrypto';
-import {decodeCommunication} from '@flancer32/pde-wire/codec';
-import * as rules from '@flancer32/pde-wire/rules';
-import * as jose from 'jose';
+Gate, Desk or Office owns the Composition Root, Container, namespace roots and implementation selection. Configure JSON-safe policy/mappings before first get; production substitution uses preprocessors, never test register or an invented bindings option. A producer supplying a host capability must not depend on its own substituted token. Node discovery uses only public `@teqfw/di/node/registry/package` and `/node/registry/namespace`; convert registry output to `{prefix,target,defaultExt}`. Browser composition uses pinned URL-backed roots or a verified bundle/import mapping, with no Node registries. npm resolution must use the host's supported runtime route, never an implicit CDN download.
+Standard TextEncoder/TextDecoder/URL/BigInt primitives are platform operations, not module dependencies. The qualified Web Crypto object is explicitly supplied. The first-party JOSE adapter requires `webCrypto === globalThis.crypto` because JOSE 6.2.12 uses that unavoidable runtime global. It rejects mismatch, never captures it at module loading or replaces it. Alternative hardware/crypto uses another injected Crypto implementation. Availability is not qualification.
+Wire creates no Container, registry, service locator, global bindings or runtime dynamic-import mechanism. Qualified clocks/state remain explicit inputs, not hidden services. Independent third-party JavaScript implementations may use adapters; TeqFW is our implementation mechanism, not a Wire interoperability condition.
 
-const cryptoProvider = new WebCrypto({webCrypto: globalThis.crypto, jose});
-const security = new Security({crypto: cryptoProvider});
-const message = decodeCommunication({bytes, limits});
-const record = await security.verifySignature({compact, publicJwk, limits});
-// The host now supplies current context/delivery and owns atomic reservation.
-const scope = rules.checkLogicalContext({record, context, delivery});
-```
+## Types and Verification
 
-For this adapter, webCrypto must equal globalThis.crypto because JOSE uses the runtime global; arbitrary injected SubtleCrypto is not supported. This example assumes the host has qualified that crypto object; availability alone is insufficient. Node hosts may explicitly import webcrypto from node:crypto in their own Composition Root. Independent consumers can pass any conforming Crypto object and use the pure functions without TeqFW.
-
-## Host Composition
-
-A Node application can use only the public `@teqfw/di/node/registry/package` and `/node/registry/namespace` exports to discover package mappings; convert to `{prefix,target,defaultExt}` and configure Container before first get. Browser applications supply pinned URL-backed roots or a verified bundle; neither Node registry belongs in browser-reachable code.
-Production provider substitution uses the host's current DI preprocessor before module loading, preserving export/lifecycle identity. Do not invent a bindings option, use test register in production or assume the namespace alone supplies a cryptographic capability. A host-supplied WebCrypto producer must have no dependency on the token it substitutes.
-No Wire-owned Container/start/stop/capability registry or app Composition Root is proposed. Qualified time and session access are explicit function inputs, not mandatory DI services. The host may inject its own clock/state owner into its own components without imposing those contracts on Wire.
-
-## Types and Tests
-
-Canonical future aliases include `Pde_Wire_Security`, `Pde_Wire_Security__Class`, `Pde_Wire_Api_Crypto`, and structural DTO aliases in root types.d.ts. `$` never appears in static aliases. Named export aliases follow `Namespace_Module__Export`. Keep npm/Node type expressions inline at use sites. Consumer compiler programs include used dependency type maps and referenced sources; runtime namespace discovery does not configure TypeScript.
-Direct construction with deterministic fake providers tests behavior. Separate actual Container composition tests check default/named as-is selection, scoped products, host preprocessor substitution and missing-binding failure. DI correctness does not prove key security, clock continuity, host atomicity or browser/account isolation.
+Future canonical aliases live in root types.d.ts; `$` never appears in static aliases. Named export aliases follow `Namespace_Module__Export`; a producer type and its returned callable type must be distinguished. Consumer programs include used dependency type maps and referenced sources; namespace registration does not configure TypeScript.
+Use direct construction/invocation with explicit fakes for behavior tests; use a real Container separately to verify namespace Direct, named Direct, named/default producers, scoped dependencies, npm default selection, browser mapping, substitution and missing binding. These are future implementation gates, not claims that current documentation proves resolution or security.

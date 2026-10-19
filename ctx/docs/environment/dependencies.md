@@ -3,7 +3,7 @@
 - Path: `ctx/docs/environment/dependencies.md`
 - Changed: `20261019`
 
-**PROPOSED — awaiting human architectural approval.** Metadata/source review date: 2026-10-19. No dependency is installed in this project or added to its manifest. Versions below are reviewed registry releases, not floating adoption instructions or a security audit. Release dates indicate recent maintenance activity, not guaranteed future support.
+**PROPOSED — awaiting human architectural approval.** Metadata/source review date: 2026-10-19. No production candidate is installed or added to the manifest. Development Node declarations are aligned to major 24. Versions below are reviewed registry releases, not floating adoption instructions or a security audit. Release dates indicate recent maintenance activity, not guaranteed future support.
 
 ## Recommended Small Set
 
@@ -30,11 +30,16 @@ Use Ajv2020 with `coerceTypes:false`, `useDefaults:false`, `removeAdditional:fal
 
 ## Alternatives and Tradeoffs
 
-[json-canonicalize 3.0.1](https://registry.npmjs.org/json-canonicalize/3.0.1), MIT, released 2026-09-10, Node >=8.5, no runtime dependencies, is a viable Node-20-compatible candidate. Its documented filtering/circular features and default undefined handling must be disabled/precluded; choose strict undefined rejection, no filtering, no circular replacement, and independently verify JCS Unicode/number cases. Recommend canonicalize on a supported Node floor to avoid preserving Node 20 solely for a manifest inherited from a scaffold.
+[json-canonicalize 3.0.1](https://registry.npmjs.org/json-canonicalize/3.0.1), MIT, released 2026-09-10, Node >=8.5, no runtime dependencies, is an alternative JCS candidate. Its documented filtering/circular features and default undefined handling must be disabled/precluded; choose strict undefined rejection, no filtering, no circular replacement, and independently verify JCS Unicode/number cases. The accepted Node 24 floor supplies no compatibility reason to prefer it over canonicalize.
 [@noble/ed25519 3.2.0](https://registry.npmjs.org/@noble/ed25519/3.2.0), MIT, released 2026-08-27, is an independently maintained primitive candidate for differential tests or a later explicit provider. It is not needed for the initial native Web Crypto path; adding a fallback increases key-format and validation-policy surface. No silent fallback is proposed.
 Native `JSON.parse` alone loses duplicate-name/numeric evidence. A bespoke Ed25519 implementation is rejected. A bespoke strict lexical adapter around maintained JSON tooling is still security-sensitive and requires adversarial tests.
 
 ## TeqFW and Version Reproducibility
 
-[@teqfw/di 2.11.0](https://registry.npmjs.org/@teqfw%2fdi/2.11.0), Apache-2.0, released 2026-09-21, ESM, Node >=20 and no runtime dependencies, is the reviewed host composition version. Wire services can declare tokens without importing Container; recommend development-only composition testing and no mandatory runtime DI import/peer for pure consumers.
+[@teqfw/di 2.11.0](https://registry.npmjs.org/@teqfw%2fdi/2.11.0), Apache-2.0, released 2026-09-21, ESM, Node >=20 and no runtime dependencies, is the reviewed host composition version. Wire services can declare tokens without importing Container; recommend development-only composition testing and no Wire-owned Container or dependency lookup. All first-party ordinary modules still use DI; independent implementations are not required to adopt it.
 Registry metadata and extracted published sources, not a moving README example, support these choices. Record package tarball integrity, license notices and resolved transitive graph in the future lockfile/release provenance. Exact-pin the first security-sensitive releases; review updates deliberately. No automatic upstream/schema/provider replacement is authorized.
+
+## Mandatory DI Integration
+
+**ACCEPTED:** ordinary source modules never statically import dependencies. The proposed [DI declarations](../code/di.md) inject Momoa's namespace into the strict Raw adapter, JOSE's namespace into WebCrypto, canonicalize's selected default function into Security, and self-contained generated validator namespaces into Codec/Security. Dependency-bearing Codec named producers return pure callable products; dependency-free Rules functions are injected Direct. No redundant wrapper around an already usable module namespace is needed. Focused raw/crypto adapters enforce Wire-specific safety, not dependency lookup.
+Ajv belongs only in a development generation Composition Root. Fixed validators must have no runtime imports or hidden helper resolution; self-contained generation/bundling must be verified before implementation approval. Runtime dynamic imports, globals as module registries and service locators cannot bypass DI. Host Composition Roots configure Node or browser resolution; unavoidable standard platform primitives are documented separately from module dependencies.

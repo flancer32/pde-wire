@@ -14,7 +14,7 @@ allocateSequence({state}); // -> {sequence:string, state:SequenceState}
 
 `ReplayState = {top:bigint, bitmap:bigint}`: initial `{top:-1n, bitmap:0n}`; thereafter top is uint64, bitmap is a nonnegative 256-bit integer, bit zero represents top and must be set. Reject malformed state, bits representing negative sequences, or out-of-range values. `sequence` is a canonical uint64 decimal string. No Number conversion.
 If sequence exceeds top, shift toward older bits by min(delta,256), mask to 256 bits, update top, set bit zero. Otherwise reject distance >=256 or an already set bit; set the unseen in-window bit. Gaps and out-of-order messages are legal. A large jump does not allocate unbounded memory.
-The API cannot select a window/domain by itself: host keys state by exact `(session, signer-direction, inferred domain)` returned by checkLogicalContext. Protocol and observation windows are independent. No lane field from untrusted data selects the domain.
+The API cannot select a window/domain by itself: host keys state by exact `(session, signer-direction, inferred domain)` returned by the applicable handshake/session/result check. Protocol and observation windows are independent. No lane field from untrusted data selects the domain.
 
 `SequenceState = {next:bigint|null}`: initialize under the authenticated session mode: existing-mode directions start at 0n; Gate starts at 0n; a new/continued Desk emits trust.acceptance at protocol sequence 0 and subsequent Desk messages start at 1n (including its separate observation allocator). Null means exhausted. Return next as canonical string and new state with next+1, or null after maximum uint64. A further allocation rejects SEQUENCE_EXHAUSTED; host retires session, never wraps. Failed signing/sending can burn a value; it cannot be reused. Fresh existing-mode directional domains start at zero under upstream rules.
 
@@ -23,7 +23,7 @@ The API cannot select a window/domain by itself: host keys state by exact `(sess
 Minimum receiver procedure, serialized across all workers/tabs using that state:
 
 1. Acquire immutable bytes and complete structural/signature verification with the explicitly selected key; record which trusted context version was used.
-2. Enter the owner critical section. Recheck current relationship/pending/result-only applicability and all invalidation/context preconditions; run checkLogicalContext against current state and actual authenticated delivery.
+2. Enter the owner critical section. Recheck current relationship/pending/result-only applicability and all invalidation/context preconditions; run the applicable focused context/result check against current state and actual authenticated delivery.
 3. Calculate advanceReplay from the current scoped window, commit replacement and transfer once to logical handling in the same invalidation-serialized ordering. A compare-and-swap may use an owner record version, but it must cover validity and handoff as well as the bitmap; retrying this local calculation cannot resend anything.
 4. Evaluate host logical acceptance/availability/Grants and serialized Desk Admission. Refusal at this stage consumes the authenticated message sequence. Invalid bytes/signature/version/context never reach reservation. A crash after reservation can lose a message; do not replay it to recover execution.
 
@@ -81,8 +81,8 @@ Gate's own waiting check remains local `now < start+timeout` under its continuou
 // Host-owned serialized operation; illustrative boundaries, not a new Wire API.
 const verified = await security.verifySignature({compact, publicJwk, limits});
 await owner.withCurrentSession(async (current) => {
-    const scope = rules.checkLogicalContext({record: verified,
-        context: current.context, delivery});
+    const scope = rules.checkSessionContext({record: verified,
+        session: current.context, delivery});
     const next = rules.advanceReplay({state: current.window(scope),
         sequence: verified.message.seq});
     // Owner commits reservation and performs its logical handoff atomically

@@ -8,7 +8,7 @@
 ## Dependency Direction
 
 ```text
-Gate / Desk / Office owners → Codec + Rules + constructed Security
+Gate / Desk / Office owners → injected Codec functions + Rules namespace + Security
                                          Security → Crypto contract
 host Composition Root → selected WebCrypto/JOSE adapter → maintained primitives
 Codec → strict JSON adapter + generated fixed validators
@@ -24,9 +24,13 @@ No dependency in either direction between Wire and Gate API is needed to share t
 | `rules` / `src/Rules.mjs` | Context and evidence checks, replay/sequence transitions, Snapshot comparison, conservative time. | Fixed type-to-role/domain rules; overflow-safe integer helpers. |
 | `crypto/webcrypto` / `src/Runtime/WebCrypto.mjs` | First-party provider implementing the Crypto contract. | JOSE and host Web Crypto handles; no private-key export or automatic key generation. |
 
+All ordinary module dependencies follow TeqFW DI, including raw/JCS adapters, internal helpers and generated validators. Named Codec producers close over explicitly injected components and return the documented pure functions; Rules uses dependency-free named exports. No default function collection or static/dynamic imports in ordinary modules. Host composition selects providers before resolution; Wire never owns a Container.
+
 Keep generated validators and raw/JCS adapters private. Helpers may be split into private modules when actual complexity warrants it; no public wildcard export makes them consumer contracts. Internal catalog switches enumerate only the pinned profile and are not an extensible global registry.
 
 ## Data and Trust Boundaries
+
+Rules separates handshake, active-session and original-result verification. The result checker combines result context with evidence consistency, replacing a separately callable evidence checker; shared comparisons stay private. This adds one focused entry while eliminating nullable cross-lifecycle context and duplicated result validation.
 
 Raw input is untrusted until checked. Parsing cannot establish authority. A verified record establishes signature possession under the explicitly selected key, not approval. Context comparisons use host-supplied records selected through trusted routing; a bare `session` or `kid` cannot select cross-account authority.
 Private keys are opaque provider handles supplied for one signing call. The service retains no keys or transcript/session records across calls. All returned JSON and state proposals are detached and read-only in effect; no caller-owned objects, arrays, bytes or storage are mutated.

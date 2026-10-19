@@ -11,7 +11,7 @@ Defines implementation constraints and proposed executable contracts.
 
 - `AGENTS.md` — Local reading and editing instructions.
 - `contracts.md` — Public exports, values, Codec/Security/Crypto and context/evidence signatures.
-- `di.md` — Proposed TeqFW identifiers, direct imports and host composition.
+- `di.md` — Proposed TeqFW identifiers, injected exports and host composition.
 - `overview.md` — Source/type conventions and design navigation.
 - `state-time.md` — Pure replay, allocation, Snapshot and time interfaces; host atomicity.
 - `testing.md` — Commands, source/test ownership and test harness boundaries.

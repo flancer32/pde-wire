@@ -17,10 +17,11 @@
     "src",
     "types.d.ts",
     "CHANGELOG.md",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=24.0.0"
   },
   "scripts": {
     "test:unit": "node --test",
@@ -28,7 +29,8 @@
     "typecheck": "tsc -p jsconfig.json --noEmit"
   },
   "devDependencies": {
-    "@types/node": "^26.1.1",
+    "@types/node": "^24.19.2",
     "typescript": "^5.9.3"
-  }
+  },
+  "license": "Apache-2.0"
 }

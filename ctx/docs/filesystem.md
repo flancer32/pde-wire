@@ -13,6 +13,7 @@
 | `ctx/` | Package cognitive context; navigation starts at its `AGENTS.md`. |
 | `src/` | Future native ESM implementation; currently empty. |
 | `test/` | Future package tests; currently empty. |
+| `LICENSE` | Official Apache License 2.0 text for owned package contents. |
 | `package.json` | Package identity, scripts, engine and development dependencies. |
 | `jsconfig.json` | JavaScript checking configuration copied from the shared template. |
 | `README.md` | Current scaffold introduction and development commands. |
