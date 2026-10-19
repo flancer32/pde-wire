@@ -13,7 +13,7 @@ Namespace matching uses the longest prefix, converts remaining underscore-separa
 
 ## Implemented and Proposed Tokens and Exports
 
-The selected prefix is `Pde_Wire_`. Installed metadata uses `teqfw.fw.di.namespaces:[{prefix:'Pde_Wire_',path:'src',ext:'.mjs'}]` for the actual Raw, Codec, Communication, Logical, Definition and Schema modules. The Codec slice adds the public codec subpath; root remains type-only and other proposed capability subpaths remain absent.
+The selected prefix is `Pde_Wire_`. Installed metadata uses `teqfw.fw.di.namespaces:[{prefix:'Pde_Wire_',path:'src',ext:'.mjs'}]` for the actual Raw, Codec, Communication, Logical, Json, Definition and Schema modules. The Codec slice adds the public codec subpath; root remains type-only and other proposed capability subpaths remain absent.
 
 | Identifier | Resolution and use |
 | --- | --- |
@@ -21,8 +21,8 @@ The selected prefix is `Pde_Wire_`. Installed metadata uses `teqfw.fw.di.namespa
 | `Pde_Wire_Rules__advanceReplay` | Direct named function; no invocation during injection. |
 | `Pde_Wire_Codec__decodeCommunication$` | Implemented named producer returning the synchronous twenty-two-kind decode function with Raw/Communication injected. |
 | `Pde_Wire_Codec__encodeCommunication$` | Implemented named producer returning the synchronous twenty-two-kind encode function with Communication injected. |
-| `Pde_Wire_Codec__decodeLogical$` | Implemented named producer returning the synchronous four-kind unsigned payload decoder, with Raw$/Internal_Logical injected. |
-| `Pde_Wire_Codec__encodeLogical$` | Implemented named producer returning the synchronous four-kind encoder, with Internal_Logical injected. |
+| `Pde_Wire_Codec__decodeLogical$` | Implemented named producer returning the synchronous twelve-kind unsigned payload decoder, with Raw$/Internal_Logical$ injected. |
+| `Pde_Wire_Codec__encodeLogical$` | Implemented named producer returning the synchronous twelve-kind encoder, with Internal_Logical$/Internal_Json injected. |
 | `Pde_Wire_Codec__checkDefinition$` | Implemented named producer injecting Pde_Wire_Internal_Definition$, returning the synchronous Definition callable. |
 | `Pde_Wire_Security$` | Default constructed service with explicit Crypto, raw/schema and JCS dependencies. No key/session custody. |
 | `Pde_Wire_Api_Crypto$` | Contract token mapped by host preprocessor to `Pde_Wire_Runtime_WebCrypto$` or another implementation; no permissive placeholder. |
@@ -54,8 +54,8 @@ export const __deps__ = {
         raw: 'Pde_Wire_Internal_Raw$',
         communication: 'Pde_Wire_Internal_Communication',
     },
-    decodeLogical: {raw: 'Pde_Wire_Internal_Raw$', logical: 'Pde_Wire_Internal_Logical'},
-    encodeLogical: {logical: 'Pde_Wire_Internal_Logical'},
+    decodeLogical: {raw: 'Pde_Wire_Internal_Raw$', logical: 'Pde_Wire_Internal_Logical$'},
+    encodeLogical: {logical: 'Pde_Wire_Internal_Logical$', json: 'Pde_Wire_Internal_Json'},
     checkDefinition: {definition: 'Pde_Wire_Internal_Definition$'},
     encodeCommunication: {communication: 'Pde_Wire_Internal_Communication'},
 };
@@ -81,7 +81,8 @@ export const __deps__ = {
 ```
 
 Raw selects a dependency-free lexical guard and omits empty __deps__.
-Internal/Definition$ injects Internal/Schema$, Internal/Communication and
+Internal/Definition$ injects Internal/Json, Internal/Definition__qualify$ and Internal/Communication.
+The private qualify producer injects Internal/Schema$ and
 npm:ajv-formats__default. Internal/Schema$ injects npm:ajv/dist/2020.js__Ajv2020
 and npm:ajv-formats__default. These are Direct npm export selections, never `$`
 construction of library classes. The Schema producer owns its Ajv instance and fixed
@@ -152,6 +153,14 @@ See [Codec](codec.md) for the exact twenty-two-kind capability boundary.
 Resolve `Pde_Wire_Codec__decodeLogical$` and `Pde_Wire_Codec__encodeLogical$` from the
 same host Container. Products synchronously accept `{bytes,limits}` or
 `{message,limits}`; imported /codec exports are their producers. Internal/Logical
-is a dependency-free fixed structural namespace, not a public subpath or registry.
-Only session.hello/challenge/confirm and trust.acceptance are supported at lv:1;
-see [the exact subset and Security boundary](codec.md#logical-session-and-trust-subset).
+is a fixed dependency-bearing structural producer, not a public subpath or registry.
+All twelve logical kinds are supported at lv:1; see
+[the complete structures and Security boundary](logical.md).
+
+
+Internal/Logical$ injects json=Pde_Wire_Internal_Json and
+qualifier=Pde_Wire_Internal_Definition__qualify$. Json exposes bounded detachment and
+serialization of trusted graphs; qualifier never duplicates that graph. Public Codec
+producer identities and synchronous callable arguments remain unchanged. The internal
+Logical token changed from Direct namespace to a producer product because it now has
+real collaborators. No second Composition Root, npm subpath or manual graph exists.

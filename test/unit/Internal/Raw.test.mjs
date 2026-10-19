@@ -230,3 +230,27 @@ test('signed root integer selectors preserve version dispatch and do not constra
     }
     assert.equal(reads, 0);
 });
+
+test('Snapshot lexical selector is confined to the exact object/array scope and decoded names', async () => {
+    const raw = await (await compose()).get('Pde_Wire_Internal_Raw$');
+    const scoped = text => raw.parse({bytes: encoder.encode(text), limits}, [], false, [], true);
+    for (const token of ['0', '-0', '1.0', '10e-1', '9007199254740991']) {
+        assert.equal(scoped(`{"snapshot":{"operations":[{"timeoutMs":${token}}]}}`).snapshot.operations[0].timeoutMs, Number(token));
+    }
+    for (const token of ['-1', '0.5', '1.00000000000000001', '1e-4000', '9007199254740993', '9007199254740991.1']) {
+        for (const text of [`{"snapshot":{"operations":[{"timeoutMs":0},{"timeoutMs":${token}}]}}`,
+            `{"snap\\u0073hot":{"operati\\u006fns":[{"timeou\\u0074Ms":${token}}]}}`]) {
+            assert.throws(() => scoped(text), {code: 'MALFORMED'});
+        }
+    }
+    for (const text of [
+        '{"arguments":{"snapshot":{"operations":[{"timeoutMs":0.5}]}}}',
+        '{"snapshot":{"operations":[{"definition":{"document":{"timeoutMs":0.5}}}]}}',
+        '{"snapshot":{"operations":[[{"timeoutMs":0.5}]]}}',
+        '{"snapshot":{"operations":{"timeoutMs":0.5}}}',
+        '{"snapshot.operations":[{"timeoutMs":0.5}]}',
+        '[{"snapshot":{"operations":[{"timeoutMs":0.5}]}}]',
+        '{"snapshot":{"operations":[{"timeoutMs":0,"other":[{"timeoutMs":0.5}]}]},"data":{"timeoutMs":0.5}}',
+    ]) assert.deepEqual(scoped(text), JSON.parse(text));
+    assert.throws(() => raw.parse({bytes: encoder.encode('{}'), limits}, [], false, [], 1), {code: 'INVALID_INPUT'});
+});

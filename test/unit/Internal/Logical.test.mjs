@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {compose} from '../../Composition.mjs';
 import {examples, limits, jsonLimits} from '../../Fixtures.mjs';
 import {logicalKinds, logicalVariants} from '../../LogicalFixtures.mjs';
-const subject = async () => (await compose()).get('Pde_Wire_Internal_Logical');
+const subject = async () => (await compose()).get('Pde_Wire_Internal_Logical$');
 
 for (const kind of logicalKinds) {
     test(`${kind}: own descriptors reject local hooks, prototypes, cycles and hostile property representations`, async () => {
@@ -102,4 +102,19 @@ test('explicit Limits reject missing, inherited, accessor and invalid numeric va
     assert.deepEqual(readLimits(limits), limits);
     assert.notEqual(readLimits(limits), limits);
     assert.equal(reads, 0);
+});
+
+test('Snapshot qualification receives exactly the detached Definition once per Operation without public-boundary recopy', async () => {
+    const calls = [];
+    const container = await compose({substitutions: [['Pde_Wire_Internal_Definition__qualify$', value => {
+        calls.push(value); assert(Object.isFrozen(value)); assert(Object.isFrozen(value.document));
+        return {definition: value, support: 'translator-required', issues: ['FORMAT_UNSUPPORTED']};
+    }]]});
+    const {validate} = await container.get('Pde_Wire_Internal_Logical$');
+    const definition = {format: 'urn:example:native', document: {ordered: [2, 1]}};
+    const message = {...examples['snapshot.publish'], snapshot: {operations: [{code: 'a', definition}, {code: 'b', definition}]}};
+    const result = validate(message, jsonLimits(message));
+    assert.equal(calls.length, 2);
+    for (let i = 0; i < 2; i++) assert.equal(calls[i], result.snapshot.operations[i].definition);
+    assert.notEqual(calls[0], definition); assert.notEqual(calls[0], calls[1]);
 });

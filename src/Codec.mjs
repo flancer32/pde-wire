@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * @namespace Pde_Wire_Codec
- * @description Dependency-bearing producers for Wire v1 communication, unsigned session/trust payloads and Definition qualification.
+ * @description Dependency-bearing producers for Wire v1 communication, unsigned logical payloads and Definition qualification.
  */
 
 /**
@@ -54,17 +54,18 @@ export function encodeCommunication({communication}) {
  */
 export function decodeLogical({raw, logical}) {
     return function (input) {
-        // Select only these root protocol integers; future Resource fractions remain valid.
-        return logical.validate(raw.parse(input, ['g1Ms', 'd2Ms', 'd3Ms', 'g4Ms'], false, ['lv']));
+        // Scope protocol integers to roots and direct Snapshot Operations; Resource fractions remain valid.
+        return logical.validate(raw.parse(input, ['g1Ms', 'd2Ms', 'd3Ms', 'g4Ms', 'startMs', 'timeoutMs', 'timeMs'], false, ['lv'], true));
     };
 }
 
 /**
  * @param {object} deps
  * @param {Pde_Wire_Internal_Logical} deps.logical
+ * @param {Pde_Wire_Internal_Json} deps.json
  * @returns {Pde_Wire_EncodeLogical}
  */
-export function encodeLogical({logical}) {
+export function encodeLogical({logical, json}) {
     const encoder = new TextEncoder();
     return function (input) {
         if (input === null || typeof input !== 'object') {
@@ -77,7 +78,7 @@ export function encodeLogical({logical}) {
         }
         const ceilings = logical.readLimits(limits.value);
         const data = logical.validate(message.value, ceilings);
-        const bytes = encoder.encode(JSON.stringify(data));
+        const bytes = encoder.encode(json.stringify(/** @type {Pde_Wire_Internal_JsonValue} */ (/** @type {unknown} */ (data))));
         if (bytes.byteLength > ceilings.maxBytes) {
             throw Object.assign(new Error('Wire logical: LIMIT_EXCEEDED'), {code: 'LIMIT_EXCEEDED'});
         }
@@ -95,8 +96,8 @@ export function checkDefinition({definition}) {
 }
 
 export const __deps__ = Object.freeze({
-    decodeLogical: Object.freeze({raw: 'Pde_Wire_Internal_Raw$', logical: 'Pde_Wire_Internal_Logical'}),
-    encodeLogical: Object.freeze({logical: 'Pde_Wire_Internal_Logical'}),
+    decodeLogical: Object.freeze({raw: 'Pde_Wire_Internal_Raw$', logical: 'Pde_Wire_Internal_Logical$'}),
+    encodeLogical: Object.freeze({logical: 'Pde_Wire_Internal_Logical$', json: 'Pde_Wire_Internal_Json'}),
     checkDefinition: Object.freeze({definition: 'Pde_Wire_Internal_Definition$'}),
     decodeCommunication: Object.freeze({
         raw: 'Pde_Wire_Internal_Raw$',

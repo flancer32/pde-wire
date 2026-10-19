@@ -167,8 +167,61 @@ export interface TrustAcceptance {
     readonly helloHash: Digest; readonly challengeHash: Digest; readonly confirmHash: Digest;
     readonly initialGrants: readonly Code[]; readonly approvalHash: Digest;
 }
-/** Deliberately partial lv:1 union: four implemented kinds out of twelve. */
-export type SupportedLogicalMessage = SessionHello | SessionChallenge | SessionConfirm | TrustAcceptance;
+interface EstablishedLogical {
+    readonly lv: 1; readonly gate: Digest; readonly account: UUID; readonly desk: UUID;
+    readonly session: Digest; readonly seq: Counter; readonly authorization: Digest;
+}
+export type SnapshotRevision = EstablishedLogical & {readonly kind: 'snapshot.revision'; readonly check: Digest} & (
+    {readonly revision: null; readonly contentHash: null; readonly view: 'accepted'} |
+    {readonly revision: Counter; readonly contentHash: Digest; readonly view: 'current' | 'accepted'}
+);
+export interface Operation {
+    readonly code: Code; readonly definition: OperationDefinition; readonly timeoutMs?: Millis;
+}
+export interface Snapshot {readonly operations: readonly Operation[]}
+export interface SnapshotPublish extends EstablishedLogical {
+    readonly kind: 'snapshot.publish'; readonly revision: Counter; readonly snapshot: Snapshot; readonly contentHash: Digest;
+}
+export interface SnapshotAccepted extends EstablishedLogical {
+    readonly kind: 'snapshot.accepted'; readonly revision: Counter; readonly contentHash: Digest;
+}
+export interface OperatorMetadata {readonly id: UUID; readonly name?: string}
+export interface Evidence {
+    readonly origin: 'gate' | 'office' | 'desk' | 'resource' | 'unknown';
+    readonly reason: string; readonly effects: 'none' | 'possible' | 'confirmed' | 'unknown';
+}
+export interface InvocationRequest extends EstablishedLogical {
+    readonly kind: 'invocation.request'; readonly invocation: UUID; readonly route: Route;
+    readonly operation: Code; readonly operator: OperatorMetadata;
+    readonly startMs: Millis; readonly timeoutMs: Millis; readonly arguments: JsonValue;
+}
+interface InvocationResultBase extends EstablishedLogical {
+    readonly kind: 'invocation.result'; readonly invocation: UUID; readonly route: Route; readonly requestHash: Digest;
+}
+/** These evidence fields remain unsigned assertions, never authenticated execution guarantees. */
+export type InvocationResult = InvocationResultBase & (
+    {readonly outcome: 'execution-success'; readonly data: JsonValue; readonly evidence: Evidence} |
+    {readonly outcome: 'not-executed'; readonly data?: JsonValue;
+        readonly evidence: Evidence & {readonly origin: 'desk'; readonly effects: 'none'}} |
+    {readonly outcome: 'unknown-outcome'; readonly data?: JsonValue;
+        readonly evidence: Evidence & {readonly effects: 'possible' | 'confirmed' | 'unknown'}} |
+    {readonly outcome: 'execution-error'; readonly data?: JsonValue; readonly evidence: Evidence & (
+        {readonly effects: 'possible' | 'confirmed' | 'unknown'} | {readonly origin: 'desk'; readonly effects: 'none'})}
+);
+export interface RelationshipStatus extends EstablishedLogical {
+    readonly kind: 'relationship.status'; readonly check: Digest; readonly recognized: true;
+}
+interface LogicalObservation extends EstablishedLogical {
+    readonly invocation: UUID; readonly stage: string;
+    readonly certainty: 'confirmed' | 'inferred' | 'unknown' | 'contradictory';
+    readonly timeMs: Millis; readonly classification?: string;
+}
+export interface GateObservation extends LogicalObservation {readonly kind: 'gate.observation'}
+export interface DeskObservation extends LogicalObservation {readonly kind: 'desk.observation'}
+/** Complete structural lv:1 union; no authentication or authority guarantee. */
+export type SupportedLogicalMessage = SessionHello | SessionChallenge | SessionConfirm | TrustAcceptance |
+    SnapshotRevision | SnapshotPublish | SnapshotAccepted | InvocationRequest | InvocationResult |
+    RelationshipStatus | GateObservation | DeskObservation;
 export type DecodeLogical = (input: {readonly bytes: Uint8Array; readonly limits: Limits}) => SupportedLogicalMessage;
 export type EncodeLogical = (input: {readonly message: SupportedLogicalMessage; readonly limits: Limits}) => Uint8Array;
 export interface LogicalValidator {
@@ -176,7 +229,7 @@ export interface LogicalValidator {
     readLimits(limits: unknown): Limits;
 }
 export type DecodeLogicalProducer = (dependencies: {raw: RawBoundary; logical: LogicalValidator}) => DecodeLogical;
-export type EncodeLogicalProducer = (dependencies: {logical: LogicalValidator}) => EncodeLogical;
+export type EncodeLogicalProducer = (dependencies: {logical: LogicalValidator; json: JsonDetacher}) => EncodeLogical;
 /** Complete exported Resource contract; format identifiers are never fetched. */
 export interface OperationDefinition {
     readonly format: string;
@@ -197,7 +250,7 @@ export type CheckDefinitionProducer = (dependencies: {definition: CheckDefinitio
 export type DefinitionSchemaChecker = (schema: Readonly<Record<string, JsonValue>>, issues: Set<DefinitionIssue>) => void;
 /** Structural collaborator contracts keep public declarations independent of private sources. */
 export interface RawBoundary {
-    parse(input: {readonly bytes: Uint8Array; readonly limits: Limits}, integerFields?: readonly string[], integersOnly?: boolean, signedIntegerFields?: readonly string[]): JsonValue;
+    parse(input: {readonly bytes: Uint8Array; readonly limits: Limits}, integerFields?: readonly string[], integersOnly?: boolean, signedIntegerFields?: readonly string[], snapshotTimeouts?: boolean): JsonValue;
 }
 export interface CommunicationValidator {
     validate(message: unknown, limits?: Limits): SupportedCommunicationMessage;
@@ -205,7 +258,12 @@ export interface CommunicationValidator {
 }
 export type DecodeCommunicationProducer = (dependencies: {raw: RawBoundary; communication: CommunicationValidator}) => DecodeCommunication;
 export type EncodeCommunicationProducer = (dependencies: {communication: CommunicationValidator}) => EncodeCommunication;
+/** Internal immutable JSON copier; no submitted hooks or schema interpretation. */
+export interface JsonDetacher {detach(source: unknown, limits: Limits): JsonValue; stringify(value: JsonValue): string}
+export type DefinitionQualifier = (data: JsonValue) => DefinitionCheck;
 declare global {
+    type Pde_Wire_Internal_Json = JsonDetacher;
+    type Pde_Wire_Internal_DefinitionQualifier = DefinitionQualifier;
     type Pde_Wire_Internal_Logical = LogicalValidator;
     type Pde_Wire_SupportedLogicalMessage = SupportedLogicalMessage;
     type Pde_Wire_DecodeLogical = DecodeLogical;

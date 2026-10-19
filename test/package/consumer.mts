@@ -245,10 +245,11 @@ import type {SessionHello, SessionChallenge, SessionConfirm, TrustAcceptance, Su
     LogicalValidator} from '@flancer32/pde-wire';
 import {decodeLogical, encodeLogical} from '@flancer32/pde-wire/codec';
 declare const logical: LogicalValidator;
+declare const json: import('@flancer32/pde-wire').JsonDetacher;
 const logicalDecodeProducer: DecodeLogicalProducer = decodeLogical;
 const logicalEncodeProducer: EncodeLogicalProducer = encodeLogical;
 const logicalDecode: DecodeLogical = logicalDecodeProducer({raw, logical});
-const logicalEncode: EncodeLogical = logicalEncodeProducer({logical});
+const logicalEncode: EncodeLogical = logicalEncodeProducer({logical, json});
 const publicJwk: PublicJwk = {kty: 'OKP', crv: 'Ed25519', x: digest};
 const counter: Counter = '18446744073709551615';
 const hello: SessionHello = {kind: 'session.hello', lv: 1, gate: digest, account: uuid, desk: uuid,
@@ -280,12 +281,14 @@ for (const message of [hello, challenge, confirm, acceptance] satisfies Supporte
         typed.seq = value;
     }
 }
-const logicalId: 'Pde_Wire_Internal_Logical' = __deps__.decodeLogical.logical;
+const logicalId: 'Pde_Wire_Internal_Logical$' = __deps__.decodeLogical.logical;
 const logicalRawId: 'Pde_Wire_Internal_Raw$' = __deps__.decodeLogical.raw;
-const logicalEncodeId: 'Pde_Wire_Internal_Logical' = __deps__.encodeLogical.logical;
+const logicalEncodeId: 'Pde_Wire_Internal_Logical$' = __deps__.encodeLogical.logical;
 const logicalAlias: Pde_Wire_Codec__decodeLogical = decodeLogical;
 const logicalEncodeAlias: Pde_Wire_Codec__encodeLogical = encodeLogical;
-type ExpectedLogicalKinds = 'session.hello' | 'session.challenge' | 'session.confirm' | 'trust.acceptance';
+type ExpectedLogicalKinds = 'session.hello' | 'session.challenge' | 'session.confirm' | 'trust.acceptance' |
+    'snapshot.revision' | 'snapshot.publish' | 'snapshot.accepted' | 'invocation.request' | 'invocation.result' |
+    'relationship.status' | 'gate.observation' | 'desk.observation';
 type NoMissingLogicalKinds = AssertNever<Exclude<ExpectedLogicalKinds, SupportedLogicalMessage['kind']>>;
 type NoExtraLogicalKinds = AssertNever<Exclude<SupportedLogicalMessage['kind'], ExpectedLogicalKinds>>;
 // @ts-expect-error Producer is not its callable product.
@@ -296,8 +299,8 @@ logicalDecode({bytes: new Uint8Array()});
 logicalDecode({bytes: '{}', limits});
 // @ts-expect-error Counter is a decimal string.
 const numericCounter: Counter = 1;
-// @ts-expect-error No placeholders for the remaining logical kinds.
-const futureLogical: SupportedLogicalMessage = {kind: 'snapshot.publish', lv: 1};
+// @ts-expect-error Snapshot publication requires its complete fields.
+const incompleteLogical: SupportedLogicalMessage = {kind: 'snapshot.publish', lv: 1};
 // @ts-expect-error Logical version is independent of cv.
 const wrongVersion: SessionConfirm = {...confirm, lv: 2};
 // @ts-expect-error The exact JWK rejects private material in fresh literals.
@@ -307,4 +310,54 @@ const digestAsJwk: SessionChallenge = {...challenge, deskKey: digest};
 // @ts-expect-error Hello deskKey is a fingerprint, not a public JWK.
 const jwkAsDigest: SessionHello = {...hello, deskKey: publicJwk};
 void [logicalId, logicalRawId, logicalEncodeId, logicalAlias, logicalEncodeAlias, wrongLogicalProducer,
-    numericCounter, futureLogical, wrongVersion, privateJwk, digestAsJwk, jwkAsDigest];
+    numericCounter, incompleteLogical, wrongVersion, privateJwk, digestAsJwk, jwkAsDigest];
+
+import type {SnapshotRevision, SnapshotPublish, SnapshotAccepted, Snapshot, Operation, OperatorMetadata,
+    Evidence, InvocationRequest, InvocationResult, RelationshipStatus, GateObservation, DeskObservation} from '@flancer32/pde-wire';
+const established = {lv: 1, gate: digest, account: hello.account, desk: hello.desk,
+    session: digest, seq: '0', authorization: digest} as const;
+const revision: SnapshotRevision = {...established, kind: 'snapshot.revision', check: digest,
+    view: 'accepted', revision: null, contentHash: null};
+const operation: Operation = {code: 'read', definition: {format: 'urn:example:native', document: {ordered: [2, 1]}}};
+const snapshot: Snapshot = {operations: [operation]};
+const publication: SnapshotPublish = {...established, kind: 'snapshot.publish', revision: '0', contentHash: digest, snapshot};
+const acceptedSnapshot: SnapshotAccepted = {...established, kind: 'snapshot.accepted', revision: '0', contentHash: digest};
+const operator: OperatorMetadata = {id: hello.account};
+const logicalRoute: Route = {office: hello.account, attempt: digest};
+const request: InvocationRequest = {...established, kind: 'invocation.request', invocation: hello.account,
+    route: logicalRoute, operation: 'read', operator, startMs: 0, timeoutMs: 0, arguments: {lv: 0.5, constructor: [null, true]}};
+const logicalEvidence: Evidence = {origin: 'desk', reason: '', effects: 'none'};
+const resultBase = {...established, kind: 'invocation.result', invocation: hello.account, route: logicalRoute, requestHash: digest} as const;
+const success: InvocationResult = {...resultBase, outcome: 'execution-success', evidence: logicalEvidence, data: null};
+const notExecuted: InvocationResult = {...resultBase, outcome: 'not-executed', evidence: {origin: 'desk', reason: '', effects: 'none'}};
+const unknownResult: InvocationResult = {...resultBase, outcome: 'unknown-outcome', evidence: {origin: 'unknown', reason: '', effects: 'unknown'}};
+const errorResult: InvocationResult = {...resultBase, outcome: 'execution-error', evidence: {origin: 'desk', reason: '', effects: 'none'}, data: {error: 0.5}};
+const relationship: RelationshipStatus = {...established, kind: 'relationship.status', check: digest, recognized: true};
+const logicalObservation: GateObservation = {...established, kind: 'gate.observation', invocation: hello.account, stage: '', certainty: 'unknown', timeMs: 0};
+const deskObservation: DeskObservation = {...logicalObservation, kind: 'desk.observation', classification: '雪😀'};
+for (const message of [revision, publication, acceptedSnapshot, request, success, notExecuted, unknownResult, errorResult,
+    relationship, logicalObservation, deskObservation] satisfies SupportedLogicalMessage[]) logicalEncode({message, limits});
+// @ts-expect-error Null revision requires accepted view.
+const wrongRevision: SnapshotRevision = {...revision, view: 'current'};
+// @ts-expect-error Null revision cannot carry a nonnull content hash.
+const wrongHashPair: SnapshotRevision = {...revision, contentHash: digest};
+// @ts-expect-error Success requires present data; explicit null is admitted above.
+const missingSuccessData: InvocationResult = {...resultBase, outcome: 'execution-success', evidence: logicalEvidence};
+// @ts-expect-error Not Executed requires Desk and none.
+const wrongNotExecuted: InvocationResult = {...resultBase, outcome: 'not-executed', evidence: {origin: 'office', reason: '', effects: 'none'}};
+// @ts-expect-error Unknown outcome cannot assert no effects.
+const wrongUnknown: InvocationResult = {...resultBase, outcome: 'unknown-outcome', evidence: {origin: 'desk', reason: '', effects: 'none'}};
+// @ts-expect-error Error with no effects requires explicit Desk evidence.
+const wrongError: InvocationResult = {...resultBase, outcome: 'execution-error', evidence: {origin: 'gate', reason: '', effects: 'none'}};
+// @ts-expect-error Snapshot is deeply readonly.
+snapshot.operations.push(operation);
+// @ts-expect-error Operation metadata is readonly.
+operation.timeoutMs = 1;
+// @ts-expect-error Recognition is exactly true.
+const wrongRecognition: RelationshipStatus = {...relationship, recognized: false};
+// @ts-expect-error Counter is canonical text, not Number.
+const wrongSnapshotCounter: SnapshotAccepted = {...acceptedSnapshot, revision: 1};
+// @ts-expect-error Optional name must be string.
+const wrongOperator: OperatorMetadata = {id: hello.account, name: null};
+void [wrongRevision, wrongHashPair, missingSuccessData, wrongNotExecuted, wrongUnknown, wrongError,
+    wrongRecognition, wrongSnapshotCounter, wrongOperator];

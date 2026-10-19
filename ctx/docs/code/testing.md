@@ -169,7 +169,7 @@ oracle is used. Exact lexical boundaries, nested Resource arrays, shared subtree
 Unicode/numbers and installed-package regressions preserve the existing contract.
 
 
-## Four-Kind Logical Verification
+## Historical Four-Kind Logical Verification
 
 src/Internal/Logical.mjs maps to test/unit/Internal/Logical.test.mjs, without exclusions.
 Codec unit cases inject Raw/Logical doubles; real integration uses the same sole
@@ -195,3 +195,30 @@ both exactOptionalPropertyTypes modes. Node 24.0.0 runs through the existing exp
 minimum-runtime mechanism. No sibling checkout, source-analysis bypass or private
 npm export is needed. This remains unsigned structural evidence, never authenticated
 Trust Acceptance, full lv:1 support, replay correctness or complete W01–W04 conformance.
+
+
+## Complete Logical Verification
+
+logical-completion.test.mjs runs all twelve unchanged examples and source-derived
+required/optional/closed fields through the actual Ajv test oracle and real DI.
+Snapshot tests cover empty/ordered/duplicate/unsorted Operations, exact nested shapes,
+optional zero/max Timeout, preserved complete baseline/foreign/unsupported Definitions,
+invalid embedded schemas and revision/hash condition matrices. The full Invocation
+outcome/origin/effects/data-presence matrix follows schema plus normative Desk-only
+error/no-effects evidence. The success example remains illustrative unsigned data.
+
+Resource tests preserve arbitrary nested JSON, fractions, protocol-like keys,
+__proto__/constructor, Unicode/escapes and omission versus null. Exact independent
+lexical limits cover deep/wide/long values and large Operation arrays. A 12,000-array
+round trip exercises iterative encoding/decoding. Json has a mirrored unit module
+for shared detachment, preflight, hook/cycle rejection and iterative serialization;
+Raw unit tests cover exact scoped paths, escaped keys and misleading Resource paths.
+Logical's qualifier-double test proves one qualification per detached Definition.
+
+The actual tarball consumer exercises all twelve kinds, nested Resources, complete
+Definitions, result conditions, nested numeric attacks and exact ceilings with real
+production DI. NodeNext noEmit covers complete union inventory, readonly nested
+values and conditional Snapshot/Invocation declarations under both optional-property
+modes. Current Node 24 and explicit actual 24.0.0 runs qualify the installed artifact;
+run outcomes and inventory belong in ctx/agent reports. No source/private import,
+sibling checkout, browser/crypto/owner effect or authenticated conformance is implied.

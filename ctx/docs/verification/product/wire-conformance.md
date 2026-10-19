@@ -131,3 +131,23 @@ Security/Rules/host obligations. The unchanged example seq:"1" establishes no
 context-correct sequencing. Empty sorted initialGrants is structurally valid and
 establishes no current Grants. No complete W01–W04, T/R group, full lv:1 support or
 runtime interoperability claim follows from this increment.
+
+
+## Complete Unsigned Logical Evidence Allocation
+
+The [complete structural Logical contract](../../code/codec.md#complete-logical-structural-coverage)
+extends U/K evidence to all twelve lv:1 kinds. W01 gains all twelve unchanged unsigned
+examples/schema oracles; W02 gains closed nested protocol structures and conditional
+Snapshot/Invocation fields; W04 gains scope-aware nested integer evidence, complete
+Resource preservation, deep immutable detachment and entire-message exact ceilings.
+D01 gains embedded complete Definition qualification/preservation, including unsupported
+semantics without dropping Operations. Snapshot ASCII order and null revision pairs
+are structural; hash/equality/application/Permission state remain unproven owner work.
+
+Independent packed DI/strict NodeNext/current Node 24 and actual 24.0.0 evidence cover
+only shipped structural behavior. The illustrative success example with Gate/none
+passes structure, never certifies Desk provenance or execution. Execution-error/none
+requires explicit Desk origin by normative prose, while actual truth still requires
+authenticated owner evidence. Unsigned duplicates only prepare W03. Full W01–W04,
+D01, crypto, replay, time, browser, independent endpoints and all host effects retain
+their original acceptance gates; complete structure closes none of those groups.

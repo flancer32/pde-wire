@@ -12,13 +12,13 @@ Their synchronous callable products are:
 ```js
 decodeCommunication({bytes, limits}); // -> SupportedCommunicationMessage
 encodeCommunication({message, limits}); // -> Uint8Array
-decodeLogical({bytes, limits}); // -> SupportedLogicalMessage (four kinds)
+decodeLogical({bytes, limits}); // -> SupportedLogicalMessage (twelve kinds)
 encodeLogical({message, limits}); // -> Uint8Array
 checkDefinition({definition, limits}); // -> DefinitionCheck; see definition.md
 ```
 
 Communication supports `cv:1` and the following twenty-two closed objects.
-Logical support is the separate [four-kind subset](#logical-session-and-trust-subset).
+Logical support is the complete twelve-kind profile, beginning with [session and trust](#logical-session-and-trust-subset).
 
 | Kind / normative $defs entry | Exact required own fields |
 | --- | --- |
@@ -249,83 +249,13 @@ and Office unions, producer signatures and DI identifiers remain unchanged.
 
 ## Logical Session and Trust Subset
 
-Only these four unsigned `lv:1` payload schemas are implemented by Internal/Logical:
+The original four session/trust kinds are preserved within the complete twelve-kind
+Logical Codec. See [Logical structures](logical.md#logical-session-and-trust-subset)
+for fields, Hello conditions and the structural/authenticated boundary.
 
-| Kind / normative $defs | Exact required own fields |
-| --- | --- |
-| session.hello | kind, lv, gate, account, desk, attempt, mode, establishment, g1Ms, priorAuthorization, gateKey, deskKey, gateNonce |
-| session.challenge | kind, lv, gate, account, desk, attempt, helloHash, deskKey, deskNonce, d2Ms, d3Ms |
-| session.confirm | kind, lv, gate, account, desk, attempt, helloHash, challengeHash, g4Ms |
-| trust.acceptance | kind, lv, gate, account, desk, session, seq, authorization, establishment, authorizationNonce, helloHash, challengeHash, confirmHash, initialGrants, approvalHash |
+## Complete Logical Structural Coverage
 
-Every record is closed. `gate` and hashes/nonces/fingerprints are canonical 32-byte
-Digests. Account/Desk UUIDs retain all schema-permitted version/variant nibbles.
-Hello gateKey and Challenge deskKey are exactly `{kty:'OKP',crv:'Ed25519',x:Digest}`;
-Hello deskKey is a nullable Digest, not a JWK. Extra JWK members (including private d,
-kid/use/alg), malformed alphabets and nonzero pad bits reject. No curve-point,
-thumbprint, possession or identity binding is checked.
-
-| Hello mode | establishment | priorAuthorization | deskKey |
-| --- | --- | --- | --- |
-| new | Digest | null | null |
-| continue | Digest | Digest or null | Digest |
-| existing | null | Digest | Digest |
-
-All fields remain required; no defaulting/null repair occurs. Continuation with
-null fingerprint is structurally valid, but requires retained pending authority
-and key continuity at the future Security/Rules/owner boundary.
-
-`seq` is canonical decimal uint64 text, from "0" to "18446744073709551615".
-A bounded digit check precedes BigInt comparison; no Number conversion occurs.
-initialGrants is an ordinary array of valid Codes in strictly increasing ASCII
-order; empty is valid, duplicates/unsorted entries reject without sorting.
-The retained nonnormative Acceptance example has seq:"1". Wire security requires
-Desk sequence zero for new Trust Acceptance; this context-dependent allocator/replay
-rule remains mandatory for future authenticated processing. Codec validates only
-the uint64 domain and cannot certify context-correct sequencing or approval.
-
-Logical decode calls Raw once with unsigned root selectors g1Ms/d2Ms/d3Ms/g4Ms and
-a signed root selector lv. Fractional/exponent spellings cannot round into accepted
-Millis or versions. Exact integral spellings are valid. Negative/other safe integer
-versions dispatch as UNSUPPORTED, malformed version types/fractions as MALFORMED.
-Nested Resource fractions remain outside these root selectors. lv is independent
-of cv; Communication compatibility implies no Logical capability.
-
-Logical encode reads only descriptors, rejects hostile own keys/prototypes/accessors,
-cycles and hooks, validates the finite shape and exact output ceilings before copying,
-then serializes fresh frozen records/arrays as ordinary JSON UTF-8. It executes no
-caller getter or toJSON and never mutates input. Decode results are detached and deeply
-immutable; encoded bytes are caller-owned. Local hostile Proxies/modified intrinsics
-remain outside the trusted caller model. No JCS is performed.
-
-Flat n-field objects cost 4n+1 lexical tokens. A JWK adds 12 tokens in place of a
-scalar; an empty Grants array adds 1, a nonempty m-item array adds 2m. Depth is 2 for
-JWK/Grants and 1 for Confirm. Exact ASCII scalar bytes and punctuation are counted
-before output copying; array length lower bounds reject impossible byte/token counts
-before ownKeys. Object key enumeration itself allocates; limits are not total heap
-or wall-time guarantees. Equality passes; the serialized byte size is checked again.
-
-The four public failure codes retain the Communication meanings: INVALID_INPUT for
-bad call wrappers/limits, MALFORMED for raw or implemented-kind violations, UNSUPPORTED
-for unimplemented kind/safe integer version, LIMIT_EXCEEDED for explicit ceilings.
-Errors are fixed bounded descriptions without submitted values or native causes.
-No retry hint, negotiation, fallback or owner handling follows rejection.
-
-`Pde_Wire_Codec__decodeLogical$` injects Raw$ and Internal/Logical;
-`Pde_Wire_Codec__encodeLogical$` injects only Internal/Logical. Export-scoped frozen
-metadata, the existing /codec subpath and producer/product separation are unchanged.
-Root declarations add SessionHello, SessionChallenge, SessionConfirm, TrustAcceptance,
-PublicJwk, Counter and the explicitly partial SupportedLogicalMessage union, with
-readonly nested values and separate DecodeLogical/EncodeLogical and producer types.
-Hello nullable combinations are enforced at runtime; its interface describes the
-complete required fields, not a compile-time conditional proof.
-
-The remaining eight kinds are unsupported: snapshot.revision, snapshot.publish,
-snapshot.accepted, invocation.request, invocation.result, relationship.status,
-gate.observation and desk.observation. There are no public placeholders or full
-LogicalMessage union. Full lv:1 structural support is incomplete.
-
-These are unsigned JSON payloads only. No Compact JWS/header processing, Ed25519,
-transcript hashes, session/authorization derivation, key pins, Person approval,
-live handshake, replay, sequence allocation, clock correlation or host effects exist.
-A decoded trust.acceptance is never VerifiedLogical or authenticated approval.
+[Logical Codec](logical.md#complete-logical-structural-coverage) defines all twelve
+kinds, Snapshot/Definition handling, Resource preservation, scoped lexical integers,
+conditional results, limits, types and DI. Public products share this /codec subpath;
+complete unsigned structure does not establish full Wire v1 conformance.

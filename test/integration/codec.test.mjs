@@ -28,8 +28,8 @@ test('actual named producer identity, singleton/transient products and independe
         assert.equal(typeof first, 'function');
     }
     assert.deepEqual(namespace.__deps__, {
-        decodeLogical: {raw: 'Pde_Wire_Internal_Raw$', logical: 'Pde_Wire_Internal_Logical'},
-        encodeLogical: {logical: 'Pde_Wire_Internal_Logical'},
+        decodeLogical: {raw: 'Pde_Wire_Internal_Raw$', logical: 'Pde_Wire_Internal_Logical$'},
+        encodeLogical: {logical: 'Pde_Wire_Internal_Logical$', json: 'Pde_Wire_Internal_Json'},
         checkDefinition: {definition: 'Pde_Wire_Internal_Definition$'},
         decodeCommunication: {raw: 'Pde_Wire_Internal_Raw$', communication: 'Pde_Wire_Internal_Communication'},
         encodeCommunication: {communication: 'Pde_Wire_Internal_Communication'},

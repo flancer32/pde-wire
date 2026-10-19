@@ -105,13 +105,14 @@ test('logical decode injects Raw once, selects only root protocol integers, then
     const output = Object.freeze({...examples['session.confirm']});
     const calls = [];
     const c = await compose({substitutions: [
-        ['Pde_Wire_Internal_Raw$', {parse: (value, fields, integersOnly, signedFields) => {
+        ['Pde_Wire_Internal_Raw$', {parse: (value, fields, integersOnly, signedFields, snapshotTimeouts) => {
             assert.equal(value, input);
-            assert.deepEqual(fields, ['g1Ms', 'd2Ms', 'd3Ms', 'g4Ms']);
+            assert.deepEqual(fields, ['g1Ms', 'd2Ms', 'd3Ms', 'g4Ms', 'startMs', 'timeoutMs', 'timeMs']);
             assert.equal(integersOnly, false);
             assert.deepEqual(signedFields, ['lv']);
+            assert.equal(snapshotTimeouts, true);
             calls.push('raw'); return parsed;
-        }}], ['Pde_Wire_Internal_Logical', {validate: value => {
+        }}], ['Pde_Wire_Internal_Logical$', {validate: value => {
             assert.equal(value, parsed); calls.push('logical'); return output;
         }}],
     ]});
@@ -125,7 +126,7 @@ test('logical decode preserves Raw failures and stops before structural validati
         let calls = 0;
         const c = await compose({substitutions: [
             ['Pde_Wire_Internal_Raw$', {parse: () => {calls++; throw error;}}],
-            ['Pde_Wire_Internal_Logical', {validate: () => assert.fail()}],
+            ['Pde_Wire_Internal_Logical$', {validate: () => assert.fail()}],
         ]});
         const decode = await c.get('Pde_Wire_Codec__decodeLogical$');
         assert.throws(() => decode({bytes: bytes('{}'), limits}), value => value === error);
@@ -138,7 +139,7 @@ test('logical encode checks wrapper descriptors and injected ceilings before ser
     const calls = [];
     const c = await compose({substitutions: [
         ['Pde_Wire_Internal_Raw$', {parse: () => assert.fail('no reparse')}],
-        ['Pde_Wire_Internal_Logical', {
+        ['Pde_Wire_Internal_Logical$', {
             readLimits: value => {assert.equal(value, limits); calls.push('limits'); return limits;},
             validate: (value, ceilings) => {assert.equal(value, message); assert.equal(ceilings, limits); calls.push('validate'); return data;},
         }],
@@ -155,12 +156,12 @@ test('logical encode checks wrapper descriptors and injected ceilings before ser
 });
 test('logical encode preserves validator failures and guards final encoded bytes', async () => {
     const error = Object.assign(new Error('bounded'), {code: 'UNSUPPORTED'});
-    const c = await compose({substitutions: [['Pde_Wire_Internal_Logical', {
+    const c = await compose({substitutions: [['Pde_Wire_Internal_Logical$', {
         readLimits: value => value, validate: () => {throw error;},
     }]]});
     const encode = await c.get('Pde_Wire_Codec__encodeLogical$');
     assert.throws(() => encode({message: {}, limits}), value => value === error);
-    const other = await compose({substitutions: [['Pde_Wire_Internal_Logical', {
+    const other = await compose({substitutions: [['Pde_Wire_Internal_Logical$', {
         readLimits: value => value, validate: () => examples['session.confirm'],
     }]]});
     const bounded = await other.get('Pde_Wire_Codec__encodeLogical$');

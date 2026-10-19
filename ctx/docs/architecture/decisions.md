@@ -189,3 +189,31 @@ Desk seq=0 rule belongs to future authenticated Security/Rules and owner checks.
 Neither unsigned decoding nor serialization authenticates approval, establishes
 trust, derives a session or authorizes effects. The remaining eight logical kinds
 and every cryptographic/live-state capability remain unimplemented.
+
+
+## Implemented Decision: Complete Structural Logical Codec
+
+The human's Logical Codec Increment 2 task authorizes the remaining eight kinds,
+commit and normal push on main. All twelve lv:1 shapes share the existing public
+products and /codec export. Internal/Logical becomes a dependency-bearing producer;
+its public Codec identities and callable signatures remain unchanged.
+
+Selected minimal reuse: extract Definition's existing iterative detacher into
+Internal/Json, add iterative trusted serialization, and expose a private Definition
+qualification producer on already detached JSON. Public checkDefinition retains its
+boundary copy and result contract. Snapshot detaches the whole message once, qualifies
+each Definition once and preserves translator-required contents. No new dependency,
+public subpath, alternate Codec, registry or general serialization framework is added.
+
+Raw's fifth internal boolean selects only snapshot.operations[*].timeoutMs using
+fixed container scopes and decoded keys within its existing scanner. Root Millis
+selectors expand for Invocation/Observation; Resource and Definition fractions retain
+their prior policy. Protocol lexemes cannot gain integer validity through rounding.
+
+Wire v1's normative result cross-field paragraph requires execution-error/none to
+carry Desk origin, supplementing the schema. Success requires present data, but no
+invented origin restriction: the unchanged illustrative Gate/none example supplies
+no authenticated Desk-owned success evidence. Source truth/provenance and endpoint
+roles remain Security/Rules/owner obligations. No normative contradiction requires
+fixture modification or weakened validation. Complete structure is not full Wire
+conformance, Snapshot application, Invocation execution or release qualification.

@@ -104,3 +104,23 @@ Logical decode selects lv here so negative integer versions reach UNSUPPORTED
 rather than being conflated with malformed numbers. Its Millis fields use the
 existing nonnegative selectors. The default Resource policy and Communication's
 all-number integer policy remain unchanged; no second parse occurs.
+
+
+## Snapshot Operation Timeout Selector
+
+The private parse signature adds a fifth boolean snapshotTimeouts=false option.
+Logical decode enables it along with unsigned root Millis and signed root lv selectors.
+The same lexical scanner tracks only root object → snapshot object → operations array
+→ direct Operation object. Only timeoutMs numeric tokens in that last scope receive
+exact nonnegative safe-integer classification before binary64 conversion. Decoded
+escaped-equivalent member names select the same scope; array/object paths, dotted
+keys and Definition/Resource subtrees cannot impersonate it. No full grammar/AST or
+second parser is added. Native JSON.parse remains the grammar owner.
+
+Root startMs/timeoutMs/timeMs extend the existing unsigned selector list. Generic Raw
+numbers, all Communication policies, Definition numbers and Resource arguments/data
+retain the established I-JSON/binary64 domain. Tokens 1.00000000000000001,
+9007199254740993, 9007199254740991.1 and 1e-4000 cannot pass protocol integer checks;
+permitted Resource rounding/underflow behavior is unchanged. Exact integral decimal/
+exponent values and negative zero remain structurally valid. Raw still parses received
+logical bytes once and returns detached immutable data under entire-message ceilings.

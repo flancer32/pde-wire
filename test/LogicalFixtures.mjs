@@ -17,3 +17,7 @@ export const logicalVariants = () => [
     ...[[], ['a'], ['a', 'a0', 'a_', 'aa', 'z'], ['a'.repeat(32), 'z']].flatMap(initialGrants =>
         ['0', '1', '9007199254740993', '18446744073709551615'].map(seq => ({...examples['trust.acceptance'], initialGrants, seq}))),
 ];
+
+export const additionalLogicalKinds = ['snapshot.revision', 'snapshot.publish', 'snapshot.accepted',
+    'invocation.request', 'invocation.result', 'relationship.status', 'gate.observation', 'desk.observation'];
+export const allLogicalKinds = [...logicalKinds, ...additionalLogicalKinds];

@@ -210,7 +210,8 @@ test('strict byte ingress, duplicates, encoding, bounded errors and unsupported 
     for (const bytes of [text, {}, [], null]) assert.throws(() => codec.decode({bytes, limits}), {code: 'INVALID_INPUT'});
     const remaining = schema.$defs.LogicalMessage.oneOf.map(v => v.$ref.slice('#/$defs/'.length)).filter(k => !logicalKinds.includes(k));
     assert.equal(remaining.length, 8);
-    for (const kind of [...remaining, 'future.logical', 'channel.hello']) rejects(codec, {kind, lv: 1}, 'UNSUPPORTED');
+    for (const kind of remaining) rejects(codec, {kind, lv: 1});
+    for (const kind of ['future.logical', 'channel.hello']) rejects(codec, {kind, lv: 1}, 'UNSUPPORTED');
     rejects(codec, {...examples['session.hello'], kind: 'session.confirm'});
     // Unsupported dispatch does not pretend to validate a future kind's shape.
     rejects(codec, {kind: 'future.logical', lv: 1, ...Object.fromEntries(Array.from({length: 30}, (_, i) => ['field' + i, i]))}, 'UNSUPPORTED');

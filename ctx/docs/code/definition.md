@@ -106,7 +106,7 @@ argument/result validity, authenticated storage or complete D01 conformance.
 
 ## Ownership, Ceilings and Errors
 
-Internal/Definition performs an iterative descriptor-only copy, rejecting cycles,
+Internal/Definition delegates to the shared Internal/Json iterative descriptor-only copy, rejecting cycles,
 accessors, hooks, unsupported prototypes, sparse/decorated arrays, symbols,
 nonenumerable members, unsafe integers, nonfinite numbers and malformed Unicode.
 Null-prototype records and own __proto__/constructor keys are preserved safely.
@@ -136,3 +136,13 @@ I-JSON, wrapper, baseline or schema/reference data; LIMIT_EXCEEDED denotes a res
 ceiling. Unsupported valid data returns translator-required rather than throwing
 UNSUPPORTED. Fixed bounded errors contain no submitted content, native cause,
 validation paths or Ajv internals. Fail-fast precedence may report a ceiling first.
+
+
+## Snapshot Reuse
+
+The private named qualify producer injects Schema$ and URI formats, accepting only
+trusted detached I-JSON from an owning boundary. The public Definition$ product first
+detaches through Internal/Json, then qualifies once. Logical Snapshot publication
+detaches the entire message once, then uses the same qualifier once per Operation.
+It preserves translator-required Definitions without treating projection support as
+Snapshot validity. The public checkDefinition API and its support/issues are unchanged.

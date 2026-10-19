@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * @namespace Pde_Wire_Internal_Logical
- * @description Closed unsigned session/trust payload structures; no authentication or authority decisions.
+ * @description Closed unsigned twelve-kind logical payload structures; no authentication or authority decisions.
  */
 
 /** @param {Pde_Wire_FailureCode} code @returns {never} */
@@ -53,7 +53,7 @@ const digest = function (value) {
  * @param {Pde_Wire_Limits} [limits]
  * @returns {Pde_Wire_SupportedLogicalMessage}
  */
-export function validate(message, limits) {
+function validateSessionTrust(message, limits) {
     if (message === null || typeof message !== 'object' ||
         ![null, Object.prototype].includes(Object.getPrototypeOf(message))) fail('MALFORMED');
     const kindField = Object.getOwnPropertyDescriptor(message, 'kind');
@@ -122,14 +122,11 @@ export function validate(message, limits) {
         const value = data[key].value;
         if (key === jwkKey || key === 'initialGrants') continue;
         if (key === 'account' || key === 'desk') {
-            if (typeof value !== 'string' || value.length !== 36 ||
-                !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value)) fail('MALFORMED');
+            uuid(value);
         } else if (['g1Ms', 'd2Ms', 'd3Ms', 'g4Ms'].includes(key)) {
-            if (!Number.isSafeInteger(value) || value < 0) fail('MALFORMED');
+            millis(value);
         } else if (key === 'seq') {
-            if (typeof value !== 'string' || !value.length || value.length > 20 || /[^0-9]/.test(value) ||
-                (value.length > 1 && value[0] === '0') ||
-                BigInt(value) > 18446744073709551615n) fail('MALFORMED');
+            counter(value);
         } else if (!['kind', 'lv', 'mode'].includes(key)) {
             if (!(kind === 'session.hello' && ['establishment', 'priorAuthorization', 'deskKey'].includes(key) && value === null)) digest(value);
         }
@@ -150,8 +147,8 @@ export function validate(message, limits) {
             const field = Object.getOwnPropertyDescriptor(grants, String(index));
             if (!field || !Object.hasOwn(field, 'value') || !field.enumerable) fail('MALFORMED');
             const code = field.value;
-            if (typeof code !== 'string' || code.length > 32 || !/^[a-z]/.test(code) || /[^a-z0-9_]/.test(code) ||
-                code <= previous) fail('MALFORMED');
+            validateCode(code);
+            if (code <= previous) fail('MALFORMED');
             previous = code;
             scalar(code);
         }
@@ -171,3 +168,133 @@ export function validate(message, limits) {
     }
     return /** @type {Pde_Wire_SupportedLogicalMessage} */ (Object.freeze(output));
 }
+
+/** @param {unknown} value */
+const counter = function (value) {
+    if (typeof value !== 'string' || !value.length || value.length > 20 || /[^0-9]/.test(value) ||
+        (value.length > 1 && value[0] === '0') || BigInt(value) > 18446744073709551615n) fail('MALFORMED');
+};
+/** @param {unknown} value */
+const uuid = function (value) {
+    if (typeof value !== 'string' || value.length !== 36 || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value)) fail('MALFORMED');
+};
+/** @param {unknown} value */
+const validateCode = function (value) {
+    if (typeof value !== 'string' || value.length > 32 || !/^[a-z]/.test(value) || /[^a-z0-9_]/.test(value)) fail('MALFORMED');
+};
+/** @param {unknown} value */
+const millis = function (value) {
+    if (!Number.isSafeInteger(value) || /** @type {number} */ (value) < 0) fail('MALFORMED');
+};
+/** @param {unknown} value */
+const text = function (value) { if (typeof value !== 'string') fail('MALFORMED'); };
+/** @param {any} value @param {Array<string>} required @param {Array<string>} [optional] */
+const closed = function (value, required, optional = []) {
+    if (value === null || typeof value !== 'object' || Array.isArray(value)) fail('MALFORMED');
+    const keys = Object.keys(value);
+    if (required.some(key => !Object.hasOwn(value, key)) ||
+        keys.some(key => !required.includes(key) && !optional.includes(key))) fail('MALFORMED');
+};
+
+/**
+ * @param {object} deps
+ * @param {Pde_Wire_Internal_Json} deps.json
+ * @param {Pde_Wire_Internal_DefinitionQualifier} deps.qualifier
+ * @returns {Pde_Wire_Internal_Logical}
+ */
+export default function Logical({json, qualifier}) {
+    return {readLimits, validate: function (message, limits) {
+        // Read only the dispatch descriptors before touching an arbitrary graph.
+        if (message === null || typeof message !== 'object' ||
+            ![null, Object.prototype].includes(Object.getPrototypeOf(message))) fail('MALFORMED');
+        const k = Object.getOwnPropertyDescriptor(message, 'kind');
+        const v = Object.getOwnPropertyDescriptor(message, 'lv');
+        if (!k || !v || !Object.hasOwn(k, 'value') || !Object.hasOwn(v, 'value') ||
+            !k.enumerable || !v.enumerable || typeof k.value !== 'string' ||
+            !k.value.length || !k.value.isWellFormed() || !Number.isSafeInteger(v.value)) fail('MALFORMED');
+        if (v.value !== 1) fail('UNSUPPORTED');
+        const kind = k.value;
+        if (['session.hello', 'session.challenge', 'session.confirm', 'trust.acceptance'].includes(kind)) {
+            return validateSessionTrust(message, limits);
+        }
+        const common = ['kind', 'lv', 'gate', 'account', 'desk', 'session', 'seq', 'authorization'];
+        let fields;
+        /** @type {string[]} */
+        let optional = [];
+        switch (kind) {
+            case 'snapshot.revision': fields = ['check', 'view', 'revision', 'contentHash']; break;
+            case 'snapshot.publish': fields = ['revision', 'snapshot', 'contentHash']; break;
+            case 'snapshot.accepted': fields = ['revision', 'contentHash']; break;
+            case 'invocation.request': fields = ['invocation', 'route', 'operation', 'operator', 'startMs', 'timeoutMs', 'arguments']; break;
+            case 'invocation.result': fields = ['invocation', 'route', 'requestHash', 'outcome', 'evidence']; optional = ['data']; break;
+            case 'relationship.status': fields = ['check', 'recognized']; break;
+            case 'gate.observation': case 'desk.observation':
+                fields = ['invocation', 'stage', 'certainty', 'timeMs']; optional = ['classification']; break;
+            default: return fail('UNSUPPORTED');
+        }
+        // Reject root shape first; the shared walker then validates and detaches the
+        // entire graph once, accounting for all protocol and Resource data together.
+        const keys = Reflect.ownKeys(message);
+        const required = [...common, ...fields];
+        if (required.some(key => !Object.hasOwn(message, key)) ||
+            keys.some(key => typeof key !== 'string' || !required.includes(key) && !optional.includes(key))) fail('MALFORMED');
+        const ceilings = limits || {maxBytes: Number.MAX_SAFE_INTEGER, maxDepth: Number.MAX_SAFE_INTEGER, maxTokens: Number.MAX_SAFE_INTEGER};
+        const data = /** @type {any} */ (json.detach(message, ceilings));
+        digest(data.gate); uuid(data.account); uuid(data.desk);
+        digest(data.session); counter(data.seq); digest(data.authorization);
+        if (kind.startsWith('snapshot.')) {
+            if (kind === 'snapshot.revision') {
+                digest(data.check);
+                if (!['current', 'accepted'].includes(data.view)) fail('MALFORMED');
+                if (data.revision === null) {
+                    if (data.contentHash !== null || data.view !== 'accepted') fail('MALFORMED');
+                } else { counter(data.revision); digest(data.contentHash); }
+            } else {
+                counter(data.revision); digest(data.contentHash);
+                if (kind === 'snapshot.publish') {
+                    closed(data.snapshot, ['operations']);
+                    if (!Array.isArray(data.snapshot.operations)) fail('MALFORMED');
+                    let previous = '';
+                    for (const operation of data.snapshot.operations) {
+                        closed(operation, ['code', 'definition'], ['timeoutMs']);
+                        validateCode(operation.code);
+                        if (operation.code <= previous) fail('MALFORMED');
+                        previous = operation.code;
+                        if (Object.hasOwn(operation, 'timeoutMs')) millis(operation.timeoutMs);
+                        // Already detached immutable JSON: qualify without another copy.
+                        qualifier(operation.definition);
+                    }
+                }
+            }
+        } else if (kind.startsWith('invocation.')) {
+            uuid(data.invocation);
+            closed(data.route, ['office', 'attempt']); uuid(data.route.office); digest(data.route.attempt);
+            if (kind === 'invocation.request') {
+                validateCode(data.operation); millis(data.startMs); millis(data.timeoutMs);
+                closed(data.operator, ['id'], ['name']); uuid(data.operator.id);
+                if (Object.hasOwn(data.operator, 'name')) text(data.operator.name);
+            } else {
+                digest(data.requestHash);
+                if (!['execution-success', 'execution-error', 'not-executed', 'unknown-outcome'].includes(data.outcome)) fail('MALFORMED');
+                closed(data.evidence, ['origin', 'reason', 'effects']);
+                const {origin, reason, effects} = data.evidence;
+                if (!['gate', 'office', 'desk', 'resource', 'unknown'].includes(origin) ||
+                    !['none', 'possible', 'confirmed', 'unknown'].includes(effects)) fail('MALFORMED');
+                text(reason);
+                if (data.outcome === 'execution-success' && !Object.hasOwn(data, 'data') ||
+                    data.outcome === 'not-executed' && (origin !== 'desk' || effects !== 'none') ||
+                    data.outcome === 'unknown-outcome' && effects === 'none' ||
+                    data.outcome === 'execution-error' && effects === 'none' && origin !== 'desk') fail('MALFORMED');
+            }
+        } else if (kind === 'relationship.status') {
+            digest(data.check); if (data.recognized !== true) fail('MALFORMED');
+        } else {
+            uuid(data.invocation); text(data.stage); millis(data.timeMs);
+            if (!['confirmed', 'inferred', 'unknown', 'contradictory'].includes(data.certainty)) fail('MALFORMED');
+            if (Object.hasOwn(data, 'classification')) text(data.classification);
+        }
+        return /** @type {Pde_Wire_SupportedLogicalMessage} */ (data);
+    }};
+}
+
+export const __deps__ = Object.freeze({json: 'Pde_Wire_Internal_Json', qualifier: 'Pde_Wire_Internal_Definition__qualify$'});

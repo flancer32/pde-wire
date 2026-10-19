@@ -16,7 +16,7 @@ test('packed artifact works in an independent installed host with strict NodeNex
         const [packed] = JSON.parse(run('npm', ['pack', '--json', '--ignore-scripts', '--pack-destination', temporary], repo));
         assert.deepEqual(packed.files.map(file => file.path).sort(),
             ['CHANGELOG.md', 'LICENSE', 'README.md', 'codec.d.mts', 'package.json', 'resources/json-schema-2020-12/LICENSE', 'resources/json-schema-2020-12/source.json', 'src/Codec.mjs',
-                'src/Internal/Communication.mjs', 'src/Internal/Definition.mjs', 'src/Internal/Logical.mjs', 'src/Internal/Raw.mjs', 'src/Internal/Schema.mjs', 'types.d.ts']);
+                'src/Internal/Communication.mjs', 'src/Internal/Definition.mjs', 'src/Internal/Json.mjs', 'src/Internal/Logical.mjs', 'src/Internal/Raw.mjs', 'src/Internal/Schema.mjs', 'types.d.ts']);
         await fs.writeFile(path.join(temporary, 'package.json'), JSON.stringify({name: 'pde-wire-independent-consumer', version: '1.0.0', private: true, type: 'module'}));
         const output = run('npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund',
             path.join(temporary, packed.filename), '@teqfw/di@2.11.0'], temporary);
@@ -37,7 +37,7 @@ test('packed artifact works in an independent installed host with strict NodeNex
         assert.match(current, /Installed stabilization regressions passed/);
         assert.match(current, /Installed Definition consumer passed/);
         assert.match(current, /Installed Definition stabilization regressions passed/);
-        assert.match(current, /Installed four-kind Logical consumer passed/);
+        assert.match(current, /Installed complete twelve-kind Logical consumer passed/);
         t.diagnostic(current.trim());
         await fs.writeFile(path.join(temporary, 'tsconfig.json'), JSON.stringify({compilerOptions: {
             strict: true, module: 'NodeNext', moduleResolution: 'NodeNext', noEmit: true,
@@ -54,7 +54,7 @@ test('packed artifact works in an independent installed host with strict NodeNex
             assert.match(minimum, /Installed stabilization regressions passed/);
             assert.match(minimum, /Installed Definition consumer passed on v24\.0\.0/);
             assert.match(minimum, /Installed Definition stabilization regressions passed/);
-            assert.match(minimum, /Installed four-kind Logical consumer passed on v24\.0\.0/);
+            assert.match(minimum, /Installed complete twelve-kind Logical consumer passed on v24\.0\.0/);
             t.diagnostic(minimum.trim());
         }
     } finally {
