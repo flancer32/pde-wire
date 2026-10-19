@@ -35,7 +35,7 @@ for (const subpath of ['src/Internal/Raw.mjs', 'Internal/Raw', 'Internal/Communi
 }
 await assert.rejects(import('@flancer32/pde-wire'), {code: 'ERR_PACKAGE_PATH_NOT_EXPORTED'});
 const pkg = JSON.parse(await fs.readFile('node_modules/@flancer32/pde-wire/package.json', 'utf8'));
-assert.deepEqual(pkg.dependencies, undefined);
+assert.deepEqual(pkg.dependencies, {ajv: '8.20.0', 'ajv-formats': '3.0.1'});
 assert.equal(pkg.engines.node, '>=24.0.0');
 assert.equal(pkg.license, 'Apache-2.0');
 assert.equal((await fs.lstat('node_modules/@flancer32/pde-wire')).isSymbolicLink(), false);
@@ -45,7 +45,7 @@ const decode = await container.get('Pde_Wire_Codec__decodeCommunication$');
 const encode = await container.get('Pde_Wire_Codec__encodeCommunication$');
 assert.equal(codec.decodeCommunication, await container.get('Pde_Wire_Codec__decodeCommunication'));
 assert.equal(codec.encodeCommunication, await container.get('Pde_Wire_Codec__encodeCommunication'));
-assert.deepEqual(Object.keys(codec).sort(), ['__deps__', 'decodeCommunication', 'encodeCommunication']);
+assert.deepEqual(Object.keys(codec).sort(), ['__deps__', 'checkDefinition', 'decodeCommunication', 'encodeCommunication']);
 const examples = JSON.parse(await fs.readFile('examples.json', 'utf8'));
 for (const kind of ['channel.hello', 'channel.ready', 'channel.identity.query', 'channel.identity',
     'office.connected', 'office.attach', 'office.attached', 'office.registry.query', 'office.registry',
@@ -213,3 +213,52 @@ const hint = JSON.stringify(examples['communication.unsupported']);
 assert.throws(() => decode({bytes: new TextEncoder().encode(hint.replace('[1]', '[1.00000000000000001]')), limits}), {code: 'MALFORMED'});
 assert.deepEqual(raw.parse({bytes: new TextEncoder().encode('[-1,1.5]'), limits}, ['']), [-1, 1.5]);
 console.log('Installed stabilization regressions passed');
+
+// Installed Definition path: block ambient network APIs before resolving its product.
+const previousFetch = globalThis.fetch;
+globalThis.fetch = () => {throw new Error('Definition must not fetch');};
+try {
+    const check = await container.get('Pde_Wire_Codec__checkDefinition$');
+    const definition = {format: 'urn:pde:definition:json-schema:1', document: {
+        description: 'Read', input: {type: 'object', $ref: '#/$defs/args', $defs: {args: {
+            type: 'object', properties: {key: {type: 'string'}}, required: ['key'],
+        }}}, output: {type: 'array', items: {type: 'integer'}},
+        annotations: {nested: [2, 1]}, 'x-policy': {secret: 'must be preserved'},
+    }};
+    const result = check({definition, limits: jsonLimits(definition)});
+    assert.equal(result.support, 'translator-required');
+    assert.deepEqual(result.issues, ['EXTENSION_REVIEW_REQUIRED']);
+    assert.deepEqual(JSON.parse(JSON.stringify(result.definition)), definition);
+    assert(Object.isFrozen(result.definition.document.annotations.nested));
+    assert.notEqual(result.definition.document, definition.document);
+    assert.equal(check({definition: {format: 'urn:example:other', document: [3, 1]}, limits}).support, 'translator-required');
+    for (const [schema, code] of [[{required: 'x'}, 'MALFORMED'],
+        [{$schema: 'https://example.invalid/dialect'}, 'MALFORMED'],
+        [{$ref: '#/$defs/missing'}, 'MALFORMED']]) {
+        assert.throws(() => check({definition: {...definition, document: {description: 'x', input: {type: 'object', ...schema}}}, limits}), {code});
+    }
+    const external = {...definition, document: {description: 'x', input: {type: 'object', $ref: 'https://example.invalid/schema'}}};
+    assert.deepEqual(check({definition: external, limits}).issues, ['REFERENCE_UNSUPPORTED']);
+    let reads = 0;
+    const accessor = {format: 'urn:example:other', document: {get secret() {reads++;}}};
+    assert.throws(() => check({definition: accessor, limits}), {code: 'MALFORMED'});
+    assert.equal(reads, 0);
+    assert.throws(() => check({definition, limits: {...limits, maxTokens: 10}}), {code: 'LIMIT_EXCEEDED'});
+    const source = JSON.parse(await fs.readFile(new URL('./node_modules/@flancer32/pde-wire/resources/json-schema-2020-12/source.json', import.meta.url), 'utf8'));
+    const {createHash} = await import('node:crypto');
+    for (const entry of source.files) {
+        const data = await fs.readFile(new URL('./' + entry.destination, import.meta.url));
+        assert.equal(createHash('sha256').update(data).digest('hex'), entry.sha256);
+    }
+    const vectors = JSON.parse(await fs.readFile('definition-vectors.json', 'utf8'));
+    const malformed = new Set(['missing-description', 'missing-input', 'empty-description', 'invalid-schema',
+        'unsupported-dialect', 'unresolved-local-ref', 'nonobject-input', 'invalid-constraints']);
+    for (const vector of vectors.cases) {
+        const run = () => check({definition: vector.definition, limits: {maxBytes: 100000, maxTokens: 10000, maxDepth: 100}});
+        if (malformed.has(vector.id)) assert.throws(run, {code: 'MALFORMED'});
+        else assert.deepEqual(JSON.parse(JSON.stringify(run().definition)), vector.definition);
+    }
+    console.log(`Installed Definition consumer passed on ${process.version}`);
+} finally {
+    globalThis.fetch = previousFetch;
+}

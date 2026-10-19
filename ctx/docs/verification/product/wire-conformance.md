@@ -84,7 +84,30 @@ consumers qualify this subset, including the accepted Node 24.0.0 API floor when
 
 This covers selected W01/W02 communication cases and raw/scalar/limit portions of W04;
 unsigned duplicate fixtures prepare W03 only. No W01–W04 group is complete. Remaining
-Definition, logical/header schemas, Compact signature verification, host
+logical/header schemas, Compact signature verification, host
 authority/effects, replay, browser qualification and independent endpoint exchange
 retain their original obligations. The package cannot advertise complete cv:1
 interoperability from structural communication coverage. No broader conformance pass is asserted.
+
+
+## Bounded Definition Evidence Allocation
+
+The [Definition contract](../../code/definition.md) adds checker-level evidence,
+not complete W01–W04 or D01–D02 conformance:
+
+| Requirement | Evidence boundary | Still outside the implementation |
+| --- | --- | --- |
+| W01 | Unit and real DI positive baseline/foreign-format/nested-local-schema tests; installed artifact successes. | Signed logical exchange, independent endpoint/browser interoperability. |
+| W02 | Wrapper/baseline/meta-schema negatives, explicit dialect restriction, malformed local refs. | All logical/header/security/version boundary cases. |
+| W03 | Existing unsigned lexical Raw regressions remain unchanged. | Validly signed duplicate-name rejection at the JWS boundary. |
+| W04 | Descriptor-safe complete JSON copy, exact host ceilings, invalid Unicode/numbers, bounded private-data-free errors, adversarial depth/width and installed negatives. | Full signed Compact/resource processing and host side-effect observations. |
+| D01 | All sixteen original Definition fixtures mapped by checker responsibility; genuine 2020-12 meta-validation, reference and unsupported-semantics qualification, complete immutable preservation. | Desk faithful complete export, Gate authenticated full storage, external projection fidelity/failure visibility, no hidden Operations or Permission effects. |
+| D02 | No new Snapshot/digest implementation or runtime evidence. | Snapshot sorting/hash/equality and owner-consistent effects. |
+
+Unit evidence isolates single modules; integration evidence uses the real npm
+validator and actual TeqFW Container. Installed-consumer evidence qualifies the
+shipped dependencies, fixed resource bytes, public API and strict declarations.
+Fixture shape/project values remain original source data, never rewritten as
+checkDefinition expectations. A valid array output is accepted despite project:false;
+a syntactically shaped but invalid embedded schema rejects despite shape:true.
+Host and MCP obligations remain independently necessary. No group is marked complete.

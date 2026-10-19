@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * @namespace Pde_Wire_Codec
- * @description Dependency-bearing producers for the complete structural Wire v1 communication profile.
+ * @description Dependency-bearing producers for structural Wire v1 communication and complete Definition qualification.
  */
 
 /**
@@ -46,7 +46,17 @@ export function encodeCommunication({communication}) {
     };
 }
 
+/**
+ * @param {object} deps
+ * @param {Pde_Wire_CheckDefinition} deps.definition
+ * @returns {Pde_Wire_CheckDefinition}
+ */
+export function checkDefinition({definition}) {
+    return function (input) { return definition(input); };
+}
+
 export const __deps__ = Object.freeze({
+    checkDefinition: Object.freeze({definition: 'Pde_Wire_Internal_Definition$'}),
     decodeCommunication: Object.freeze({
         raw: 'Pde_Wire_Internal_Raw$',
         communication: 'Pde_Wire_Internal_Communication',

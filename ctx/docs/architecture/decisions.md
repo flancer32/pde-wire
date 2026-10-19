@@ -13,7 +13,7 @@
 | A4 | Invocation budget starts at normalized Gate Core entry before Core checks/async work; pre-entry external authentication/parsing excluded. All later Core work/Timeout determination/preparation counts. This is already accepted upstream, not awaiting approval. |
 | A5 | No automatic Invocation retry/alternate route/queue; current Desk authority survives neither revocation nor deletion merely because Admission occurred. Timely admitted continuation and bounded original-result exceptions remain required. Account deletion blocks Gate results. |
 | A6 | TeqFW first-party modular monoliths with native ESM, explicit injection, application-owned Composition Roots; independent implementations interoperate through Wire, without npm/TeqFW adoption. Correctness/security → simplicity → rapid evolution → availability. |
-| A7 | Strict Raw and all twenty-two structural communication Codec kinds are implemented; Definition, Security/Rules/Crypto remain future scope. Accepted capability architecture is distinct from implementation evidence. |
+| A7 | Strict Raw and all twenty-two structural communication Codec kinds are implemented; Definition qualification is implemented in the bounded increment below; Security/Rules/Crypto remain future scope. Accepted capability architecture is distinct from implementation evidence. |
 | A8 | Node >=24.0.0, stable native APIs, ESM and Web Crypto; no obsolete-runtime compatibility pipeline/fallback. Development Node declarations use major 24. |
 | A9 | All ordinary first-party modules use TeqFW DI for internal, npm and provider dependencies; static imports only at application Composition Roots. No second dependency mechanism. |
 | A10 | Pure utility named exports have no redundant default-object duplicates. Dependency-bearing functions use supported injected producers, not classes solely for DI. |
@@ -45,7 +45,7 @@ Priority is correctness and security → simplicity → rapid evolution → avai
 | I1 | Unpublished first-party dependencies use GitHub `main` in manifests, or selected published npm versions. No cross-repository file/link/workspace/absolute paths or human-selected commit pins. Commit ordinary npm lockfiles; separately refresh and check actual current main. The Raw increment adds only the development host @teqfw/di; no production dependency is needed. |
 | I2 | Carry exact reviewed normative resources locally, with source revision/path, hash, destination and license/provenance under the [distribution policy](sources.md#artifact-distribution-policy). No runtime GitHub/schema fetch. Provenance revisions identify copied bytes; they are distinct from moving dependency branches. |
 | I3 | A strict bounded raw-input adapter preserves lexical evidence before ordinary JSON materialization. Compare maintained tooling and a minimal lexical guard using the [candidate assessment](../environment/dependencies.md); the Raw implementation decision below selects a lexical guard after installed-source evaluation. |
-| I4 | The [Codec foundation plan](../code/overview.md#first-codec-increment) has delivered strict Raw and all twenty-two structural communication kinds, real DI and independent consumers. Remaining foundation work is Definition handling. Signed processing and Crypto remain later work. |
+| I4 | The [Codec foundation plan](../code/overview.md#first-codec-increment) has delivered strict Raw and all twenty-two structural communication kinds, real DI and independent consumers. The bounded Definition increment below completes Definition qualification; runtime conformance obligations remain. Signed processing and Crypto remain later work. |
 
 ## Still Requiring Implementation Evidence
 
@@ -140,3 +140,30 @@ No runtime dependency, DI identity, signature, state machine or host effect is a
 Structural validity supplies no Person approval, current authorization, source
 provenance, execution evidence or operational interoperability. Definition, logical
 Codec, Security/Crypto/JCS, Rules and real host integration remain future work.
+
+
+## Implemented Decision: Bounded Definition Qualification
+
+The architect explicitly authorizes checkDefinition, implementation, commit and push
+on main in the Definition task. [Contract](../code/definition.md) selects the proposed
+synchronous preserved-data result and adds REFERENCE_UNSUPPORTED to avoid mislabeling
+external references as dialect/assertion failures. Explicit foreign baseline $schema
+is MALFORMED; fixture shape:false is not weakened. Valid non-object output types stay
+supported independently of MCP projection. Unknown document extensions require review.
+
+Selected runtime dependencies: Ajv 8.20.0 and ajv-formats 3.0.1, MIT, injected through
+actual npm Direct export selections. Only fixed bundled meta-schemas are compiled.
+Caller schemas are validated as data, with explicit maintained URI-format checks,
+local-reference/identifier qualification and unsupported-semantics assessment.
+No generated helper closure or runtime argument compiler is needed. Ajv's documented
+URI resolver is reused for embedded resource identifiers. Recursive meta-validation
+stack exhaustion is a bounded LIMIT_EXCEEDED; this is an implementation resource
+boundary, not a new schema dialect or protocol limit.
+
+Hyperjump 1.18.0 was inspected as an alternative: native ESM and vocabulary support,
+but its public validate/compile path is asynchronous, uses module-level registration
+and @hyperjump/browser retrieval, and has a broader dependency graph. Ajv's fixed
+meta-data path preserves the synchronous API with per-product isolation and no
+submitted-schema compilation or remote loading. Standalone generation would add a
+reproducible helper/bundling workflow without removing the necessary semantic pass;
+it was not selected. No new general-purpose schema engine or plugin framework exists.

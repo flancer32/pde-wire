@@ -5,7 +5,7 @@
 
 ## Status
 
-The implemented Raw boundary has no runtime npm dependencies. Development uses @teqfw/di 2.11.0, TypeScript ^5.9.3 and @types/node ^24.19.2 with committed lockfile integrities. Momoa was installed for source review and removed; Ajv remains an unrelated future candidate. JOSE and canonicalize remain preferred candidates for the later Security increment; exact versions and runtime qualification require executable evidence. Node 24 remains the minimum. The [decision register](../architecture/decisions.md) separates accepted boundaries, implementation direction and evidence gates.
+The implemented Raw boundary has no runtime npm dependencies. Development uses @teqfw/di 2.11.0, TypeScript ^5.9.3 and @types/node ^24.19.2 with committed lockfile integrities. Momoa was installed for source review and removed; Definition qualification selects Ajv 8.20.0 and ajv-formats 3.0.1 as runtime dependencies. JOSE and canonicalize remain preferred candidates for the later Security increment; exact versions and runtime qualification require executable evidence. Node 24 remains the minimum. The [decision register](../architecture/decisions.md) separates accepted boundaries, implementation direction and evidence gates.
 
 Registry metadata reviewed on 2026-10-19 (Momoa subsequently installed for source inspection and removed): Momoa 3.3.13 declares Apache-2.0, Node >=18 and no runtime dependencies; Ajv 8.20.0 declares MIT and four direct dependencies. These observations describe candidates, not approved versions or runtime compatibility.
 
@@ -48,7 +48,7 @@ Preferred candidates remain [jose](https://github.com/panva/jose) for exact Ed25
 Use `git+https://github.com/<owner>/<repository>.git#main` for unpublished first-party dependencies, or deliberately selected published registry releases. Do not encode a sibling path, workspace reference, developer absolute path, release tag or selected commit in place of active main. Versioned third-party registry choices remain explicit and reviewed; do not install all candidate libraries together.
 A committed lockfile records the concrete npm-selected commit/integrities. `npm ci` reproduces that selection. Query `git ls-remote <url> refs/heads/main`, explicitly refresh the named Git dependency (`npm update <name>` in the currently verified npm version), compare the resulting lock SHA with the queried revision and installed bytes, then run type/contract/DI/package checks. Recheck main after verification, commit changed lockfiles, and report a moving branch or mismatch instead of assuming install/update refreshed it. Core's `refresh:api` and `check:remote-main` commands provide the existing bounded example; no polling or CI framework is introduced.
 
-Wire has no first-party or other runtime dependency. Its committed lockfile records only the selected development host and tools. Namespace declarations/ordinary DI tokens do not require a Wire-owned Container or runtime dependency lookup.
+Wire has no first-party runtime dependency. Definition qualification adds the two maintained third-party runtime dependencies below. Its committed lockfile records those runtime packages and the selected development host and tools. Namespace declarations/ordinary DI tokens do not require a Wire-owned Container or runtime dependency lookup.
 
 
 ## Implemented Codec Dependency Choice
@@ -62,3 +62,23 @@ and examples are committed for audit and test correspondence, with no runtime lo
 The tarball therefore excludes authoring schemas and test-only fixtures. Node 24
 TextEncoder/JSON.stringify operate only on fresh validated null-prototype records and ordinary frozen arrays;
 standard URL parsing validates canonical HTTPS origins without network access.
+
+
+## Implemented Definition Dependencies
+
+Exact runtime pins: ajv 8.20.0 and ajv-formats 3.0.1, both MIT. The committed lockfile
+also fixes fast-deep-equal 3.1.3, fast-uri 3.1.8, json-schema-traverse 1.0.0 and
+require-from-string 2.0.2 (MIT). Ajv packages the fixed 2020-12 meta-schema graph;
+[provenance](../architecture/sources.md#definition-meta-schema-resources) records its
+exact bytes. First-party .mjs modules use DI; selected third-party packages retain
+their own CommonJS implementation graph. Node ESM interop and actual npm DI export
+selection are tested from the installed package, without source analysis.
+
+Ajv getSchema compiles the fixed graph at product construction. No submitted schema
+is compiled, registered or cached; no remote loader exists. Built-in meta-schema
+format assertions are disabled by Ajv, so ajv-formats URI/URI-reference predicates
+are explicitly applied to core members/vocabulary names. Regex syntax is checked
+without matching arbitrary Resource instances. Meta-validator errors are cleared
+and never exposed. This path requires dynamic code generation for fixed schemas at
+initialization; browser/CSP without unsafe-eval is not qualified. Hosts requiring
+that environment need a separately reviewed precompiled implementation.

@@ -16,7 +16,7 @@ const setup = async () => {
 test('actual named producer identity, singleton/transient products and independent scopes', async () => {
     const {container, decode, encode} = await setup();
     const namespace = await container.get('Pde_Wire_Codec');
-    assert.deepEqual(Object.keys(namespace).sort(), ['__deps__', 'decodeCommunication', 'encodeCommunication']);
+    assert.deepEqual(Object.keys(namespace).sort(), ['__deps__', 'checkDefinition', 'decodeCommunication', 'encodeCommunication']);
     assert.equal(namespace.decodeCommunication, await container.get('Pde_Wire_Codec__decodeCommunication'));
     assert.notEqual(namespace.decodeCommunication, decode);
     assert.equal(decode, await container.get('Pde_Wire_Codec__decodeCommunication$'));
@@ -28,6 +28,7 @@ test('actual named producer identity, singleton/transient products and independe
         assert.equal(typeof first, 'function');
     }
     assert.deepEqual(namespace.__deps__, {
+        checkDefinition: {definition: 'Pde_Wire_Internal_Definition$'},
         decodeCommunication: {raw: 'Pde_Wire_Internal_Raw$', communication: 'Pde_Wire_Internal_Communication'},
         encodeCommunication: {communication: 'Pde_Wire_Internal_Communication'},
     });
@@ -140,7 +141,7 @@ test('exact vendored schema/examples hashes and explicit fixed-validator schema 
         assert.equal(entry.license, 'Apache-2.0');
         assert.equal(entry.repository, 'https://github.com/flancer32/pde-skill');
         assert.equal(entry.path, 'skills/pde-skill/references/protocols/wire-v1/' +
-            (entry.destination === 'resources/wire-v1/schemas.json' ? 'schemas.json' : 'examples.json'));
+            entry.destination.split('/').at(-1));
     }
     const schema = JSON.parse(await fs.readFile(new URL('../../resources/wire-v1/schemas.json', import.meta.url), 'utf8'));
     const {decode, encode} = await setup();

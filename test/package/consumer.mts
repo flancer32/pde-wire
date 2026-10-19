@@ -2,9 +2,10 @@ import type {JsonValue, ChannelCommunicationMessage, ChannelIdentity, SupportedC
     OfficeConnected, OfficeAttach, OfficeAttached, OfficeRegistryQuery, OfficeSignout, OfficeSignedout,
     OfficeNotForwarded, OfficeObservation, CommunicationUnsupported, AdminRequest, AdminEvidence,
     Code, Origin, Digest, UUID, Limits, JWS, Millis, Route, GateTransit, OfficeTransit, ChannelTransit, GatePrepare, OfficePrepared, GatePrepared,
+    DefinitionCheck, OperationDefinition, DefinitionIssue, CheckDefinition, CheckDefinitionProducer,
     DecodeCommunication, EncodeCommunication, DecodeCommunicationProducer, EncodeCommunicationProducer,
     RawBoundary, CommunicationValidator, WireFailureCode} from '@flancer32/pde-wire';
-import {decodeCommunication, encodeCommunication, __deps__} from '@flancer32/pde-wire/codec';
+import {checkDefinition, decodeCommunication, encodeCommunication, __deps__} from '@flancer32/pde-wire/codec';
 const value: JsonValue = {extension: [null, true, 1.5, '雪']};
 // @ts-expect-error JSON values cannot contain functions.
 const invalid: JsonValue = {callback: () => 1};
@@ -212,3 +213,29 @@ const badResult: AdminEvidence = {...evidence, result: 'success'};
 const wrongOwner: AdminEvidence = {...evidence, endpoint: 'desk'};
 void [missingTarget, missingGrants, forbiddenTarget, forbiddenGrants, extraGrants, extraTarget,
     emptyHint, longHint, wrongHint, badCertainty, badOperation, badResult, wrongOwner];
+
+const definitionProducer: CheckDefinitionProducer = checkDefinition;
+declare const definitionChecker: CheckDefinition;
+const check: CheckDefinition = definitionProducer({definition: definitionChecker});
+const definition: OperationDefinition = {format: 'urn:pde:definition:json-schema:1',
+    document: {description: 'Read', input: {type: 'object'}, output: {type: 'array'}}};
+const checked: DefinitionCheck = check({definition, limits});
+const support: 'baseline' | 'translator-required' = checked.support;
+const issue: DefinitionIssue | undefined = checked.issues[0];
+const definitionIdentifier: 'Pde_Wire_Internal_Definition$' = __deps__.checkDefinition.definition;
+const checkAlias: Pde_Wire_Codec__checkDefinition = checkDefinition;
+// @ts-expect-error Producer expects collaborators, not a Definition call.
+checkDefinition({definition, limits});
+// @ts-expect-error Explicit limits are required.
+check({definition});
+// @ts-expect-error Returned data is readonly.
+checked.definition.format = 'urn:changed';
+// @ts-expect-error Issues cannot be modified.
+checked.issues.push('FORMAT_UNSUPPORTED');
+// @ts-expect-error Support is not a projection certification.
+const projection: 'mcp-supported' = checked.support;
+// @ts-expect-error Issue identifiers are closed.
+const unknownIssue: DefinitionIssue = 'secret-schema-source';
+// @ts-expect-error Returned nested JSON is readonly.
+(checked.definition.document as {readonly input: {readonly type: string}}).input.type = 'array';
+void [support, issue, definitionIdentifier, checkAlias, projection, unknownIssue];

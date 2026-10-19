@@ -70,7 +70,7 @@ qualify the selected language/platform APIs; no Node 26 requirement is introduce
 ## Evidence Boundaries
 
 [Raw](raw.md) implements lexical/encoding portions of W01/W03/W04 only. Unsigned
-fixtures do not establish validly signed W03 rejection. The twenty-two-kind [Codec](codec.md) adds complete selected closed shapes, independent cv dispatch, canonical Digest pad bits/UUIDs/Code/Origin, nested closed MountViews, no-accessor serialization, round trips and exact output ceilings. All 64 final Digest sextets, every schema-permitted UUID version/variant nibble and explicit v1/v4/v7 real round trips are covered. Logical schema, full Compact/binary decoding and verification, Definition, signatures, Crypto, JCS, replay and host effects remain future work. The [conformance specification](../verification/product/wire-conformance.md)
+fixtures do not establish validly signed W03 rejection. The twenty-two-kind [Codec](codec.md) adds complete selected closed shapes, independent cv dispatch, canonical Digest pad bits/UUIDs/Code/Origin, nested closed MountViews, no-accessor serialization, round trips and exact output ceilings. All 64 final Digest sextets, every schema-permitted UUID version/variant nibble and explicit v1/v4/v7 real round trips are covered. Logical schema, full Compact/binary decoding and verification, signatures, Crypto, JCS, replay and host effects remain future work. The [conformance specification](../verification/product/wire-conformance.md)
 owns the complete allocation; successful package tests do not establish full Wire
 conformance, browser interoperability, production clock quality or host authority.
 Actual run evidence belongs under ctx/agent, separate from this durable specification.
@@ -130,3 +130,31 @@ normative reads; strict independent NodeNext checks conditional fields, enum val
 readonly arrays/Route and exact supported tuple. No production schema engine is added.
 These tests qualify structural communication, with host effects and full Wire
 conformance remaining outside their evidence scope.
+
+
+## Definition Verification
+
+[Definition qualification](definition.md) has mirrored unit modules for
+Internal/Definition and Internal/Schema. Each resolves its production subject through
+the existing Composition Root with explicit collaborator doubles. Codec unit tests
+verify the new producer/product boundary and delegation. Real integration tests
+exercise Ajv meta-validation, URI-format supplementation, schema-position traversal,
+local Pointers/anchors/dynamic anchors, embedded resources, reference cycles,
+unknown required vocabularies, unsupported assertions and document extensions.
+
+All sixteen exact copied Definition vectors retain shape/project/expected data and
+have separately mapped checker outcomes. shape:true is insufficient for embedded
+schema qualification; project:false is not automatically checker rejection.
+Unsupported-dialect remains MALFORMED; array output projection remains an adapter
+obligation. Hash/provenance checks guard the complete copied bytes. Additional cases
+cover nested keyword constraints, invalid refs, preservation, descriptor safety,
+Unicode/numbers, precise lexical ceilings, deep metadata, wide/deep schemas,
+sanitized errors, fresh Container isolation and simultaneous Communication products.
+
+The independent installed consumer exercises Definition successes/failures through
+actual DI with ambient fetch disabled. It verifies all installed fixed Ajv meta-schema
+hashes against the packaged inventory, strict NodeNext declarations in both optional
+property modes and readonly producer/product types. Test-only vectors remain outside
+the tarball. The explicit PDE_WIRE_MIN_NODE mechanism exercises the actual 24.0.0
+binary; engine declarations and a newer patch alone never establish the floor.
+Per-run versions, counts, exact commands and failures belong in ctx/agent reports.

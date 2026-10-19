@@ -78,3 +78,23 @@ test('encoder preserves explicit validator errors, without encoding the rejected
     const encode = await c.get('Pde_Wire_Codec__encodeCommunication$');
     assert.throws(() => encode({message: {toJSON: () => assert.fail()}, limits}), value => value === error);
 });
+
+test('Definition producer injects exactly its checker and preserves product failures', async () => {
+    const input = {definition: {}, limits};
+    const result = Object.freeze({definition: {}, support: 'baseline', issues: []});
+    let calls = 0;
+    const c = await compose({substitutions: [['Pde_Wire_Internal_Definition$', value => {
+        calls++; assert.equal(value, input); return result;
+    }]]});
+    const producer = await c.get('Pde_Wire_Codec__checkDefinition');
+    const check = await c.get('Pde_Wire_Codec__checkDefinition$');
+    assert.notEqual(producer, check);
+    assert.equal(check(input), result);
+    assert.equal(calls, 1);
+    assert.equal(await c.get('Pde_Wire_Codec__checkDefinition$'), check);
+    assert.notEqual(await c.get('Pde_Wire_Codec__checkDefinition$$'), check);
+    const error = Object.assign(new Error('bounded'), {code: 'MALFORMED'});
+    const other = await compose({substitutions: [['Pde_Wire_Internal_Definition$', () => {throw error;}]]});
+    const fail = await other.get('Pde_Wire_Codec__checkDefinition$');
+    assert.throws(() => fail(input), value => value === error);
+});

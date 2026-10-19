@@ -3,7 +3,7 @@
 - Path: `ctx/docs/code/contracts.md`
 - Changed: `20261019`
 
-**Accepted capability architecture:** Codec, Security, Rules and a replaceable Crypto provider. **Remaining detailed executable proposals:** future signatures, provider requirements, exports and dependency details below retain their own approval gates; see [A12](../architecture/decisions.md). The [Raw contract](raw.md) and [twenty-two-kind Codec contract](codec.md) are implemented, including their types and INVALID_INPUT/MALFORMED/UNSUPPORTED/LIMIT_EXCEEDED codes. Remaining capability exports, logical message unions and future DTOs below remain proposals. Read [architecture](../architecture/structure.md) and [state/time contracts](state-time.md) together. Wire shapes remain upstream-owned.
+**Accepted capability architecture:** Codec, Security, Rules and a replaceable Crypto provider. **Remaining detailed executable proposals:** future signatures, provider requirements, exports and dependency details below retain their own approval gates; see [A12](../architecture/decisions.md). The [Raw contract](raw.md), [Definition contract](definition.md) and [twenty-two-kind Codec contract](codec.md) are implemented, including their types and INVALID_INPUT/MALFORMED/UNSUPPORTED/LIMIT_EXCEEDED codes. Remaining capability exports, logical message unions and future DTOs below remain proposals. Read [architecture](../architecture/structure.md) and [state/time contracts](state-time.md) together. Wire shapes remain upstream-owned.
 
 ## Validation Boundaries
 
@@ -15,7 +15,7 @@ Do not apply those closed protocol schemas to arbitrary trusted internal JavaScr
 
 | Package subpath (implemented or proposed) | Public exports |
 | --- | --- |
-| `@flancer32/pde-wire/codec` | Implemented named DI producers `decodeCommunication`, `encodeCommunication` for twenty-two communication kinds; proposed `checkDefinition`; no default export. |
+| `@flancer32/pde-wire/codec` | Implemented named DI producers `decodeCommunication`, `encodeCommunication` for twenty-two communication kinds; implemented `checkDefinition`; no default export. |
 | `@flancer32/pde-wire/security` | Proposed default constructor `Security`; methods listed below. |
 | `@flancer32/pde-wire/rules` | Proposed named dependency-free pure functions in this document and [state/time](state-time.md); no default export. |
 | `@flancer32/pde-wire/crypto/webcrypto` | Proposed default constructor `WebCrypto`, implementing the Crypto contract. |
@@ -40,19 +40,22 @@ remains unchanged, and OfficeRegistry.mounts is readonly MountView[] with readon
 // Export-selected producers receive dependencies as specified in di.md.
 decodeCommunication({bytes, limits}); // implemented: Uint8Array -> SupportedCommunicationMessage (twenty-two kinds)
 encodeCommunication({message, limits}); // implemented: SupportedCommunicationMessage -> Uint8Array
-checkDefinition({definition, limits}); // proposed, unimplemented -> DefinitionCheck
+checkDefinition({definition, limits}); // implemented -> DefinitionCheck
 ```
 
 Decode is raw UTF-8 only. SSE strings, postMessage JSON strings and HTTP text are encoded at the host boundary after checking source type; a pre-parsed object cannot stand in for received bytes. Reject BOM, malformed UTF-8, duplicates at every nesting level (compare decoded names, including escaped equivalents), lone surrogates, invalid numbers, comments/trailing commas, unsafe decimal/exponent integers before binary64 rounding, and size/depth/token overflow.
 Current encode/decode supports four channel, seven Office connection/registry/signout, three transit, three preparation and five diagnostic/administrative kinds at cv:1, with exact closed fields, nested MountView arrays/Route, canonical Digest/UUID/Code/Origin scalars, opaque lexical JWS, safe Millis and conditional office.prepared/admin.request, unique ordered Grants, fixed [1] hints and endpoint-operation pairing; see the [implemented contract](codec.md). All twenty-two normative cv:1 communication kinds are structurally implemented. This does not establish operational interoperability. For an unimplemented kind, UNSUPPORTED means this implementation does not handle that kind. It establishes neither complete normative-schema conformance nor cryptographic authentication, sender/channel trust or validity for another component to process. Invalid raw JSON and invalid implemented-kind structures remain MALFORMED; dispatch and error ordering follow [Codec limits and errors](codec.md#limits-and-errors). No negotiation or automatic fallback occurs.
 
-Definition requirements remain future work.
+Definition qualification is implemented; see [Definition contract](definition.md).
 Each implemented message validates exactly one concrete cv:1 schema. Counter and
 future-kind cross-field constraints apply only when those kinds are implemented. Canonical HTTPS origin comparison uses URL parsing and exact URL.origin equality, including IPv6. Never choose UUID v4 exclusively. Logical-version support is not implied by communication compatibility; transit preserves the JWS string exactly without interpreting Resource contents.
 Encode checks detached JSON-domain values and the same shape/semantic constraints; returns ordinary UTF-8 JSON, not a new envelope or automatic JCS. It preserves every payload member/array order and exact transit JWS. Local outbound invalidity fails before transport.
 
-Proposed `DefinitionCheck = {definition, support:'baseline'|'translator-required', issues:readonly string[]}`. Return the detached complete wrapper, never an altered document. Malformed baseline/embedded schema rejects; a well-shaped other format or unsupported required vocabulary/assertion returns `translator-required` with safe issue identifiers FORMAT_UNSUPPORTED, DIALECT_UNSUPPORTED, VOCABULARY_UNSUPPORTED, ASSERTION_UNSUPPORTED or EXTENSION_REVIEW_REQUIRED as applicable. Baseline input is a 2020-12 object schema with root type object; output, if present, is a schema object with its actual type preserved. Fragments resolve inside the same input/output document only; explicit foreign dialect/external references are unsupported, never fetched. Invalid local references reject.
-Unknown annotation keywords/document extensions are preserved and reported for adapter review when their semantics are not known; `baseline` means supported baseline schema semantics, not guaranteed faithful MCP projection. The caller must have a translator for every relevant extension/constraint. This function never validates Invocation arguments/results, invents schemas or changes Permissions.
+Implemented `DefinitionCheck = {definition, support:'baseline'|'translator-required', issues:readonly DefinitionIssue[]}`.
+See [Definition qualification](definition.md) for the exact wrapper/schema/reference/support,
+ownership, errors and resource contract. Explicit foreign baseline dialects are MALFORMED;
+foreign formats, external references and unsupported required semantics are preserved with
+safe issues. No result certifies external projection or validates Resource instances.
 
 ## Security Service
 

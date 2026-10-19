@@ -14,5 +14,13 @@
     "sha256": "ccaf62975e65106ce7780cbe9d8f02b4c395d18f33852aad58bf1739418a67ed",
     "destination": "test/fixtures/wire-v1/examples.json",
     "license": "Apache-2.0"
+  },
+  {
+    "repository": "https://github.com/flancer32/pde-skill",
+    "commit": "5f7dc8d51309eee92310883ad39f1bf4b96e566d",
+    "path": "skills/pde-skill/references/protocols/wire-v1/definition-vectors.json",
+    "sha256": "e8a0deb413945b06f8e4f46ea95cab96cfc3356738d64478d44cb972ed045ca4",
+    "destination": "test/fixtures/wire-v1/definition-vectors.json",
+    "license": "Apache-2.0"
   }
 ]

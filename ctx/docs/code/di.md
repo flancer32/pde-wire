@@ -13,14 +13,15 @@ Namespace matching uses the longest prefix, converts remaining underscore-separa
 
 ## Implemented and Proposed Tokens and Exports
 
-The selected prefix is `Pde_Wire_`. Installed metadata uses `teqfw.fw.di.namespaces:[{prefix:'Pde_Wire_',path:'src',ext:'.mjs'}]` for the actual Raw, Codec and Communication modules. The Codec slice adds the public codec subpath; root remains type-only and other proposed capability subpaths remain absent.
+The selected prefix is `Pde_Wire_`. Installed metadata uses `teqfw.fw.di.namespaces:[{prefix:'Pde_Wire_',path:'src',ext:'.mjs'}]` for the actual Raw, Codec, Communication, Definition and Schema modules. The Codec slice adds the public codec subpath; root remains type-only and other proposed capability subpaths remain absent.
 
 | Identifier | Resolution and use |
 | --- | --- |
 | `Pde_Wire_Rules` | Direct namespace of dependency-free named pure functions. No default collection. |
 | `Pde_Wire_Rules__advanceReplay` | Direct named function; no invocation during injection. |
 | `Pde_Wire_Codec__decodeCommunication$` | Implemented named producer returning the synchronous twenty-two-kind decode function with Raw/Communication injected. |
-| `Pde_Wire_Codec__encodeCommunication$` | Implemented named producer returning the synchronous twenty-two-kind encode function with Communication injected. checkDefinition remains proposed. |
+| `Pde_Wire_Codec__encodeCommunication$` | Implemented named producer returning the synchronous twenty-two-kind encode function with Communication injected. |
+| `Pde_Wire_Codec__checkDefinition$` | Implemented named producer injecting Pde_Wire_Internal_Definition$, returning the synchronous Definition callable. |
 | `Pde_Wire_Security$` | Default constructed service with explicit Crypto, raw/schema and JCS dependencies. No key/session custody. |
 | `Pde_Wire_Api_Crypto$` | Contract token mapped by host preprocessor to `Pde_Wire_Runtime_WebCrypto$` or another implementation; no permissive placeholder. |
 | `Pde_Wire_Api_WebCrypto` | Explicit qualified host Crypto capability mapped to a host named export or producer product, never an unselected namespace. |
@@ -51,6 +52,7 @@ export const __deps__ = {
         raw: 'Pde_Wire_Internal_Raw$',
         communication: 'Pde_Wire_Internal_Communication',
     },
+    checkDefinition: {definition: 'Pde_Wire_Internal_Definition$'},
     encodeCommunication: {communication: 'Pde_Wire_Internal_Communication'},
 };
 ```
@@ -74,7 +76,15 @@ export const __deps__ = {
 };
 ```
 
-Raw selects a dependency-free lexical guard with native JSON.parse and omits empty __deps__; it has no npm collaborator to inject. Future npm collaborators must use supported npm: addressing through __deps__. Schemas may expose minimal fixed checks or justified self-contained generated validators; this is not a mandatory Ajv design. Generator output must have no runtime imports or external helpers. If generation cannot emit such an artifact, revise generation or inject separately generated helper components explicitly; do not exempt ordinary modules from DI or add runtime compilation. Internal scalar/check helpers likewise use named injection when split into modules. If selected, Ajv is development-only; a standalone generation tool is a development Composition Root and may import its compiler. No runtime Ajv compiler is proposed.
+Raw selects a dependency-free lexical guard and omits empty __deps__.
+Internal/Definition$ injects Internal/Schema$, Internal/Communication and
+npm:ajv-formats__default. Internal/Schema$ injects npm:ajv/dist/2020.js__Ajv2020
+and npm:ajv-formats__default. These are Direct npm export selections, never `$`
+construction of library classes. The Schema producer owns its Ajv instance and fixed
+meta-validator; no caller schema is compiled or registered. See [Definition](definition.md).
+Runtime Ajv is selected for fixed meta-schema compilation; earlier development-only
+generation was an evaluated proposal, not a restriction on this authorized increment.
+There are no generated imports, hidden loaders, runtime Containers or service locators.
 
 ## Host Composition and Capabilities
 

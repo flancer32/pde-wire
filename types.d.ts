@@ -138,6 +138,24 @@ export type SupportedCommunicationMessage = ChannelCommunicationMessage | Office
     OfficeNotForwarded | OfficeObservation | CommunicationUnsupported | AdminRequest | AdminEvidence;
 export type DecodeCommunication = (input: {readonly bytes: Uint8Array; readonly limits: Limits}) => SupportedCommunicationMessage;
 export type EncodeCommunication = (input: {readonly message: SupportedCommunicationMessage; readonly limits: Limits}) => Uint8Array;
+/** Complete exported Resource contract; format identifiers are never fetched. */
+export interface OperationDefinition {
+    readonly format: string;
+    readonly document: JsonValue;
+}
+export type DefinitionIssue = 'FORMAT_UNSUPPORTED' |
+    'VOCABULARY_UNSUPPORTED' | 'ASSERTION_UNSUPPORTED' | 'REFERENCE_UNSUPPORTED' |
+    'EXTENSION_REVIEW_REQUIRED';
+/** Baseline support never certifies external-protocol projection or authority. */
+export interface DefinitionCheck {
+    readonly definition: OperationDefinition;
+    readonly support: 'baseline' | 'translator-required';
+    readonly issues: readonly DefinitionIssue[];
+}
+export type CheckDefinition = (input: {readonly definition: unknown; readonly limits: Limits}) => DefinitionCheck;
+export type CheckDefinitionProducer = (dependencies: {definition: CheckDefinition}) => CheckDefinition;
+/** Private DI collaborator shape, without source-module dependencies. */
+export type DefinitionSchemaChecker = (schema: Readonly<Record<string, JsonValue>>, issues: Set<DefinitionIssue>) => void;
 /** Structural collaborator contracts keep public declarations independent of private sources. */
 export interface RawBoundary {
     parse(input: {readonly bytes: Uint8Array; readonly limits: Limits}, integerFields?: readonly string[], integersOnly?: boolean): JsonValue;
@@ -149,6 +167,13 @@ export interface CommunicationValidator {
 export type DecodeCommunicationProducer = (dependencies: {raw: RawBoundary; communication: CommunicationValidator}) => DecodeCommunication;
 export type EncodeCommunicationProducer = (dependencies: {communication: CommunicationValidator}) => EncodeCommunication;
 declare global {
+    type Pde_Wire_Internal_Schema_Ajv = typeof import('ajv/dist/2020.js').Ajv2020;
+    type Pde_Wire_Internal_Schema_Formats = typeof import('ajv-formats').default;
+    type Pde_Wire_Internal_Schema_Format = RegExp | ((value: string) => boolean);
+    type Pde_Wire_CheckDefinition = CheckDefinition;
+    type Pde_Wire_Codec__checkDefinition = CheckDefinitionProducer;
+    type Pde_Wire_Internal_Definition = CheckDefinition;
+    type Pde_Wire_Internal_Schema = DefinitionSchemaChecker;
     type Pde_Wire_Internal_JsonValue = JsonValue;
     type Pde_Wire_Internal_FailureCode = 'INVALID_INPUT' | 'MALFORMED' | 'LIMIT_EXCEEDED';
     type Pde_Wire_FailureCode = WireFailureCode;

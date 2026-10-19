@@ -1,0 +1,309 @@
+{
+  "status": "NON-NORMATIVE \u2014 baseline export and MCP 2025-11-25 projection cases",
+  "cases": [
+    {
+      "id": "minimal",
+      "definition": {
+        "format": "urn:pde:definition:json-schema:1",
+        "document": {
+          "description": "Read a value",
+          "input": {
+            "type": "object"
+          }
+        }
+      },
+      "shape": true,
+      "project": true,
+      "expected": {
+        "description": "Read a value",
+        "inputSchema": {
+          "type": "object"
+        }
+      }
+    },
+    {
+      "id": "complete",
+      "definition": {
+        "format": "urn:pde:definition:json-schema:1",
+        "document": {
+          "description": "Read a value",
+          "input": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "key"
+            ],
+            "additionalProperties": false
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "integer"
+              }
+            }
+          },
+          "constraints": [
+            "Use a permitted key."
+          ],
+          "annotations": {
+            "readOnlyHint": true
+          }
+        }
+      },
+      "shape": true,
+      "project": true,
+      "expected": {
+        "description": "Read a value\n\nUse a permitted key.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "key"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "integer"
+            }
+          }
+        },
+        "annotations": {
+          "readOnlyHint": true
+        }
+      }
+    },
+    {
+      "id": "other-format",
+      "definition": {
+        "format": "urn:example:other:1",
+        "document": {
+          "description": "Read a value",
+          "input": {
+            "type": "object"
+          }
+        }
+      },
+      "shape": true,
+      "project": false
+    },
+    {
+      "id": "missing-description",
+      "definition": {
+        "format": "urn:pde:definition:json-schema:1",
+        "document": {
+          "input": {
+            "type": "object"
+          }
+        }
+      },
+      "shape": false,
+      "project": false
+    },
+    {
+      "id": "missing-input",
+      "definition": {
+        "format": "urn:pde:definition:json-schema:1",
+        "document": {
+          "description": "Read"
+        }
+      },
+      "shape": false,
+      "project": false
+    },
+    {
+      "id": "empty-description",
+      "definition": {
+        "format": "urn:pde:definition:json-schema:1",
+        "document": {
+          "description": "",
+          "input": {
+            "type": "object"
+          }
+        }
+      },
+      "shape": false,
+      "project": false
+    },
+    {
+      "id": "invalid-schema",
+      "definition": {
+        "format": "urn:pde:definition:json-schema:1",
+        "document": {
+          "description": "Read",
+          "input": {
+            "type": "object",
+            "required": "key"
+          }
+        }
+      },
+      "shape": true,
+      "project": false
+    },
+    {
+      "id": "unsupported-dialect",
+      "definition": {
+        "format": "urn:pde:definition:json-schema:1",
+        "document": {
+          "description": "Read",
+          "input": {
+            "type": "object",
+            "$schema": "https://example.invalid/dialect"
+          }
+        }
+      },
+      "shape": false,
+      "project": false
+    },
+    {
+      "id": "external-ref",
+      "definition": {
+        "format": "urn:pde:definition:json-schema:1",
+        "document": {
+          "description": "Read",
+          "input": {
+            "type": "object",
+            "$ref": "https://example.invalid/schema"
+          }
+        }
+      },
+      "shape": true,
+      "project": false
+    },
+    {
+      "id": "unresolved-local-ref",
+      "definition": {
+        "format": "urn:pde:definition:json-schema:1",
+        "document": {
+          "description": "Read",
+          "input": {
+            "type": "object",
+            "$ref": "#/$defs/missing"
+          }
+        }
+      },
+      "shape": true,
+      "project": false
+    },
+    {
+      "id": "unknown-vocabulary",
+      "definition": {
+        "format": "urn:pde:definition:json-schema:1",
+        "document": {
+          "description": "Read",
+          "input": {
+            "type": "object",
+            "$vocabulary": {
+              "https://example.invalid/vocabulary": true
+            }
+          }
+        }
+      },
+      "shape": true,
+      "project": false
+    },
+    {
+      "id": "semantic-extension",
+      "definition": {
+        "format": "urn:pde:definition:json-schema:1",
+        "document": {
+          "description": "Read",
+          "input": {
+            "type": "object"
+          },
+          "x-requiredPolicy": {
+            "purpose": "unknown"
+          }
+        }
+      },
+      "shape": true,
+      "project": false
+    },
+    {
+      "id": "unsupported-output-projection",
+      "definition": {
+        "format": "urn:pde:definition:json-schema:1",
+        "document": {
+          "description": "Read",
+          "input": {
+            "type": "object"
+          },
+          "output": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          }
+        }
+      },
+      "shape": true,
+      "project": false
+    },
+    {
+      "id": "nonobject-input",
+      "definition": {
+        "format": "urn:pde:definition:json-schema:1",
+        "document": {
+          "description": "Read",
+          "input": {
+            "type": "array"
+          }
+        }
+      },
+      "shape": false,
+      "project": false
+    },
+    {
+      "id": "invalid-constraints",
+      "definition": {
+        "format": "urn:pde:definition:json-schema:1",
+        "document": {
+          "description": "Read",
+          "input": {
+            "type": "object"
+          },
+          "constraints": [
+            1
+          ]
+        }
+      },
+      "shape": false,
+      "project": false
+    },
+    {
+      "id": "local-ref",
+      "definition": {
+        "format": "urn:pde:definition:json-schema:1",
+        "document": {
+          "description": "Read",
+          "input": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "$ref": "#/$defs/key"
+              }
+            },
+            "$defs": {
+              "key": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "shape": true,
+      "project": true
+    }
+  ]
+}

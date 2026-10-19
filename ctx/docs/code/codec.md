@@ -6,12 +6,13 @@
 ## Capability Boundary and Public Contract
 
 `@flancer32/pde-wire/codec` publishes named dependency-bearing producers
-`decodeCommunication` and `encodeCommunication`, with no default export.
+`decodeCommunication`, `encodeCommunication` and `checkDefinition`, with no default export.
 Their synchronous callable products are:
 
 ```js
 decodeCommunication({bytes, limits}); // -> SupportedCommunicationMessage
 encodeCommunication({message, limits}); // -> Uint8Array
+checkDefinition({definition, limits}); // -> DefinitionCheck; see definition.md
 ```
 
 Only `cv:1` and the following twenty-two closed objects are implemented:
@@ -43,7 +44,7 @@ This completes structural validation of the normative 22-kind cv:1 Communication
 complete cv:1 interoperability for a Gate, Office or Desk. No other kind is partly
 handled, forwarded, repaired or automatically answered. Structural validation
 establishes no channel readiness, identity, trust, authorization or delivery.
-Definition checking, signatures, full JWS security processing, Crypto/JCS, replay/session Rules, routing,
+[Definition checking](definition.md) is implemented separately. Signatures, full JWS security processing, Crypto/JCS, replay/session Rules, routing,
 transport, storage and host administration effects are unimplemented.
 
 ## Shape, Scalars and Data
@@ -52,7 +53,7 @@ Internal/Communication exposes fixed private checks shared through DI by both
 Codec producers. Its correspondence test checks all twenty-two complete schema entries, Route and MountView,
 required/property lists, additionalProperties:false and scalar references against
 [the exact reviewed source](../architecture/sources.md#codec-artifact-snapshot).
-No runtime schema compiler, Ajv, generic registry or second schema language exists.
+Communication checks use no schema compiler or Ajv. Definition qualification uses a separate injected fixed meta-validator; no generic registry or second schema language exists.
 
 kind is the exact selected string and cv is numeric 1. channel/query/connection/request/authorization/attempt/session/requestHash/action/expectedAuthorization Digests are exactly
 43 ASCII base64url characters encoding 32 bytes, without padding; the final sextet
@@ -150,8 +151,9 @@ and dependency metadata are unchanged. codec.d.mts describes
 only the codec runtime subpath and references root declarations; no private source
 analysis is required. Runtime exports are only codec; Raw and the validator remain
 closed npm paths, as do unimplemented Security/Rules/Crypto. Schemas/provenance and
-examples are authoring/test resources excluded from the tarball: fixed checks require
-no runtime artifacts. See [tests](testing.md) for independent consumer qualification.
+examples for Communication are authoring/test resources excluded from the tarball.
+Definition additionally ships a fixed-meta-schema provenance/license inventory and
+uses the resources installed by its declared Ajv dependency. See [tests](testing.md) for independent consumer qualification.
 
 
 ## Office Host Responsibilities

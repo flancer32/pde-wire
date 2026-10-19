@@ -122,3 +122,30 @@ comparison beyond the scalar schemas' lexical prefilters. The Office, transit/pr
 change no artifact bytes or provenance; the same licensed revision still owns them.
 Independent installed tests copy examples only into their temporary test host; they
 never consult sibling source or download protocol artifacts.
+
+
+## Definition Meta-Schema Resources
+
+The Definition increment re-verifies GitHub main at licensed pde-skill commit
+5f7dc8d51309eee92310883ad39f1bf4b96e566d. The unmodified whole definition-vectors.json
+is copied to test/fixtures/wire-v1/definition-vectors.json; resources/wire-v1/source.json
+records original path, destination, SHA-256 and Apache-2.0 terms. The fixture retains
+all sixteen original shape/project/expected values and never ships in production.
+No sibling repository or normative schema is changed.
+
+Ajv 8.20.0 supplies eight fixed 2020-12 meta-schema JSON resources under
+node_modules/ajv/dist/refs/json-schema-2020-12/{schema.json,meta/*.json}.
+resources/json-schema-2020-12/source.json records the package/version, original
+package path, installed destination, individual SHA-256 and MIT license for all eight.
+That inventory and an Ajv LICENSE copy with unchanged terms ship in Wire; the actual runtime JSON
+resources and their original license ship through the exact declared Ajv dependency,
+not duplicate first-party copies. The ordinary lockfile fixes package integrity and
+its helper graph. Installed consumers compare all eight real resource hashes with
+the inventory and resolve the actual fixed meta-validator. No adjacent checkout,
+remote schema loader, code generator or install hook is required.
+
+Ajv-formats 3.0.1 supplies maintained URI/URI-reference checks and retains its MIT
+license in the installed dependency. The other four Ajv helper packages retain their
+own installed MIT licenses. Third-party CommonJS helpers remain library-owned;
+first-party production modules contain no static/dynamic imports. No normative
+resources are rewritten as a private specification, and no caller schema is compiled.
