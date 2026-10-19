@@ -5,14 +5,14 @@
 
 ## Purpose
 
-Defines implementation constraints and proposed executable contracts.
+Defines implementation constraints, current executable contracts and future proposals.
 
 ## Level Map
 
 - `AGENTS.md` — Local reading and editing instructions.
 - `codec.md` — Implemented four-kind public Codec contract and validation inventory.
 - `contracts.md` — Public exports, values, Codec/Security/Crypto and context/evidence signatures.
-- `di.md` — Proposed TeqFW identifiers, injected exports and host composition.
+- `di.md` — Implemented Raw/Codec identifiers and proposed future bindings, injected exports and host composition.
 - `overview.md` — Source/type conventions and design navigation.
 - `raw.md` — Implemented internal Raw contract, limits, number interpretation and errors.
 - `state-time.md` — Pure replay, allocation, Snapshot and time interfaces; host atomicity.

@@ -22,7 +22,7 @@
 ## A12: Capability Surfaces and Namespace — Accepted
 
 On 2026-10-19, the human architect's “Approved Contracts, DI Namespaces, and First Executable Gate Slice” instruction explicitly accepts Codec, Security and Rules as the public capability surfaces, replaceable Crypto provider architecture and `Pde_Wire_` as the DI prefix. Wire owns no persistent state, authority manager, transport or Composition Root. That approval increment was documentation-only; the subsequent explicit Strict Raw JSON task authorizes the implementation described below.
-This accepts the capability split in P1 and the prefix/provider allocation in P6. It does not automatically accept exact helper signatures, WebCrypto/JOSE adapter requirements, npm exports, library pins, generated-validator technique, source distribution/update policy or versioning. The corrective decisions below now select artifact distribution/development policy while preserving the remaining evidence gates. Executable namespace metadata now maps the real internal Raw source only.
+This accepts the capability split in P1 and the prefix/provider allocation in P6. It does not automatically accept exact helper signatures, WebCrypto/JOSE adapter requirements, npm exports, library pins, generated-validator technique, source distribution/update policy or versioning. The corrective decisions below now select artifact distribution/development policy while preserving the remaining evidence gates. At the Strict Raw increment, namespace metadata mapped only Internal/Raw. The subsequent Codec slice adds actual src/Codec.mjs and src/Internal/Communication.mjs under the same mapping; the public /codec export and declarations are implemented for four kinds (E4).
 
 ## Corrective Decisions — Accepted
 
@@ -45,7 +45,7 @@ Priority is correctness and security → simplicity → rapid evolution → avai
 | I1 | Unpublished first-party dependencies use GitHub `main` in manifests, or selected published npm versions. No cross-repository file/link/workspace/absolute paths or human-selected commit pins. Commit ordinary npm lockfiles; separately refresh and check actual current main. The Raw increment adds only the development host @teqfw/di; no production dependency is needed. |
 | I2 | Carry exact reviewed normative resources locally, with source revision/path, hash, destination and license/provenance under the [distribution policy](sources.md#artifact-distribution-policy). No runtime GitHub/schema fetch. Provenance revisions identify copied bytes; they are distinct from moving dependency branches. |
 | I3 | A strict bounded raw-input adapter preserves lexical evidence before ordinary JSON materialization. Compare maintained tooling and a minimal lexical guard using the [candidate assessment](../environment/dependencies.md); the Raw implementation decision below selects a lexical guard after installed-source evaluation. |
-| I4 | The next bounded increment is [Codec foundation](../code/overview.md#first-codec-increment): strict raw input, fixed communication messages, complete JSON/Definition handling, real DI and independent consumers. Signed processing and Crypto remain later work. |
+| I4 | The [Codec foundation plan](../code/overview.md#first-codec-increment) has delivered strict Raw, four channel communication kinds, real DI and independent consumers. Remaining foundation work is the other 18 communication kinds and Definition handling. Signed processing and Crypto remain later work. |
 
 ## Still Requiring Implementation Evidence
 

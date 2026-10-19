@@ -76,8 +76,12 @@ raw data. Invalid wrappers/missing local bytes/message/limits or invalid ceiling
 are INVALID_INPUT. Invalid bytes/JSON or implemented-kind fields are MALFORMED.
 A nonempty well-formed string kind plus a safe-integer cv identifies dispatch:
 cv other than 1 or an unimplemented kind is UNSUPPORTED; this does not assert that
-unknown data conforms to any unimplemented schema. Missing/non-string/empty kind,
-missing/wrong-type/noninteger cv and invalid container shape are MALFORMED.
+unknown data conforms to any unimplemented schema. For an unsupported kind it means
+only that this implementation does not handle that kind. It proves no cryptographic
+authentication, sender/channel trust or validity for processing by another component.
+Raw parsing success does not validate that kind's required fields or full structure.
+No version negotiation, automatic fallback or validation of the remaining 18 kinds
+is performed. Missing/non-string/empty kind, missing/wrong-type/noninteger cv and invalid container shape are MALFORMED.
 LIMIT_EXCEEDED identifies explicit byte/depth/token ceilings. Checks fail at the
 first observed failure; a raw ceiling may precede a later shape/version error.
 

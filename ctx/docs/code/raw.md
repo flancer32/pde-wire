@@ -7,8 +7,8 @@
 
 `src/Internal/Raw.mjs`, DI identity `Pde_Wire_Internal_Raw$`, implements synchronous
 `raw.parse({bytes, limits}) -> JsonValue`. It is internal infrastructure, not Codec.
-The package root exports only the structural `JsonValue` type; no runtime npm
-subpath exposes Raw. A host discovers the packaged `Pde_Wire_` namespace.
+The package root is type-only and exports JsonValue plus the implemented Codec
+vocabulary; no runtime npm subpath exposes Raw. A host discovers the packaged `Pde_Wire_` namespace.
 
 `bytes` must be an ordinary current-realm `Uint8Array` over a nonshared,
 nonresizable, attached ordinary `ArrayBuffer`. Subviews are supported; Buffer,
@@ -49,7 +49,7 @@ invented decimal-precision or fixed exponent-length restriction. For example
 accepted. `9007199254740991.5` rounds to an unsafe integer and rejects under the
 restricted resulting JSON value domain. `1e-4000` underflows to zero and is accepted;
 `1e309` overflows and rejects. This interprets the upstream restricted I-JSON/binary64
-number domain and proposed JsonValue contract together; no arbitrary absolute bound
+number domain and implemented JsonValue contract together; no arbitrary absolute bound
 is applied to genuine supported fractions. Exact larger integers belong in strings.
 
 Native materialization preserves own data properties named `__proto__`, `constructor`

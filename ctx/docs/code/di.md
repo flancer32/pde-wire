@@ -13,13 +13,14 @@ Namespace matching uses the longest prefix, converts remaining underscore-separa
 
 ## Implemented and Proposed Tokens and Exports
 
-The selected prefix is `Pde_Wire_`. Future metadata may use `teqfw.fw.di.namespaces:[{prefix:'Pde_Wire_',path:'src',ext:'.mjs'}]` once actual packaged modules exist. The Raw increment installed that namespace mapping. The Codec slice adds the public codec subpath; root remains type-only and other proposed capability subpaths remain absent.
+The selected prefix is `Pde_Wire_`. Installed metadata uses `teqfw.fw.di.namespaces:[{prefix:'Pde_Wire_',path:'src',ext:'.mjs'}]` for the actual Raw, Codec and Communication modules. The Codec slice adds the public codec subpath; root remains type-only and other proposed capability subpaths remain absent.
 
 | Identifier | Resolution and use |
 | --- | --- |
 | `Pde_Wire_Rules` | Direct namespace of dependency-free named pure functions. No default collection. |
 | `Pde_Wire_Rules__advanceReplay` | Direct named function; no invocation during injection. |
-| `Pde_Wire_Codec__decodeCommunication$` | Implemented named producer returning the synchronous four-kind decode function with Raw/Communication injected. Encode is implemented with Communication only. checkDefinition remains proposed. |
+| `Pde_Wire_Codec__decodeCommunication$` | Implemented named producer returning the synchronous four-kind decode function with Raw/Communication injected. |
+| `Pde_Wire_Codec__encodeCommunication$` | Implemented named producer returning the synchronous four-kind encode function with Communication injected. checkDefinition remains proposed. |
 | `Pde_Wire_Security$` | Default constructed service with explicit Crypto, raw/schema and JCS dependencies. No key/session custody. |
 | `Pde_Wire_Api_Crypto$` | Contract token mapped by host preprocessor to `Pde_Wire_Runtime_WebCrypto$` or another implementation; no permissive placeholder. |
 | `Pde_Wire_Api_WebCrypto` | Explicit qualified host Crypto capability mapped to a host named export or producer product, never an unselected namespace. |
@@ -29,7 +30,7 @@ The selected prefix is `Pde_Wire_`. Future metadata may use `teqfw.fw.di.namespa
 Pure Rules functions require no producer metadata. Codec's exported producer is distinct from its returned callable: consumers inject the `$` product rather than calling a namespace producer as a decoder. This avoids a default object and leaves the pure call signatures unchanged. Do not turn pure functions into classes or add duplicate convenience exports.
 
 ```js
-// Ordinary host component, not a Composition Root.
+// Proposed host component using future Security/Rules; not a Composition Root.
 export const __deps__ = {
     default: {
         security: 'Pde_Wire_Security$',
@@ -55,7 +56,7 @@ export const __deps__ = {
 ```
 
 ```js
-// src/Security.mjs
+// Proposed src/Security.mjs (not implemented)
 export const __deps__ = {
     default: {
         crypto: 'Pde_Wire_Api_Crypto$',
@@ -67,7 +68,7 @@ export const __deps__ = {
 ```
 
 ```js
-// src/Runtime/WebCrypto.mjs
+// Proposed src/Runtime/WebCrypto.mjs (not implemented)
 export const __deps__ = {
     default: {webCrypto: 'Pde_Wire_Api_WebCrypto', jose: 'npm:jose'},
 };
