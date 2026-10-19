@@ -24,10 +24,12 @@ Use qualified `crypto.getRandomValues` for fresh 32-byte nonces. Private keys re
 
 ## Distribution
 
-**PROPOSED — awaiting human architectural approval.** Publish portable explicit ESM subpaths, a Crypto provider subpath, pinned schemas and precompiled validators. Browser hosts bundle/version dependencies or serve pinned local ESM through reviewed import mappings; consumers need no live CDN or sibling checkout. Inspect the actual transitive import graph and packed tarball, and test under CSP without `unsafe-eval`. Avoid Node registry exports in browser bundles.
+Implementation direction: use explicit portable ESM subpaths for implemented capabilities, locally packaged normative schemas and any justified precompiled validators. A future Crypto provider subpath retains its own implementation gate. Browser hosts bundle/version dependencies or serve pinned local ESM through reviewed import mappings; consumers need no live CDN or sibling checkout. Inspect the actual transitive import graph and packed tarball, and test under CSP without `unsafe-eval`. Avoid Node registry exports in browser bundles.
 Human Session, CSRF, SSE, postMessage, iframe lifetime and storage partitioning remain Gate/Office/Desk runtime infrastructure. ESM distribution supplies none of their guarantees. Separate-origin or opaque-frame deployments outside the initial profile require explicit review.
 
 ## Development Types
 
 Use `@types/node:^24.19.2`, matching the accepted Node 24 major, with TypeScript `^5.9.3`. Declarations can describe APIs newer than 24.0.0 within that major: implementation must verify each selected API against the floor and exercise that minimum runtime. Do not raise the engine silently to satisfy a declaration. A future reproducible development lockfile and browser consumer type-check lane without ambient Node globals remain implementation/release work.
 ESNext checking is not runtime polyfill/support evidence. Follow the root canonical type-map and consumer include rules in [code overview](../code/overview.md).
+
+Node 26 may be checked opportunistically, but never raises the Node 24 minimum. Temporal does not establish monotonic continuity, relative-rate bounds or suspension qualification. Follow the GitHub-main/committed-lock policy in [dependency assessment](dependencies.md); no sibling package references or runtime source downloads.

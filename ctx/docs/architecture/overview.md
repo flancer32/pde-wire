@@ -5,7 +5,7 @@
 
 ## Accepted Direction
 
-[Product scope](../product/overview.md) selects one reusable implementation library for Gate, Desk and Office. Correctness/security → simplicity → availability governs design. First-party applications use TeqFW, native ESM, explicit dependencies and runtime-specific application Composition Roots; network interoperability depends on Wire v1 alone.
+[Product scope](../product/overview.md) selects one reusable implementation library for Gate, Desk and Office. Correctness/security → simplicity → rapid evolution → availability governs design. First-party applications use TeqFW, native ESM, explicit dependencies and runtime-specific application Composition Roots; network interoperability depends on Wire v1 alone.
 The package owns no deployment, authority service, session database or lifecycle coordinator. [Sources](sources.md) pin the normative owners; [decisions](decisions.md) distinguish inherited constraints from recommendations awaiting approval.
 
 ## Responsibility Separation
@@ -20,10 +20,9 @@ The package owns no deployment, authority service, session database or lifecycle
 | Invocation | Correlation, frozen-field and evidence consistency checks. | Current authorization, at-most-once dispatch/forward, Desk Admission and Resource effects. |
 | Browser | Closed communication DTOs and explicit delivery-context comparisons. | Human Session/CSRF, HTTPS, live SSE/POST association, actual Window/source/origin isolation. |
 
-## Proposed Structure
+## Accepted Capability Structure
 
-**PROPOSED — awaiting human architectural approval.**
-Expose three coherent capability surfaces: **Codec**, **Security**, and **Rules**. Rules includes context, replay and time calculations, all with explicit state/evidence inputs. The four candidate functional areas do not justify four mutable managers or four packages.
+Codec/Security/Rules and replaceable Crypto are accepted; detailed executable signatures and library qualification remain evidence gates. Expose three coherent capability surfaces: **Codec**, **Security**, and **Rules**. Rules includes context, replay and time calculations, all with explicit state/evidence inputs. The four candidate functional areas do not justify four mutable managers or four packages.
 Security is a constructed service; Codec dependency-bearing named producers return pure functions using injected parser/validator components. Rules exposes dependency-free named pure functions. A replaceable WebCrypto/JOSE adapter supplies real primitives. [Structure](structure.md) allocates internals; [integration](integration.md) defines verification/effect boundaries; [code contracts](../code/contracts.md) own signatures.
 
 Pure calculations cannot authorize host actions. There is no universal message envelope, one class per message, generic protocol engine, event bus, retry coordinator or internal session registry. First-party ordinary modules receive every dependency through TeqFW DI, including internal helpers and npm libraries; only the application Composition Root may use static imports. No dynamic-import bypass, service locator or global dependency registry is permitted. Independent implementations may use suitable adapters without adopting TeqFW. Dependency-free pure utilities remain named functions without redundant default objects. Node >=24.0.0, native ESM and Apache-2.0 for owned material are accepted decisions.

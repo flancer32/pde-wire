@@ -13,7 +13,7 @@ Refines product scope into package responsibilities and reviewable design.
 - `decisions.md` — Accepted constraints, recommended choices and human approval gates.
 - `integration.md` — Trust, verification/effect and consumer boundaries.
 - `overview.md` — Architecture orientation and package/host responsibility split.
-- `sources.md` — Canonical source baseline, hashes and artifact distribution proposal.
+- `sources.md` — Canonical source baseline, hashes and artifact distribution policy.
 - `structure.md` — Proposed decomposition, dependency direction and state ownership.
 
 ## Level Boundary

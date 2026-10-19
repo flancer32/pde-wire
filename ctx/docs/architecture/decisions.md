@@ -12,7 +12,7 @@
 | A3 | Exact Wire v1: strict raw bytes/closed shapes, independent lv/cv, Ed25519 JWS (not EdDSA), exact received segments, specified JCS/hash domains, 256-bit independently scoped replay windows, conservative session-relative monotonic arithmetic. No new ECDH/confidentiality/time service. |
 | A4 | Invocation budget starts at normalized Gate Core entry before Core checks/async work; pre-entry external authentication/parsing excluded. All later Core work/Timeout determination/preparation counts. This is already accepted upstream, not awaiting approval. |
 | A5 | No automatic Invocation retry/alternate route/queue; current Desk authority survives neither revocation nor deletion merely because Admission occurred. Timely admitted continuation and bounded original-result exceptions remain required. Account deletion blocks Gate results. |
-| A6 | TeqFW first-party modular monoliths with native ESM, explicit injection, application-owned Composition Roots; independent implementations interoperate through Wire, without npm/TeqFW adoption. Correctness/security → simplicity → availability. |
+| A6 | TeqFW first-party modular monoliths with native ESM, explicit injection, application-owned Composition Roots; independent implementations interoperate through Wire, without npm/TeqFW adoption. Correctness/security → simplicity → rapid evolution → availability. |
 | A7 | Current source/test/type scaffold contains no runtime functionality. Accepted capability architecture is distinct from implementation or detailed executable approval. |
 | A8 | Node >=24.0.0, stable native APIs, ESM and Web Crypto; no obsolete-runtime compatibility pipeline/fallback. Development Node declarations use major 24. |
 | A9 | All ordinary first-party modules use TeqFW DI for internal, npm and provider dependencies; static imports only at application Composition Roots. No second dependency mechanism. |
@@ -22,21 +22,42 @@
 ## A12: Capability Surfaces and Namespace — Accepted
 
 On 2026-10-19, the human architect's “Approved Contracts, DI Namespaces, and First Executable Gate Slice” instruction explicitly accepts Codec, Security and Rules as the public capability surfaces, replaceable Crypto provider architecture and `Pde_Wire_` as the DI prefix. Wire owns no persistent state, authority manager, transport or Composition Root. No Wire implementation is authorized by this increment; changes here are documentation-only.
-This accepts the capability split in P1 and the prefix/provider allocation in P6. It does not automatically accept exact helper signatures, WebCrypto/JOSE adapter requirements, npm exports, library pins, generated-validator technique, source distribution/update policy or versioning. Those details remain proposed below. No executable namespace metadata is added until real source exists.
+This accepts the capability split in P1 and the prefix/provider allocation in P6. It does not automatically accept exact helper signatures, WebCrypto/JOSE adapter requirements, npm exports, library pins, generated-validator technique, source distribution/update policy or versioning. The corrective decisions below now select artifact distribution/development policy while preserving the remaining evidence gates. No executable namespace metadata is added until real source exists.
 
-## Recommended Decisions for Human Review
+## Corrective Decisions — Accepted
 
-Except for the P1 capability split and P6 prefix/provider architecture accepted in A12, detailed choices in these rows remain **PROPOSED — awaiting human architectural approval**. Details are owned by the linked documents, not duplicated here. Approval of documentation completion/commit does not imply approval of these executable choices.
+The architect's repository/dependency and minimal-validation instruction of 2026-10-19 supersedes earlier recommendations that preselected a parser, mandatory generated validators or fixed first-party dependency revisions.
 
-| ID / actual problem | Concrete recommendation | Tradeoff / approval significance |
-| --- | --- | --- |
-| P1: Public capability/module boundaries | Three [surfaces](structure.md): Codec, Security, Rules; one explicit WebCrypto adapter. Named pure functions / dependency-bearing named producers plus constructed Security, no stateful manager. Focused handshake/session/result checks; result includes evidence consistency. | Small export graph; Rules contains several related calculations instead of independent services. Capability naming/split accepted; exact signatures and packaged export boundaries still require approval. |
-| P2: Host atomicity without package storage | [Pure transitions](../code/state-time.md); explicit current inputs; host serialization/CAS covering validity, reservation and handoff. No state-access DI contract. | Less hidden state; hosts must correctly implement concurrency/invalidation. Human approval required for contract allocation; mutex/transaction selection is host implementation detail. |
-| P3: Strict parser/JCS/crypto implementation | [Momoa 3.3.13, canonicalize 5.1.0, jose 6.2.12](../environment/dependencies.md), native Web Crypto provider; Ajv 8.20.0 development-generated ESM validators. | Three small zero-transitive production dependencies; security-sensitive adapters remain necessary. Human approval required before production dependency changes. Internal tokenizer traversal/generator layout are implementation details constrained by checks. |
-| P5: Normative resources without sibling/network dependency | [Exact vendored source manifest](sources.md), locally generated fixed validators and test-only fixture copies. | Duplication of distribution bytes, not semantic authority; explicit update/review required. Human approval required for distribution and update policy. Hash-check implementation is detail. |
-| P6: DI scope | [Pde_Wire_ namespace](../code/di.md), Crypto contract token and optional adapter; Rules namespace as-is, Codec named producer products, no Wire-owned Container. | Uses accepted DI for all first-party dependencies; third-party implementations use adapters. Prefix and replaceable Crypto architecture accepted; exact provider/export/metadata details still need approval. Concrete host provider mapping remains host policy. |
-| P7: Versioning and acceptance | Explicit reviewed source/provider baseline; exact first dependency pins and development lockfile; pre-1.0 breaking APIs require a minor bump plus changelog/migration note, patches only compatible fixes. Wire lv/cv evolve independently of npm version. | Deliberate updates rather than automatic uptake. Human approval required for release policy and acceptable independent security/runtime evidence. No npm publication authorized here. |
-| P8: First coherent implementation increment | Strict raw parser + complete fixed schema/communication Codec boundary, parser/communication portions of W01/W02/W04; signed logical/header/JWS and all W03 remain pending Security, isolated and real-parser tests, explicit source manifest and portable import smoke test. | Useful foundation without premature handshake/session authority. It is partial package functionality, never a full Wire conformance claim. Human approves API/dependencies and detailed conformance allocation before assignment. Node 24+ is accepted. |
+| ID | Accepted constraint |
+| --- | --- |
+| A13 | Fail fast at untrusted boundaries: reject the first required failure without coercion, normalization, defaults, stripping or silent repair. Do not repeatedly schema-check already trusted internal values or build a universal validation framework. |
+| A14 | Normative closed control objects reject unknown fields: logical/communication/session/authorization structures, protected headers and exact public JWKs. Resource arguments/results, Definition documents, embedded Resource schemas and explicitly extensible content retain complete owner-defined fields. Ordinary internal DTO extras are not inherently Wire violations. |
+| A15 | Node 24 remains the shared Core/Wire minimum. Node 26 is optional evidence only; Temporal does not qualify monotonic continuity/rate bounds. No obsolete-runtime fallback or multi-version framework. |
+| A16 | One configurable test Composition Root per package resolves actual source subjects through TeqFW, with fresh Containers and explicit registered collaborator doubles. Real host Preprocessors verify abstract bindings separately. Direct/manual graph assembly is not the standard unit-test mechanism. |
+| A17 | Wire owns no persistence, authority, replay storage, transport, user/account management or runtime Composition Root. Crypto is host-selected; exact signed bytes and fixed Ed25519 profile remain mandatory. No unnecessary automation, recovery or coordination framework. |
+
+Priority is correctness and security → simplicity → rapid evolution → availability. A1–A12 remain accepted.
+
+## Implementation Direction
+
+| ID | Selected direction and bounded next action |
+| --- | --- |
+| I1 | Unpublished first-party dependencies use GitHub `main` in manifests, or selected published npm versions. No cross-repository file/link/workspace/absolute paths or human-selected commit pins. Commit ordinary npm lockfiles; separately refresh and check actual current main. No dependency is added to this source-free Wire scaffold. |
+| I2 | Carry exact reviewed normative resources locally, with source revision/path, hash, destination and license/provenance under the [distribution policy](sources.md#artifact-distribution-policy). No runtime GitHub/schema fetch. Provenance revisions identify copied bytes; they are distinct from moving dependency branches. |
+| I3 | A strict bounded raw-input adapter preserves lexical evidence before ordinary JSON materialization. Compare maintained tooling and a minimal lexical guard using the [candidate assessment](../environment/dependencies.md); no parser choice is approved yet. |
+| I4 | The next bounded increment is [Codec foundation](../code/overview.md#first-codec-increment): strict raw input, fixed communication messages, complete JSON/Definition handling, real DI and independent consumers. Signed processing and Crypto remain later work. |
+
+## Still Requiring Implementation Evidence
+
+| ID | Evidence required before the corresponding choice/claim |
+| --- | --- |
+| E1 | Momoa versus another maintained parser/tokenizer or a minimal lexical guard: exact duplicate, Unicode, numeric, grammar and resource-limit behavior on real negative fixtures. Recommendation is not parser approval. |
+| E2 | Whether optional Ajv development-time generation saves enough complexity; exact generated module shape, helper closure, license inventory, reproducibility and TeqFW compatibility. Fixed shape checks must not claim full Draft 2020-12 validation. |
+| E3 | Preferred JOSE/canonicalize adapters: exact Ed25519/serialization/failure behavior, actual Node/Web Crypto interoperability and deterministic vectors. No library installed or runtime-qualified in this corrective task. |
+| E4 | Detailed public signatures/exports and ordinary external declaration resolution; artifact contents and first real Codec implementation must supply evidence. Existing full draft contracts retain future scope. |
+| E5 | Production persistence, atomicity, clocks/suspension, browser/runtime qualification, independent endpoints and publication/release policy. Node 26 availability creates no qualification or new minimum. |
+
+Previous P1/P6 architecture is accepted in A12; P2's no-storage boundary remains accepted while its exact transition signatures remain future design. P3's mandatory Momoa/Ajv set is withdrawn. P5 distribution direction is selected as I2. P7 exact initial first-party manifest pins are superseded by I1; release readiness remains E5. P8 becomes I4, without authorizing executable Wire work in this corrective task.
 
 ## Bounded Remaining Work
 

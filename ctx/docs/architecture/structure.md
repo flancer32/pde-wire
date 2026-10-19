@@ -11,7 +11,7 @@ Codec/Security/Rules and replaceable Crypto architecture are **accepted** under 
 Gate / Desk / Office owners → injected Codec functions + Rules namespace + Security
                                          Security → Crypto contract
 host Composition Root → selected WebCrypto/JOSE adapter → maintained primitives
-Codec → strict JSON adapter + generated fixed validators
+Codec → strict JSON adapter + minimal fixed or justified precompiled checks
 canonical content adapter → maintained JCS implementation
 ```
 
@@ -24,9 +24,9 @@ No dependency in either direction between Wire and Gate API is needed to share t
 | `rules` / `src/Rules.mjs` | Context and evidence checks, replay/sequence transitions, Snapshot comparison, conservative time. | Fixed type-to-role/domain rules; overflow-safe integer helpers. |
 | `crypto/webcrypto` / `src/Runtime/WebCrypto.mjs` | First-party provider implementing the Crypto contract. | JOSE and host Web Crypto handles; no private-key export or automatic key generation. |
 
-All ordinary module dependencies follow TeqFW DI, including raw/JCS adapters, internal helpers and generated validators. Named Codec producers close over explicitly injected components and return the documented pure functions; Rules uses dependency-free named exports. No default function collection or static/dynamic imports in ordinary modules. Host composition selects providers before resolution; Wire never owns a Container.
+All ordinary module dependencies follow TeqFW DI, including raw/JCS adapters, internal helpers and any selected generated validators. Named Codec producers close over explicitly injected components and return the documented pure functions; Rules uses dependency-free named exports. No default function collection or static/dynamic imports in ordinary modules. Host composition selects providers before resolution; Wire never owns a Container.
 
-Keep generated validators and raw/JCS adapters private. Helpers may be split into private modules when actual complexity warrants it; no public wildcard export makes them consumer contracts. Internal catalog switches enumerate only the pinned profile and are not an extensible global registry.
+Keep any selected generated validators and raw/JCS adapters private. Helpers may be split into private modules when actual complexity warrants it; no public wildcard export makes them consumer contracts. Internal catalog switches enumerate only the pinned profile and are not an extensible global registry.
 
 ## Data and Trust Boundaries
 

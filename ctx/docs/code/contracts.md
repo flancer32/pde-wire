@@ -5,6 +5,12 @@
 
 **Accepted capability architecture:** Codec, Security, Rules and a replaceable Crypto provider. **Proposed detailed executable contracts:** exact signatures, provider requirements, exports and dependency details below still require their own approval; see [A12](../architecture/decisions.md). Every export, signature, DTO and error code below is a design proposal. No source or declaration implements it. Read [architecture](../architecture/structure.md) and [state/time contracts](state-time.md) together. Wire shapes remain upstream-owned.
 
+## Validation Boundaries
+
+Accepted: perform the minimum necessary checks once at each untrusted boundary and reject the first required failure. Strict raw-byte correctness, protocol shape/version/required fields, security-critical scalar encodings and configured resource ceilings are mandatory. No coercion, normalization, defaults, stripping or silent repair; avoid redundant expensive parsing/schema work on already trusted results.
+Normative control objects are closed, including signed logical messages, communication/session/authorization structures, JWS protected headers and exact public JWKs. Unknown fields there reject. Resource arguments/results, complete Definition documents, embedded Resource schemas, Resource metadata and explicitly extensible fields remain extensible under their owner's contracts. Preserve their unknown properties and internal array order. The responsible adapter fails explicitly when it cannot faithfully project relevant semantics.
+Do not apply those closed protocol schemas to arbitrary trusted internal JavaScript DTOs; extra internal properties are not inherently Wire errors. Outbound serialization still checks its actual JSON/protocol boundary. No universal validator or repeated internal method validation is required. Full future contracts below retain their scope; [first Codec increment](overview.md#first-codec-increment) selects the initial subset.
+
 ## Surface and Value Rules
 
 | Proposed package subpath | Public exports |

@@ -18,7 +18,7 @@ The human confirmed this package boundary on 2026-10-19. The root README supplie
 
 These are accepted product responsibilities, not approved JavaScript signatures. [Design decisions](../architecture/decisions.md) recommend an implementation sequence and record approval gates; version `0.1.0` in the scaffold is not an implemented feature claim.
 
-Design priority is correctness and security → simplicity → availability. Within these constraints, support independently evolving packages in application-owned modular monoliths. A shared library must reduce protocol mistakes without adding an authority service or making other PDE packages evolve in lockstep.
+Design priority is correctness and security → simplicity → rapid evolution → availability. Within these constraints, support independently evolving packages in application-owned modular monoliths. A shared library must reduce protocol mistakes without adding an authority service or making other PDE packages evolve in lockstep.
 
 ## Consumers and Boundaries
 

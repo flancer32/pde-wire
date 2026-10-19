@@ -60,7 +60,7 @@ Failures block affected claims; localize implementation/integration/stale-source
 
 ## Increment Allocation Without Premature Conformance
 
-**PROPOSED — awaiting human architectural approval.** First implement strict raw UTF-8 JSON, duplicates/escaped names, Unicode and exact unsafe-number rejection, size/depth/token limits, canonical scalars, exact communication DTO encode/decode with independent cv, and Definition structure/support checks within Codec. Include actual TeqFW named-producer resolution and Node 24.0.0/current-24 plus independently qualified browser import-graph smoke checks. No Security/JWS implementation is included.
+**Selected bounded next increment; parser/generation choices still require evidence.** First implement strict raw UTF-8 JSON, duplicates/escaped names, Unicode and exact unsafe-number rejection, size/depth/token limits, canonical scalars, exact communication DTO encode/decode with independent cv, and Definition structure/support checks within Codec. Include actual TeqFW named-producer resolution and Node 24.0.0/current-24 plus independently qualified browser import-graph smoke checks. No Security/JWS implementation is included.
 
 | Evidence group | First Codec increment | Subsequent required evidence |
 | --- | --- | --- |
