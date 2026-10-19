@@ -158,3 +158,12 @@ property modes and readonly producer/product types. Test-only vectors remain out
 the tarball. The explicit PDE_WIRE_MIN_NODE mechanism exercises the actual 24.0.0
 binary; engine declarations and a newer patch alone never establish the floor.
 Per-run versions, counts, exact commands and failures belong in ctx/agent reports.
+
+Definition stabilization regressions distinguish recognized schema targets from
+unknown/annotation locations and noncanonical cross-resource pointers, preserving
+valid local applicators and embedded-resource-local anchors. Invalid target syntax
+and shape remain separate failures. Test-only bounded intrinsic spies demonstrate
+that impossible array lengths reject before own-key enumeration and impossible
+object counts reject before member descriptors. No timing or memory-exhaustion
+oracle is used. Exact lexical boundaries, nested Resource arrays, shared subtrees,
+Unicode/numbers and installed-package regressions preserve the existing contract.

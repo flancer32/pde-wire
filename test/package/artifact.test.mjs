@@ -36,6 +36,7 @@ test('packed artifact works in an independent installed host with strict NodeNex
         assert.match(current, /Installed complete 22-kind communication consumer passed/);
         assert.match(current, /Installed stabilization regressions passed/);
         assert.match(current, /Installed Definition consumer passed/);
+        assert.match(current, /Installed Definition stabilization regressions passed/);
         t.diagnostic(current.trim());
         await fs.writeFile(path.join(temporary, 'tsconfig.json'), JSON.stringify({compilerOptions: {
             strict: true, module: 'NodeNext', moduleResolution: 'NodeNext', noEmit: true,
@@ -51,6 +52,7 @@ test('packed artifact works in an independent installed host with strict NodeNex
             assert.match(minimum, /Installed complete 22-kind communication consumer passed/);
             assert.match(minimum, /Installed stabilization regressions passed/);
             assert.match(minimum, /Installed Definition consumer passed on v24\.0\.0/);
+            assert.match(minimum, /Installed Definition stabilization regressions passed/);
             t.diagnostic(minimum.trim());
         }
     } finally {

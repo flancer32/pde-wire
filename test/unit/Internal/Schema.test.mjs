@@ -54,12 +54,14 @@ for (const ref of ['#/$defs/missing', '#/$defs/a~2b', '#/enum/01', '#/enum/-', '
     });
 }
 
-test('checks referenced schemas stored in unknown locations and terminates reference cycles', async () => {
+test('meta-checks unknown reference targets without interpreting their semantics', async () => {
     const schemas = [];
     const {check} = await setup(value => {schemas.push(value); return true;});
     const schema = {$ref: '#/custom', custom: {$ref: '#'}};
-    check(schema, new Set());
+    const issues = new Set();
+    check(schema, issues);
     assert.deepEqual(schemas, [schema, schema.custom]);
+    assert.deepEqual([...issues], ['REFERENCE_UNSUPPORTED']);
 });
 
 test('reports semantic support independently from meta validity', async () => {

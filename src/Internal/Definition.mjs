@@ -34,9 +34,19 @@ const detach = function (source, limits) {
     const stack = [{value: source, parent: result, key: 'value', depth: 0}];
     /** @param {number} size @param {number} count */
     const charge = function (size, count) {
+        if (size > limits.maxBytes - bytes || count > limits.maxTokens - tokens) fail('LIMIT_EXCEEDED');
         bytes += size;
         tokens += count;
-        if (bytes > limits.maxBytes || tokens > limits.maxTokens) fail('LIMIT_EXCEEDED');
+    };
+    /** @param {number} count @param {boolean} array */
+    const preflight = function (count, array) {
+        // Nonempty arrays need at least 2n+1 bytes/tokens (one-byte values).
+        // Objects need at least 5n+1 bytes and 4n+1 tokens (empty keys).
+        // Divide remaining safe-integer budgets rather than multiplying counts.
+        if (count === 0) {
+            if (limits.maxBytes - bytes < 2 || limits.maxTokens - tokens < 2) fail('LIMIT_EXCEEDED');
+        } else if (count > Math.floor((limits.maxBytes - bytes - 1) / (array ? 2 : 5)) ||
+            count > Math.floor((limits.maxTokens - tokens - 1) / (array ? 2 : 4))) fail('LIMIT_EXCEEDED');
     };
     /** @param {string} text @returns {number} */
     const stringSize = function (text) {
@@ -71,8 +81,12 @@ const detach = function (source, limits) {
             if (array ? Object.getPrototypeOf(value) !== Array.prototype :
                 ![null, Object.prototype].includes(Object.getPrototypeOf(value))) fail('MALFORMED');
             if (depth + 1 > limits.maxDepth) fail('LIMIT_EXCEEDED');
+            // Real array length is an own data property; no getter is invoked.
+            // Proxies/modified intrinsics remain outside the caller model.
+            if (array) preflight(value.length, true);
             const keys = Reflect.ownKeys(value);
             const count = array ? value.length : keys.length;
+            if (!array) preflight(count, false);
             if (array && keys.length !== count + 1) fail('MALFORMED');
             charge(2 + Math.max(0, count - 1) + (array ? 0 : count),
                 2 + Math.max(0, count - 1) + (array ? 0 : count * 2));

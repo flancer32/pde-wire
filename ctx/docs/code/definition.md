@@ -53,14 +53,36 @@ An iterative pass resolves fragment JSON Pointers, percent encoding, anchors and
 dynamic-anchor declarations within each input/output document. Embedded $id resource
 boundaries use Ajv's configured maintained URI resolver; duplicate resolved resource
 identifiers and ambiguous anchors reject. Input and output never resolve into each
-other. Local targets under unknown locations receive meta-validation before being
-interpreted as schemas. Reference cycles do not cause traversal recursion. A valid
+other. Only vocabulary-defined subschema positions qualify as baseline targets:
+$defs, standard applicator maps/lists/single schemas, supported legacy locations,
+and anchors declared at recognized schema positions. Pointer traversal tracks these
+positions independently of target object shape, including boolean subschemas.
+Reference cycles do not cause traversal recursion. A valid
 reference is not evidence of finite or satisfiable instance evaluation.
 
 Non-fragment references, including relative/cross-document/absolute references,
 return REFERENCE_UNSUPPORTED without loading anything. Invalid fragment syntax,
-missing targets and nonschema targets are MALFORMED. The checker does not inline,
-rewrite or simplify references or nested schemas.
+missing targets and invalid/nonschema targets are MALFORMED. A target object or
+boolean outside recognized schema positions is meta-checked; if valid, the complete
+Definition returns translator-required with REFERENCE_UNSUPPORTED. This includes
+unknown-keyword structures, annotation data (default/examples/enum), and schema-map
+containers themselves. Unknown structures do not acquire schema identifiers or
+anchors through references. Unknown keywords without such references remain annotations.
+
+Pointers crossing an embedded $id boundary also return REFERENCE_UNSUPPORTED,
+including a pointer ending at that embedded resource root. Fragments originating
+inside an embedded resource resolve against its own root/anchors normally. Nonfragment
+canonical references to embedded resources retain the PDE fragment-only restriction;
+being bundled does not widen the public reference policy. Missing/invalid targets
+still reject before an unsupported qualification is returned.
+
+This is a conservative PDE interoperability policy, not a claim that general JSON
+Schema requires rejection. [Core 9.4.2](https://json-schema.org/draft/2020-12/draft-bhutton-json-schema-01#section-9.4.2)
+describes unknown/nonschema locations as undefined or implementation-specific;
+[Core 9.2.1](https://json-schema.org/draft/2020-12/draft-bhutton-json-schema-01#section-9.2.1)
+permits declining noncanonical cross-resource pointers. Resource identity and anchor
+scope follow [Core 8.2](https://json-schema.org/draft/2020-12/draft-bhutton-json-schema-01#section-8.2).
+The checker does not inline, rewrite or simplify references or nested schemas.
 
 Issues are sorted, deduplicated stable identifiers with no source text:
 
@@ -69,7 +91,7 @@ Issues are sorted, deduplicated stable identifiers with no source text:
 | FORMAT_UNSUPPORTED | Complete foreign-format Definition needs a translator. |
 | VOCABULARY_UNSUPPORTED | Required vocabulary is outside the baseline implemented vocabulary inventory. |
 | ASSERTION_UNSUPPORTED | Explicit known non-baseline assertion semantics require interpretation. |
-| REFERENCE_UNSUPPORTED | A reference is outside the allowed fragment-only boundary. |
+| REFERENCE_UNSUPPORTED | Nonfragment, ambiguous/non-schema-position, or noncanonical cross-resource reference semantics need translation. |
 | EXTENSION_REVIEW_REQUIRED | Unknown document members require semantic review. |
 
 DIALECT_UNSUPPORTED is not an output issue: explicit foreign baseline dialects reject
@@ -93,8 +115,16 @@ intrinsics remain outside the existing trusted in-process caller model.
 
 Required Limits use the existing positive safe maxBytes/maxDepth/maxTokens fields.
 Bytes are the exact compact JSON UTF-8 serialization size; tokens and container
-depth follow Raw's lexical definitions. Equality passes. Preflight accounting bounds
-copy allocation; it does not serialize caller objects or invoke toJSON. Meta-validation
+depth follow Raw's lexical definitions. Equality passes. Before enumerating array
+keys, its own data length proves minimum bytes/tokens: 2n+1 for nonempty arrays,
+2 for empty arrays. After ordinary object own-key enumeration, counts prove minimum
+5n+1 bytes and 4n+1 tokens (2 for empty objects), before allocating output/child tasks
+or inspecting member descriptors. Division against remaining safe-integer budgets
+avoids overflow. These are conservative lower bounds; exact existing lexical charges
+still decide acceptance. Feasible arrays still undergo hole/decoration/descriptor checks.
+Ceilings may precede malformed-data errors on impossible structures. Object key
+enumeration itself remains a standard allocation; there is no total-heap guarantee.
+The checker does not serialize caller objects or invoke toJSON. Meta-validation
 work is bounded by host input ceilings, not a wall-time guarantee. Ajv's recursive
 meta-validator can reach the runtime stack ceiling on deeply nested schemas; this
 returns LIMIT_EXCEEDED, even when the host permits that structural depth. Iterative

@@ -127,21 +127,35 @@ export default function Schema({Ajv, addFormats}) {
                 let fragment;
                 try { fragment = decodeURIComponent(ref.slice(1)); } catch { fail('MALFORMED'); }
                 let target = resource.root;
+                // Track vocabulary-defined schema positions, not merely meta-valid
+                // objects. Core 9.4.2 leaves references into other data undefined.
+                let position = 'schema';
+                let crossedResource = false;
                 if (fragment.startsWith('/')) {
                     for (const part of fragment.slice(1).split('/')) {
                         if (/~(?![01])/.test(part)) fail('MALFORMED');
                         const name = part.replace(/~1/g, '/').replace(/~0/g, '~');
                         if (target === null || typeof target !== 'object' || !Object.hasOwn(target, name) ||
                             (Array.isArray(target) && !/^(0|[1-9][0-9]*)$/.test(name))) fail('MALFORMED');
+                        if (position === 'schema') {
+                            position = maps.includes(name) ? 'map' : lists.includes(name) ? 'list' :
+                                singles.includes(name) ? 'schema' : name === 'dependencies' ? 'dependencies' : 'data';
+                        } else if (position === 'map' || position === 'list') position = 'schema';
+                        else if (position === 'dependencies') position = Array.isArray(target[name]) ? 'data' : 'schema';
                         target = target[name];
+                        if (locations.has(target) && locations.get(target) !== resource) crossedResource = true;
                     }
                 } else if (fragment) target = resource.anchors.get(fragment);
-                if (typeof target === 'boolean') continue;
-                if (!target || typeof target !== 'object' || Array.isArray(target)) fail('MALFORMED');
-                if (!locations.has(target)) {
+                if (typeof target !== 'boolean' && (!target || typeof target !== 'object' || Array.isArray(target))) fail('MALFORMED');
+                if (position !== 'schema') {
+                    // Preserve the existing malformed-target check, but do not
+                    // discover identifiers/anchors or interpret unknown structures.
                     validateMeta(target);
-                    pending.push({node: target, resource});
+                    issues.add('REFERENCE_UNSUPPORTED');
                 }
+                // Core 9.2.1 permits implementations to decline noncanonical
+                // pointers across embedded $id boundaries. Do not rewrite them.
+                if (crossedResource) issues.add('REFERENCE_UNSUPPORTED');
             }
         }
     };

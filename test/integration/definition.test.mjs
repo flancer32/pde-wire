@@ -82,7 +82,6 @@ const valid = [
     {$dynamicRef: '#node', $dynamicAnchor: 'node', properties: {child: {$dynamicRef: '#node'}}},
     {$ref: '#', properties: {child: {$ref: '#'}}},
     {$id: 'https://example.invalid/root', $defs: {child: {$id: 'child', $ref: '#', $anchor: 'local'}}},
-    {$ref: '#/custom', custom: {type: 'object', $ref: '#'}},
     {$vocabulary: {'urn:example:optional': false}},
     {title: 'Title', default: {anything: [3, 2]}, examples: [{example: 1}],
         'x-comment': {not: 'not a schema'}, format: 'unknown-annotation'},
@@ -174,4 +173,73 @@ test('wrapper URI syntax and invalid core URI data fail without exposing the sub
     for (const $id of ['secret value', 'urn:example:%GG', 'https://[invalid-host']) {
         assert.throws(() => check({definition: make({type: 'object', $id}), limits}), {code: 'MALFORMED'});
     }
+});
+
+// Core 9.4.2: meta-valid objects do not establish recognized schema locations.
+const ambiguous = [
+    {$ref: '#/custom', custom: {type: 'string'}},
+    {$ref: '#/custom/nested', custom: {nested: {type: 'string'}}},
+    {$ref: '#/custom/$defs/x', custom: {$id: 'hidden', $defs: {x: true}}},
+    {$ref: '#/custom', custom: false},
+    {$ref: '#/unknown~1keyword', 'unknown/keyword': {type: 'integer'}},
+    {properties: {foo: {'unknown-keyword': {type: 'integer'}},
+        bar: {$ref: '#/properties/foo/unknown-keyword'}}},
+    {$ref: '#/default', default: {type: 'string'}},
+    {$ref: '#/examples/0', examples: [{type: 'string'}]},
+    {$ref: '#/enum/0', enum: [true]},
+    {$ref: '#/properties', properties: {}},
+    {$ref: '#/$defs/child', $defs: {child: {$id: 'child', type: 'string'}}},
+    {$ref: '#/$defs/child/$defs/x', $defs: {child: {$id: 'child', $defs: {x: true}}}},
+    {$dynamicRef: '#/$defs/child/properties/x', $defs: {child: {$id: 'child', properties: {x: {}}}}},
+];
+for (const [index, schema] of ambiguous.entries()) test(`ambiguous/noncanonical reference needs translation ${index}`, () => {
+    const definition = make({type: 'object', ...schema}, {annotations: {resource: [3, {text: '雪'}, null]},
+        output: {type: 'array', items: {type: 'string'}}});
+    const before = JSON.stringify(definition);
+    const result = check({definition, limits});
+    assert.equal(result.support, 'translator-required');
+    assert.deepEqual(result.issues, ['REFERENCE_UNSUPPORTED']);
+    assert.equal(JSON.stringify(result.definition), before);
+    assert.equal(JSON.stringify(definition), before);
+    assert.notEqual(result.definition.document, definition.document);
+    assert(Object.isFrozen(result.definition.document.annotations.resource));
+});
+
+const standardReferences = [
+    {$ref: '#/properties/x', properties: {x: {type: 'string'}}},
+    {$ref: '#/allOf/0/not', allOf: [{not: false}]},
+    {$ref: '#/properties/x/prefixItems/0', properties: {x: {prefixItems: [true]}}},
+    {$ref: '#/dependentSchemas/x/if', dependentSchemas: {x: {if: true}}},
+    {$ref: '#/additionalProperties', additionalProperties: false},
+    {$ref: '#/contentSchema', contentSchema: {}},
+    {$ref: '#/definitions/x', definitions: {x: true}},
+    {$ref: '#/dependencies/x', dependencies: {x: {}}},
+    {$ref: '#node', $defs: {x: {$dynamicAnchor: 'node', properties: {child: {$ref: '#node'}}}}},
+    {$id: 'https://example.invalid/root', $defs: {child: {$id: 'child', $anchor: 'node',
+        $ref: '#node', properties: {x: {$ref: '#/$defs/x'}}, $defs: {x: true}}}},
+];
+for (const [index, schema] of standardReferences.entries()) test(`recognized reference remains baseline ${index}`, () => {
+    assert.equal(check({definition: make({type: 'object', ...schema}), limits}).support, 'baseline');
+});
+
+for (const schema of [
+    {$ref: '#/custom', custom: {required: 'x'}},
+    {$ref: '#/custom/nested', custom: {nested: 3}},
+    {$ref: '#/examples/0', examples: [null]},
+    {$ref: '#/custom/missing', custom: {}},
+    {$ref: '#/$defs/x~2y', $defs: {'x~2y': {}}},
+    {$ref: '#/%C3%28'}, {$ref: '#/%'},
+    {$ref: '#/$defs/child/$defs/missing', $defs: {child: {$id: 'child'}}},
+    {$defs: {child: {$id: 'child', $ref: '#outer'}}, $anchor: 'outer'},
+    {$defs: {child: {$id: 'child', $ref: '#/$defs/outside'}}, outside: {}},
+]) test(`invalid local target rejects ${JSON.stringify(schema)}`, () => {
+    assert.throws(() => check({definition: make({type: 'object', ...schema}), limits}), {code: 'MALFORMED'});
+});
+
+test('unknown keyword identifiers are annotations, never embedded schema resources', () => {
+    const input = {type: 'object', $defs: {real: {$id: 'child', $ref: '#'}},
+        custom: {nested: {$id: 'child', $anchor: 'hidden'}}};
+    assert.equal(check({definition: make(input), limits}).support, 'baseline');
+    assert.throws(() => check({definition: make({...input, $ref: '#hidden'}), limits}), {code: 'MALFORMED'});
+    assert.deepEqual(check({definition: make({...input, $ref: 'child'}), limits}).issues, ['REFERENCE_UNSUPPORTED']);
 });

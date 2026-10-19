@@ -258,6 +258,36 @@ try {
         if (malformed.has(vector.id)) assert.throws(run, {code: 'MALFORMED'});
         else assert.deepEqual(JSON.parse(JSON.stringify(run().definition)), vector.definition);
     }
+    const makeDefinition = schema => ({format: 'urn:pde:definition:json-schema:1',
+        document: {description: 'Read', input: {type: 'object', ...schema}, output: {type: 'array'},
+            annotations: {resource: [[1, '雪'], {nested: true}]}}});
+    for (const schema of [{$ref: '#/custom', custom: {type: 'string'}},
+        {$ref: '#/examples/0', examples: [{type: 'string'}]},
+        {$ref: '#/$defs/child/$defs/x', $defs: {child: {$id: 'child', $defs: {x: true}}}}]) {
+        const source = makeDefinition(schema);
+        const qualified = check({definition: source, limits: jsonLimits(source)});
+        assert.equal(qualified.support, 'translator-required');
+        assert.deepEqual(qualified.issues, ['REFERENCE_UNSUPPORTED']);
+        assert.equal(JSON.stringify(qualified.definition), JSON.stringify(source));
+        assert(Object.isFrozen(qualified.definition.document.annotations.resource[0]));
+    }
+    for (const schema of [{$ref: '#/properties/x', properties: {x: true}},
+        {$defs: {child: {$id: 'child', $anchor: 'node', $ref: '#node'}}}]) {
+        assert.equal(check({definition: makeDefinition(schema), limits}).support, 'baseline');
+    }
+    assert.throws(() => check({definition: makeDefinition({$ref: '#/default', default: 1}), limits}), {code: 'MALFORMED'});
+    const huge = Array(0xffffffff);
+    const ownKeys = Reflect.ownKeys;
+    let enumerations = 0;
+    try {
+        Reflect.ownKeys = value => {
+            if (value === huge) {enumerations++; assert.fail('oversized array enumerated');}
+            return ownKeys(value);
+        };
+        assert.throws(() => check({definition: {format: 'urn:example:other', document: huge}, limits}), {code: 'LIMIT_EXCEEDED'});
+        assert.equal(enumerations, 0);
+    } finally {Reflect.ownKeys = ownKeys;}
+    console.log('Installed Definition stabilization regressions passed');
     console.log(`Installed Definition consumer passed on ${process.version}`);
 } finally {
     globalThis.fetch = previousFetch;

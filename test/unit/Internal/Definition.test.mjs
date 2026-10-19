@@ -122,3 +122,72 @@ test('iterative copying supports deep metadata and rejects depth/size/work ceili
     assert.throws(() => check({definition: {format: 'urn:example:x', document: 'x'.repeat(10000)},
         limits: {...limits, maxBytes: 100}}), {code: 'LIMIT_EXCEEDED'});
 });
+
+
+test('array length proves impossible ceilings before key enumeration', async (t) => {
+    const check = await setup();
+    // A sparse maximum-length array allocates no enormous element list. The spy is
+    // test-only instrumentation of a plain array, not support for hostile Proxies.
+    const document = Array(0xffffffff);
+    const original = Reflect.ownKeys;
+    let enumerations = 0;
+    t.mock.method(Reflect, 'ownKeys', value => {
+        if (value === document) { enumerations++; assert.fail('oversized array enumerated'); }
+        return original(value);
+    });
+    const definition = {format: 'urn:example:other:1', document};
+    for (const ceiling of [{maxBytes: 100}, {maxTokens: 30}]) {
+        assert.throws(() => check({definition, limits: {...limits, ...ceiling}}), {code: 'LIMIT_EXCEEDED'});
+    }
+    assert.equal(enumerations, 0);
+});
+
+test('array/object exact ceilings preserve nested Resource data and shared accounting', async () => {
+    const check = await setup();
+    const shared = {text: '雪😀\n\u0001"\\', numbers: [0, -0, 0.5, 1e-7, Number.MAX_SAFE_INTEGER]};
+    for (const document of [[], [0], [0, 0], [shared, [null, true, shared]],
+        Object.fromEntries(Array.from({length: 100}, (_, index) => [`p${index}`, [0, shared]]))]) {
+        const definition = {format: 'urn:example:other:1', document};
+        const exact = jsonLimits(definition);
+        const result = check({definition, limits: exact});
+        assert.equal(JSON.stringify(result.definition), JSON.stringify(definition));
+        assert(Object.isFrozen(result.definition.document));
+        for (const key of Object.keys(exact)) assert.throws(() => check({definition,
+            limits: {...exact, [key]: exact[key] - 1}}), {code: 'LIMIT_EXCEEDED'});
+        if (Array.isArray(document) && document.length === 2 && document[0] === shared) {
+            assert.notEqual(result.definition.document[0], result.definition.document[1][2]);
+            assert(Object.isFrozen(result.definition.document[1][2].numbers));
+        }
+    }
+});
+
+test('feasible sparse/decorated/accessor arrays reject and nested arrays obey depth', async () => {
+    const check = await setup();
+    let reads = 0;
+    const accessor = [0]; Object.defineProperty(accessor, '0', {get() {reads++; return 0;}});
+    const hidden = [0]; Object.defineProperty(hidden, '0', {enumerable: false});
+    for (const document of [Array(2), Object.assign([0], {extra: true}), accessor, hidden]) {
+        assert.throws(() => check({definition: {format: 'urn:example:x', document}, limits}), {code: 'MALFORMED'});
+    }
+    assert.equal(reads, 0);
+    const definition = {format: 'urn:example:x', document: [[[[0]]]]};
+    const exact = jsonLimits(definition);
+    assert(check({definition, limits: exact}));
+    assert.throws(() => check({definition, limits: {...exact, maxDepth: exact.maxDepth - 1}}), {code: 'LIMIT_EXCEEDED'});
+});
+
+test('wide object lower bounds reject before reading member descriptors', async (t) => {
+    const check = await setup();
+    const document = Object.fromEntries(Array.from({length: 50}, (_, index) => [`p${index}`, 0]));
+    const original = Object.getOwnPropertyDescriptor;
+    let reads = 0;
+    t.mock.method(Object, 'getOwnPropertyDescriptor', (value, key) => {
+        if (value === document) reads++;
+        return original(value, key);
+    });
+    for (const ceiling of [{maxBytes: 200}, {maxTokens: 200}]) {
+        assert.throws(() => check({definition: {format: 'urn:example:x', document},
+            limits: {...limits, ...ceiling}}), {code: 'LIMIT_EXCEEDED'});
+    }
+    assert.equal(reads, 0);
+});
