@@ -15,6 +15,7 @@
   "files": [
     "src",
     "types.d.ts",
+    "codec.d.mts",
     "CHANGELOG.md",
     "README.md",
     "LICENSE"
@@ -23,7 +24,7 @@
     "node": ">=24.0.0"
   },
   "scripts": {
-    "test:unit": "node --test test/unit/**/*.test.mjs",
+    "test:unit": "node --test test/unit/*.test.mjs test/unit/Internal/*.test.mjs",
     "test:integration": "node --test test/integration/*.test.mjs",
     "test:package": "node --test test/package/*.test.mjs",
     "test": "npm run test:unit && npm run test:integration && npm run test:package",
@@ -38,6 +39,10 @@
   "exports": {
     ".": {
       "types": "./types.d.ts"
+    },
+    "./codec": {
+      "types": "./codec.d.mts",
+      "import": "./src/Codec.mjs"
     }
   },
   "teqfw": {

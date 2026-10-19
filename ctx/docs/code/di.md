@@ -11,15 +11,15 @@ Reviewed published `@teqfw/di 2.11.0` skill and current upstream main [6dff7bb](
 Without export selection or a lifestyle marker, Direct returns the entire ESM namespace. `__name` selects that named value as-is; `__name$` invokes a named producer once per Container scope. `$` without export selection selects a default producer. Export-scoped `__deps__` uses that producer's export name as its outer key. DI does not infer constructor parameters.
 Namespace matching uses the longest prefix, converts remaining underscore-separated segments to the configured path and extension. npm identities are not Teq namespaces. Host policy is configured before first get; preprocessors substitute dependency identities before loading. Runtime modules never call Container.get, discover packages or perform dynamic imports themselves.
 
-## Proposed Tokens and Exports
+## Implemented and Proposed Tokens and Exports
 
-The selected prefix is `Pde_Wire_`. Future metadata may use `teqfw.fw.di.namespaces:[{prefix:'Pde_Wire_',path:'src',ext:'.mjs'}]` once actual packaged modules exist. The Raw increment installs exactly that namespace mapping and a type-only root export; no proposed capability subpaths exist.
+The selected prefix is `Pde_Wire_`. Future metadata may use `teqfw.fw.di.namespaces:[{prefix:'Pde_Wire_',path:'src',ext:'.mjs'}]` once actual packaged modules exist. The Raw increment installed that namespace mapping. The Codec slice adds the public codec subpath; root remains type-only and other proposed capability subpaths remain absent.
 
 | Identifier | Resolution and use |
 | --- | --- |
 | `Pde_Wire_Rules` | Direct namespace of dependency-free named pure functions. No default collection. |
 | `Pde_Wire_Rules__advanceReplay` | Direct named function; no invocation during injection. |
-| `Pde_Wire_Codec__decodeCommunication$` | Named producer returning the documented pure decode function with parser/validators injected. Encode and checkDefinition use the same export-selected producer pattern. |
+| `Pde_Wire_Codec__decodeCommunication$` | Implemented named producer returning the synchronous four-kind decode function with Raw/Communication injected. Encode is implemented with Communication only. checkDefinition remains proposed. |
 | `Pde_Wire_Security$` | Default constructed service with explicit Crypto, raw/schema and JCS dependencies. No key/session custody. |
 | `Pde_Wire_Api_Crypto$` | Contract token mapped by host preprocessor to `Pde_Wire_Runtime_WebCrypto$` or another implementation; no permissive placeholder. |
 | `Pde_Wire_Api_WebCrypto` | Explicit qualified host Crypto capability mapped to a host named export or producer product, never an unselected namespace. |
@@ -44,18 +44,13 @@ export default function WireIngress({security, decodeCommunication, rules}) {
 ```
 
 ```js
-// Proposed dependency declarations only; no implementation bodies.
-// src/Codec.mjs
+// Implemented src/Codec.mjs metadata (each object is frozen in source).
 export const __deps__ = {
     decodeCommunication: {
         raw: 'Pde_Wire_Internal_Raw$',
-        schemas: 'Pde_Wire_Internal_Schemas',
+        communication: 'Pde_Wire_Internal_Communication',
     },
-    encodeCommunication: {
-        raw: 'Pde_Wire_Internal_Raw$',
-        schemas: 'Pde_Wire_Internal_Schemas',
-    },
-    checkDefinition: {schemas: 'Pde_Wire_Internal_Schemas'},
+    encodeCommunication: {communication: 'Pde_Wire_Internal_Communication'},
 };
 ```
 
@@ -89,7 +84,7 @@ Wire creates no Container, registry, service locator, global bindings or runtime
 ## Types and Verification
 
 Canonical aliases live in root types.d.ts; `$` never appears in static aliases. Named export aliases follow `Namespace_Module__Export`; a producer type and its returned callable type must be distinguished. Public package imports must provide standard NodeNext declarations without source-analysis configuration. Internal JSDoc programs include the type maps/referenced sources they actually use; namespace registration does not configure TypeScript.
-Accepted test design: one configurable Composition Root under `test/` discovers the real package namespace and creates a fresh Container for each independent scenario. Resolve the actual production subject by its dependency identifier; isolate collaborators with `enableTestMode()` and `register()` before the first `get()`. Never replace the subject or manually reproduce its graph. Contract/integration tests resolve real collaborating components; real host Preprocessors separately verify Crypto/abstract bindings. Verify namespace/named Direct, named/default producers, Singleton/Transient lifetimes, npm ESM dependencies, independent scopes and fail-closed missing bindings. The Gate Core factory is an established model, not a new Wire runtime service. This infrastructure now exists in test/Composition.mjs for the actual Raw module; no abstract mapping or preprocessor is needed.
+Accepted test design: one configurable Composition Root under `test/` discovers the real package namespace and creates a fresh Container for each independent scenario. Resolve the actual production subject by its dependency identifier; isolate collaborators with `enableTestMode()` and `register()` before the first `get()`. Never replace the subject or manually reproduce its graph. Contract/integration tests resolve real collaborating components; real host Preprocessors separately verify Crypto/abstract bindings. Verify namespace/named Direct, named/default producers, Singleton/Transient lifetimes, npm ESM dependencies, independent scopes and fail-closed missing bindings. The Gate Core factory is an established model, not a new Wire runtime service. This infrastructure exists in test/Composition.mjs for Raw, Codec and the shared Communication validator; no abstract mapping or preprocessor is needed.
 The installed DI 2.11.0 accepts parsed-identifier policy callbacks, but its skill describes the carrier fields as package-internal. Keep any callback adapter version-scoped and regression-tested for address kind, export/lifestyle/wrapper preservation and registration canonicalization; do not claim an evergreen public DTO schema from a working example.
 
 
@@ -115,3 +110,23 @@ const value = raw.parse({bytes: new TextEncoder().encode('{"extension":true}'),
 These limits are a host example, not protocol defaults. Namespace discovery accesses
 installed package metadata; npm public-subpath encapsulation does not prevent TeqFW
 from mapping its documented physical source root. No wildcard exports are needed.
+
+
+## Installed Codec Usage
+
+With the same host Container above, resolve the public callable products:
+
+```js
+const decode = await container.get('Pde_Wire_Codec__decodeCommunication$');
+const encode = await container.get('Pde_Wire_Codec__encodeCommunication$');
+const limits = {maxBytes: 4096, maxDepth: 1, maxTokens: 100};
+const bytes = encode({message: {kind: 'channel.hello', cv: 1,
+    channel: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'}, limits});
+const message = decode({bytes, limits});
+```
+
+The public ESM subpath @flancer32/pde-wire/codec exposes these producer definitions
+for standard imports and type inspection. Direct named DI resolution returns the
+same producer identity; `$` invokes it with its export-scoped dependencies and returns
+the callable. Do not use an imported producer as though it were the decoder itself.
+See [Codec](codec.md) for the exact four-kind capability boundary.

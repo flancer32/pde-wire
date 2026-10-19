@@ -92,3 +92,29 @@ Five exact unsigned JSON segments cover duplicate payload/header/escaped names,
 unsafe integer and lone surrogate. test/fixtures/LICENSE preserves the upstream
 Apache-2.0 terms. No keys, signatures, seven-artifact bundle or runtime schema copy
 is needed by Raw; fixture bytes/license remain excluded from npm pack.
+
+
+## Codec Artifact Snapshot
+
+The four-kind Codec selects the same licensed reviewed baseline, commit
+[5f7dc8d51309eee92310883ad39f1bf4b96e566d](https://github.com/flancer32/pde-skill/commit/5f7dc8d51309eee92310883ad39f1bf4b96e566d),
+verified against upstream main before implementation. resources/wire-v1/source.json
+records repository, commit, original path, SHA-256, destination and Apache-2.0 license
+for each exact unmodified source artifact:
+
+- skills/pde-skill/references/protocols/wire-v1/schemas.json → resources/wire-v1/schemas.json.
+- skills/pde-skill/references/protocols/wire-v1/examples.json → test/fixtures/wire-v1/examples.json.
+
+The full schema remains an auditable source snapshot for future expansion, not a
+reduced normative fork. resources/wire-v1/LICENSE and test/fixtures/LICENSE retain
+the exact upstream terms. No additional third-party resources or NOTICE are needed
+for this snapshot. The manifest is for authoring/test provenance; fixed validators
+need no schema loading at runtime, so schemas, examples, manifest and fixture license
+copies stay outside npm. The owned package LICENSE ships normally. Future runtime
+schema/meta-schema work must apply the artifact distribution policy above.
+
+The four schema entries and referenced Digest/UUID definitions are checked explicitly
+in test/integration/codec.test.mjs; the [implemented inventory](../code/codec.md)
+adds normative prose pad-bit correctness to the Digest schema's lexical prefilter.
+Independent installed tests copy examples only into their temporary test host; they
+never consult sibling source or download protocol artifacts.

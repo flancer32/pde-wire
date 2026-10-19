@@ -15,19 +15,24 @@ test('packed artifact works in an independent installed host with strict NodeNex
     try {
         const [packed] = JSON.parse(run('npm', ['pack', '--json', '--ignore-scripts', '--pack-destination', temporary], repo));
         assert.deepEqual(packed.files.map(file => file.path).sort(),
-            ['CHANGELOG.md', 'LICENSE', 'README.md', 'package.json', 'src/Internal/Raw.mjs', 'types.d.ts']);
+            ['CHANGELOG.md', 'LICENSE', 'README.md', 'codec.d.mts', 'package.json', 'src/Codec.mjs',
+                'src/Internal/Communication.mjs', 'src/Internal/Raw.mjs', 'types.d.ts']);
         await fs.writeFile(path.join(temporary, 'package.json'), JSON.stringify({name: 'pde-wire-independent-consumer', version: '1.0.0', private: true, type: 'module'}));
         const output = run('npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund',
             path.join(temporary, packed.filename), '@teqfw/di@2.11.0'], temporary);
         assert(output.includes('added'));
         for (const [source, target] of [['test/Composition.mjs', 'Composition.mjs'],
-            ['test/package/consumer.mjs', 'consumer.mjs'], ['test/package/consumer.mts', 'consumer.mts']]) {
+            ['test/package/consumer.mjs', 'consumer.mjs'], ['test/package/consumer.mts', 'consumer.mts'],
+            ['test/fixtures/wire-v1/examples.json', 'examples.json']]) {
             await fs.copyFile(path.join(repo, source), path.join(temporary, target));
         }
         const lock = JSON.parse(await fs.readFile(path.join(temporary, 'package-lock.json'), 'utf8'));
         assert.equal(lock.packages['node_modules/@flancer32/pde-wire'].link, undefined);
         assert.equal(lock.packages['node_modules/@teqfw/di'].version, '2.11.0');
-        assert.match(run(process.execPath, ['consumer.mjs'], temporary), /Installed Raw consumer passed/);
+        const current = run(process.execPath, ['consumer.mjs'], temporary);
+        assert.match(current, /Installed Raw consumer passed/);
+        assert.match(current, /Installed Codec consumer passed/);
+        t.diagnostic(current.trim());
         await fs.writeFile(path.join(temporary, 'tsconfig.json'), JSON.stringify({compilerOptions: {
             strict: true, module: 'NodeNext', moduleResolution: 'NodeNext', noEmit: true,
             allowJs: false, checkJs: false, skipLibCheck: false, target: 'ES2024', types: [],
@@ -35,7 +40,8 @@ test('packed artifact works in an independent installed host with strict NodeNex
         run(process.execPath, [path.join(repo, 'node_modules/typescript/bin/tsc'), '-p', temporary], temporary);
         if (process.env.PDE_WIRE_MIN_NODE) {
             const minimum = run(process.env.PDE_WIRE_MIN_NODE, ['consumer.mjs'], temporary);
-            assert.match(minimum, /v24\.0\.0/);
+            assert.match(minimum, /Installed Raw consumer passed on v24\.0\.0/);
+            assert.match(minimum, /Installed Codec consumer passed on v24\.0\.0/);
             t.diagnostic(minimum.trim());
         }
     } finally {

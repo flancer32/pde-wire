@@ -11,12 +11,14 @@
 | `AGENTS.md` | Root work rules and protected-file boundary. |
 | `CHANGELOG.md` | Initial changelog template, not release evidence. |
 | `ctx/` | Package cognitive context; navigation starts at its `AGENTS.md`. |
-| `src/` | Internal/Raw.mjs implements the strict raw JSON boundary. |
-| `test/` | One Composition Root, mirrored Raw unit tests, DI integration, provenance fixtures and packed consumer. |
+| `src/` | Codec.mjs and Internal/Communication.mjs implement four channel kinds over Internal/Raw.mjs. |
+| `test/` | One Composition Root, mirrored Raw/Codec/validator unit tests, real DI integration, self-contained examples/provenance and packed consumer. |
+| `resources/wire-v1/` | Exact normative schemas, source manifest and license for authoring/test traceability; not runtime-required or packaged. |
+| `codec.d.mts` | Public codec NodeNext declarations referencing canonical root types. |
 | `LICENSE` | Official Apache License 2.0 text for owned package contents. |
 | `package.json` | Package identity, scripts, engine and development dependencies. |
 | `jsconfig.json` | Strict production JavaScript checking: NodeNext, ES2024, explicit source/type scope. |
 | `README.md` | Current scaffold introduction and development commands. |
-| `types.d.ts` | Canonical internal aliases and the standalone structural JsonValue export. |
+| `types.d.ts` | Canonical root vocabulary, exact supported message union, callable/producer types and internal aliases. |
 
 Sibling `../pde-skill/` contains the canonical PDE specification. It is an authoring-time source, not a declared runtime dependency or a directory owned by this package.

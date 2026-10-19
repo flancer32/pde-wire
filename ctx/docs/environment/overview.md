@@ -5,7 +5,7 @@
 
 ## Current Facts
 
-The manifest declares Node `>=24.0.0`, native ESM, TypeScript `^5.9.3`, `@types/node:^24.19.2`, Apache-2.0 and no production dependencies. @teqfw/di 2.11.0 is development-only. The exports map exposes root types only; real Raw source is namespace-addressed. A lockfile and strict Raw implementation/tests now exist; browser bundle, CI and deployment remain unqualified. `.env` is a placeholder, not a selected loader. `jsconfig.json` uses strict checkJs/NodeNext/noEmit/ES2024; compiler settings do not establish runtime support.
+The manifest declares Node `>=24.0.0`, native ESM, TypeScript `^5.9.3`, `@types/node:^24.19.2`, Apache-2.0 and no production dependencies. @teqfw/di 2.11.0 is development-only. The exports map exposes type-only root and the implemented four-kind codec ESM/types subpath; private Raw/validator sources are namespace-addressed. A lockfile and strict Raw implementation/tests now exist; browser bundle, CI and deployment remain unqualified. `.env` is a placeholder, not a selected loader. `jsconfig.json` uses strict checkJs/NodeNext/noEmit/ES2024; compiler settings do not establish runtime support.
 
 ## Accepted Runtime Policy
 
@@ -24,7 +24,7 @@ Use qualified `crypto.getRandomValues` for fresh 32-byte nonces. Private keys re
 
 ## Distribution
 
-Implementation direction: use explicit portable ESM subpaths for implemented capabilities, locally packaged normative schemas and any justified precompiled validators. A future Crypto provider subpath retains its own implementation gate. Browser hosts bundle/version dependencies or serve pinned local ESM through reviewed import mappings; consumers need no live CDN or sibling checkout. Inspect the actual transitive import graph and packed tarball, and test under CSP without `unsafe-eval`. Avoid Node registry exports in browser bundles.
+Implementation direction: use explicit portable ESM subpaths for implemented capabilities, exact locally retained normative schemas for traceability and runtime-required resources only in npm. Current fixed Codec checks need no runtime schema file; any future justified precompiled validators retain this boundary. A future Crypto provider subpath retains its own implementation gate. Browser hosts bundle/version dependencies or serve pinned local ESM through reviewed import mappings; consumers need no live CDN or sibling checkout. Inspect the actual transitive import graph and packed tarball, and test under CSP without `unsafe-eval`. Avoid Node registry exports in browser bundles.
 Human Session, CSRF, SSE, postMessage, iframe lifetime and storage partitioning remain Gate/Office/Desk runtime infrastructure. ESM distribution supplies none of their guarantees. Separate-origin or opaque-frame deployments outside the initial profile require explicit review.
 
 ## Development Types

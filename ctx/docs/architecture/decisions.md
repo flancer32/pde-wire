@@ -13,7 +13,7 @@
 | A4 | Invocation budget starts at normalized Gate Core entry before Core checks/async work; pre-entry external authentication/parsing excluded. All later Core work/Timeout determination/preparation counts. This is already accepted upstream, not awaiting approval. |
 | A5 | No automatic Invocation retry/alternate route/queue; current Desk authority survives neither revocation nor deletion merely because Admission occurred. Timely admitted continuation and bounded original-result exceptions remain required. Account deletion blocks Gate results. |
 | A6 | TeqFW first-party modular monoliths with native ESM, explicit injection, application-owned Composition Roots; independent implementations interoperate through Wire, without npm/TeqFW adoption. Correctness/security → simplicity → rapid evolution → availability. |
-| A7 | Only the internal strict Raw boundary is implemented; Codec/Security/Rules/Crypto remain future scope. Accepted capability architecture is distinct from implementation evidence. |
+| A7 | Strict Raw and the four-kind channel Codec are implemented; other communication kinds, Definition, Security/Rules/Crypto remain future scope. Accepted capability architecture is distinct from implementation evidence. |
 | A8 | Node >=24.0.0, stable native APIs, ESM and Web Crypto; no obsolete-runtime compatibility pipeline/fallback. Development Node declarations use major 24. |
 | A9 | All ordinary first-party modules use TeqFW DI for internal, npm and provider dependencies; static imports only at application Composition Roots. No second dependency mechanism. |
 | A10 | Pure utility named exports have no redundant default-object duplicates. Dependency-bearing functions use supported injected producers, not classes solely for DI. |
@@ -54,7 +54,7 @@ Priority is correctness and security → simplicity → rapid evolution → avai
 | E1 | Momoa versus another maintained parser/tokenizer or a minimal lexical guard: exact duplicate, Unicode, numeric, grammar and resource-limit behavior on real negative fixtures. Satisfied for Raw by the implementation decision and tests below; future parser changes require requalification. |
 | E2 | Whether optional Ajv development-time generation saves enough complexity; exact generated module shape, helper closure, license inventory, reproducibility and TeqFW compatibility. Fixed shape checks must not claim full Draft 2020-12 validation. |
 | E3 | Preferred JOSE/canonicalize adapters: exact Ed25519/serialization/failure behavior, actual Node/Web Crypto interoperability and deterministic vectors. No library installed or runtime-qualified in this corrective task. |
-| E4 | Detailed public signatures/exports and ordinary external declaration resolution; artifact contents and first real Codec implementation must supply evidence. Existing full draft contracts retain future scope. |
+| E4 | Public decodeCommunication/encodeCommunication exports, named-producer DI and strict installed NodeNext declarations are qualified for the four-kind subset. Other public signatures/exports retain their implementation evidence gates. |
 | E5 | Production persistence, atomicity, clocks/suspension, browser/runtime qualification, independent endpoints and publication/release policy. Node 26 availability creates no qualification or new minimum. |
 
 Previous P1/P6 architecture is accepted in A12; P2's no-storage boundary remains accepted while its exact transition signatures remain future design. P3's mandatory Momoa/Ajv set is withdrawn. P5 distribution direction is selected as I2. P7 exact initial first-party manifest pins are superseded by I1; release readiness remains E5. P8 becomes I4, without authorizing executable Wire work in this corrective task.
@@ -80,6 +80,21 @@ decoding for Unicode/name comparison and one complete document materialization.
 No full handwritten JSON grammar, AST, parser dependency or schema framework.
 Tests cover exact decimal/exponent classification, bounded work, malformed grammar,
 Unicode, duplicates, frozen own-property materialization and installed DI consumers.
-The only production module is dependency-free; per TeqFW, it omits empty __deps__
+The Raw production module is dependency-free; per TeqFW, it omits empty __deps__
 metadata rather than inventing collaborators. Platform primitives are not npm modules.
 The package has no runtime dependencies; @teqfw/di 2.11.0 is the development test host.
+
+
+## Implemented Decision: First Communication Codec Slice
+
+The explicit First Communication Codec Slice task authorizes public codec producers
+for exactly channel.hello, channel.ready, channel.identity.query and channel.identity.
+[Codec contract](../code/codec.md) fixes fields, canonical scalars, errors and limits.
+A shared dependency-free Internal/Communication namespace supplies fixed validation;
+Codec injects it into both producers and Raw into decode only. Encode validates once,
+serializes a fresh null-prototype scalar record and computes exact token/byte bounds.
+No unused parser dependency, reparse, service wrapper, new runtime dependency, Ajv or
+JCS is justified. Real Container, artifact and declaration tests qualify this choice.
+Exact reviewed schemas and examples are committed with provenance/license for audit;
+neither is runtime-required by fixed checks, so neither ships in the npm artifact.
+Full communication coverage and Definition checks remain future work.

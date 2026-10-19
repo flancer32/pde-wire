@@ -49,3 +49,14 @@ Use `git+https://github.com/<owner>/<repository>.git#main` for unpublished first
 A committed lockfile records the concrete npm-selected commit/integrities. `npm ci` reproduces that selection. Query `git ls-remote <url> refs/heads/main`, explicitly refresh the named Git dependency (`npm update <name>` in the currently verified npm version), compare the resulting lock SHA with the queried revision and installed bytes, then run type/contract/DI/package checks. Recheck main after verification, commit changed lockfiles, and report a moving branch or mismatch instead of assuming install/update refreshed it. Core's `refresh:api` and `check:remote-main` commands provide the existing bounded example; no polling or CI framework is introduced.
 
 Wire has no first-party or other runtime dependency. Its committed lockfile records only the selected development host and tools. Namespace declarations/ordinary DI tokens do not require a Wire-owned Container or runtime dependency lookup.
+
+
+## Implemented Codec Dependency Choice
+
+The first communication slice uses explicit fixed checks for four flat closed kinds.
+Internal/Communication is injected as a Direct private namespace into both Codec
+producers; decode additionally injects existing Raw. No runtime package, schema
+compiler, JCS library or unused Raw encoder dependency is added. Exact source schemas
+and examples are committed for audit and test correspondence, with no runtime loader.
+The tarball therefore excludes authoring schemas and test-only fixtures. Node 24
+TextEncoder/JSON.stringify operate only on validated null-prototype scalar records.

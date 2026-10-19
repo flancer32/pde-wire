@@ -73,12 +73,18 @@ Failures block affected claims; localize implementation/integration/stale-source
 All W01–W04 obligations remain; only their actual covered portions may be reported in the first increment. W03 parser-unit coverage is preparation, not a normative W03 pass. The scenario map above remains authoritative for full allocation; no Security-sensitive group is marked complete before its implementation and required observations exist.
 
 
-## Current Raw-Only Evidence Boundary
+## Current Raw and Four-Kind Codec Evidence Boundary
 
-The dedicated Strict Raw JSON increment implements only the raw-byte/lexical
-foundation in [raw.md](../../code/raw.md), before the broader Codec increment above.
-Its unit/integration/packed-consumer tests exercise valid raw JSON portions of W01,
-unsigned lexical preparation for W03 and UTF-8/Unicode/numeric/limit portions of W04.
-None of W01, W03 or W04 is complete. No communication shape/cv, logical/header schema,
-Compact/base64url, signature, Definition, authority or replay gate is claimed.
-The original scenario map and all remaining acceptance obligations remain in force.
+[Raw](../../code/raw.md) implements byte/lexical foundations; [Codec](../../code/codec.md)
+implements only channel.hello, channel.ready, channel.identity.query and channel.identity.
+Tests qualify their complete field sets/types/cv, canonical Digest/UUID, immutable
+round trips, safe outbound serialization, explicit limits and real named-producer DI.
+Self-contained exact examples/schema correspondence and installed strict NodeNext
+consumers qualify this subset, including the accepted Node 24.0.0 API floor when run.
+
+This covers selected W01/W02 communication cases and raw/scalar/limit portions of W04;
+unsigned duplicate fixtures prepare W03 only. No W01–W04 group is complete. Remaining
+18 communication kinds, Definition, logical/header schemas, Compact/signatures, host
+authority/effects, replay, browser qualification and independent endpoint exchange
+retain their original obligations. The package cannot advertise complete cv:1
+interoperability from these four kinds. No broader conformance pass is asserted.

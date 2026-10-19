@@ -1,0 +1,394 @@
+{
+  "session.hello": {
+    "kind": "session.hello",
+    "lv": 1,
+    "gate": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "account": "11111111-1111-4111-8111-111111111111",
+    "desk": "11111111-1111-4111-8111-111111111111",
+    "attempt": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "mode": "new",
+    "establishment": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "g1Ms": 1000,
+    "priorAuthorization": null,
+    "gateKey": {
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "x": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    },
+    "deskKey": null,
+    "gateNonce": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  "session.challenge": {
+    "kind": "session.challenge",
+    "lv": 1,
+    "gate": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "account": "11111111-1111-4111-8111-111111111111",
+    "desk": "11111111-1111-4111-8111-111111111111",
+    "attempt": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "helloHash": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "deskKey": {
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "x": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    },
+    "deskNonce": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "d2Ms": 1000,
+    "d3Ms": 1000
+  },
+  "session.confirm": {
+    "kind": "session.confirm",
+    "lv": 1,
+    "gate": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "account": "11111111-1111-4111-8111-111111111111",
+    "desk": "11111111-1111-4111-8111-111111111111",
+    "attempt": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "helloHash": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "challengeHash": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "g4Ms": 1000
+  },
+  "trust.acceptance": {
+    "kind": "trust.acceptance",
+    "lv": 1,
+    "gate": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "account": "11111111-1111-4111-8111-111111111111",
+    "desk": "11111111-1111-4111-8111-111111111111",
+    "session": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "seq": "1",
+    "authorization": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "establishment": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "authorizationNonce": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "helloHash": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "challengeHash": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "confirmHash": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "initialGrants": [],
+    "approvalHash": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  "snapshot.revision": {
+    "kind": "snapshot.revision",
+    "lv": 1,
+    "gate": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "account": "11111111-1111-4111-8111-111111111111",
+    "desk": "11111111-1111-4111-8111-111111111111",
+    "session": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "seq": "1",
+    "authorization": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "check": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "view": "current",
+    "revision": "1",
+    "contentHash": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  "snapshot.publish": {
+    "kind": "snapshot.publish",
+    "lv": 1,
+    "gate": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "account": "11111111-1111-4111-8111-111111111111",
+    "desk": "11111111-1111-4111-8111-111111111111",
+    "session": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "seq": "1",
+    "authorization": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "revision": "1",
+    "snapshot": {
+      "operations": []
+    },
+    "contentHash": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  "snapshot.accepted": {
+    "kind": "snapshot.accepted",
+    "lv": 1,
+    "gate": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "account": "11111111-1111-4111-8111-111111111111",
+    "desk": "11111111-1111-4111-8111-111111111111",
+    "session": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "seq": "1",
+    "authorization": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "revision": "1",
+    "contentHash": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  "invocation.request": {
+    "kind": "invocation.request",
+    "lv": 1,
+    "gate": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "account": "11111111-1111-4111-8111-111111111111",
+    "desk": "11111111-1111-4111-8111-111111111111",
+    "session": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "seq": "1",
+    "authorization": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "invocation": "11111111-1111-4111-8111-111111111111",
+    "route": {
+      "office": "11111111-1111-4111-8111-111111111111",
+      "attempt": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    },
+    "operation": "read",
+    "operator": {
+      "id": "11111111-1111-4111-8111-111111111111"
+    },
+    "startMs": 1000,
+    "timeoutMs": 1000,
+    "arguments": {
+      "example": true
+    }
+  },
+  "invocation.result": {
+    "kind": "invocation.result",
+    "lv": 1,
+    "gate": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "account": "11111111-1111-4111-8111-111111111111",
+    "desk": "11111111-1111-4111-8111-111111111111",
+    "session": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "seq": "1",
+    "authorization": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "invocation": "11111111-1111-4111-8111-111111111111",
+    "route": {
+      "office": "11111111-1111-4111-8111-111111111111",
+      "attempt": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    },
+    "requestHash": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "outcome": "execution-success",
+    "evidence": {
+      "origin": "gate",
+      "reason": "example",
+      "effects": "none"
+    },
+    "data": {
+      "value": 7
+    }
+  },
+  "relationship.status": {
+    "kind": "relationship.status",
+    "lv": 1,
+    "gate": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "account": "11111111-1111-4111-8111-111111111111",
+    "desk": "11111111-1111-4111-8111-111111111111",
+    "session": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "seq": "1",
+    "authorization": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "check": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "recognized": true
+  },
+  "gate.observation": {
+    "kind": "gate.observation",
+    "lv": 1,
+    "gate": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "account": "11111111-1111-4111-8111-111111111111",
+    "desk": "11111111-1111-4111-8111-111111111111",
+    "session": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "seq": "1",
+    "authorization": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "invocation": "11111111-1111-4111-8111-111111111111",
+    "stage": "example",
+    "certainty": "confirmed",
+    "timeMs": 1000
+  },
+  "desk.observation": {
+    "kind": "desk.observation",
+    "lv": 1,
+    "gate": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "account": "11111111-1111-4111-8111-111111111111",
+    "desk": "11111111-1111-4111-8111-111111111111",
+    "session": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "seq": "1",
+    "authorization": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "invocation": "11111111-1111-4111-8111-111111111111",
+    "stage": "example",
+    "certainty": "confirmed",
+    "timeMs": 1000
+  },
+  "office.attach": {
+    "kind": "office.attach",
+    "cv": 1,
+    "connection": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "request": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "account": "11111111-1111-4111-8111-111111111111",
+    "office": "11111111-1111-4111-8111-111111111111"
+  },
+  "office.attached": {
+    "kind": "office.attached",
+    "cv": 1,
+    "connection": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "request": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "account": "11111111-1111-4111-8111-111111111111",
+    "office": "11111111-1111-4111-8111-111111111111"
+  },
+  "office.connected": {
+    "kind": "office.connected",
+    "cv": 1,
+    "connection": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  "office.registry.query": {
+    "kind": "office.registry.query",
+    "cv": 1,
+    "request": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "account": "11111111-1111-4111-8111-111111111111"
+  },
+  "office.registry": {
+    "kind": "office.registry",
+    "cv": 1,
+    "request": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "account": "11111111-1111-4111-8111-111111111111",
+    "mounts": []
+  },
+  "office.signout": {
+    "kind": "office.signout",
+    "cv": 1,
+    "request": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "connection": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "account": "11111111-1111-4111-8111-111111111111",
+    "office": "11111111-1111-4111-8111-111111111111"
+  },
+  "office.signedout": {
+    "kind": "office.signedout",
+    "cv": 1,
+    "request": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "connection": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "account": "11111111-1111-4111-8111-111111111111",
+    "office": "11111111-1111-4111-8111-111111111111"
+  },
+  "channel.hello": {
+    "kind": "channel.hello",
+    "cv": 1,
+    "channel": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  "channel.ready": {
+    "kind": "channel.ready",
+    "cv": 1,
+    "channel": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  "channel.identity.query": {
+    "kind": "channel.identity.query",
+    "cv": 1,
+    "channel": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "query": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  "channel.identity": {
+    "kind": "channel.identity",
+    "cv": 1,
+    "channel": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "query": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "desk": "11111111-1111-4111-8111-111111111111"
+  },
+  "gate.transit": {
+    "kind": "gate.transit",
+    "cv": 1,
+    "account": "11111111-1111-4111-8111-111111111111",
+    "office": "11111111-1111-4111-8111-111111111111",
+    "desk": "11111111-1111-4111-8111-111111111111",
+    "jws": "e30.e30.AA"
+  },
+  "office.transit": {
+    "kind": "office.transit",
+    "cv": 1,
+    "connection": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "account": "11111111-1111-4111-8111-111111111111",
+    "office": "11111111-1111-4111-8111-111111111111",
+    "desk": "11111111-1111-4111-8111-111111111111",
+    "jws": "e30.e30.AA"
+  },
+  "channel.transit": {
+    "kind": "channel.transit",
+    "cv": 1,
+    "channel": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "account": "11111111-1111-4111-8111-111111111111",
+    "office": "11111111-1111-4111-8111-111111111111",
+    "desk": "11111111-1111-4111-8111-111111111111",
+    "jws": "e30.e30.AA"
+  },
+  "gate.prepare": {
+    "kind": "gate.prepare",
+    "cv": 1,
+    "account": "11111111-1111-4111-8111-111111111111",
+    "office": "11111111-1111-4111-8111-111111111111",
+    "desk": "11111111-1111-4111-8111-111111111111",
+    "invocation": "11111111-1111-4111-8111-111111111111",
+    "route": {
+      "office": "11111111-1111-4111-8111-111111111111",
+      "attempt": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    },
+    "authorization": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "startMs": 1000,
+    "timeoutMs": 1000
+  },
+  "office.prepared": {
+    "kind": "office.prepared",
+    "cv": 1,
+    "connection": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "account": "11111111-1111-4111-8111-111111111111",
+    "office": "11111111-1111-4111-8111-111111111111",
+    "desk": "11111111-1111-4111-8111-111111111111",
+    "invocation": "11111111-1111-4111-8111-111111111111",
+    "route": {
+      "office": "11111111-1111-4111-8111-111111111111",
+      "attempt": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    },
+    "authorization": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "status": "ready",
+    "session": null
+  },
+  "gate.prepared": {
+    "kind": "gate.prepared",
+    "cv": 1,
+    "account": "11111111-1111-4111-8111-111111111111",
+    "office": "11111111-1111-4111-8111-111111111111",
+    "desk": "11111111-1111-4111-8111-111111111111",
+    "invocation": "11111111-1111-4111-8111-111111111111",
+    "route": {
+      "office": "11111111-1111-4111-8111-111111111111",
+      "attempt": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    },
+    "authorization": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "session": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "gateMs": 1250
+  },
+  "office.not-forwarded": {
+    "kind": "office.not-forwarded",
+    "cv": 1,
+    "connection": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "account": "11111111-1111-4111-8111-111111111111",
+    "office": "11111111-1111-4111-8111-111111111111",
+    "invocation": "11111111-1111-4111-8111-111111111111",
+    "requestHash": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "route": {
+      "office": "11111111-1111-4111-8111-111111111111",
+      "attempt": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    },
+    "reason": "example"
+  },
+  "office.observation": {
+    "kind": "office.observation",
+    "cv": 1,
+    "connection": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "account": "11111111-1111-4111-8111-111111111111",
+    "office": "11111111-1111-4111-8111-111111111111",
+    "invocation": "11111111-1111-4111-8111-111111111111",
+    "stage": "example",
+    "certainty": "confirmed"
+  },
+  "communication.unsupported": {
+    "kind": "communication.unsupported",
+    "cv": 1,
+    "layer": "communication",
+    "supported": [
+      1
+    ]
+  },
+  "admin.request": {
+    "kind": "admin.request",
+    "cv": 1,
+    "action": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "account": "11111111-1111-4111-8111-111111111111",
+    "desk": "11111111-1111-4111-8111-111111111111",
+    "expectedAuthorization": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "operation": "remove-gate"
+  },
+  "admin.evidence": {
+    "kind": "admin.evidence",
+    "cv": 1,
+    "action": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "account": "11111111-1111-4111-8111-111111111111",
+    "desk": "11111111-1111-4111-8111-111111111111",
+    "authorization": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "endpoint": "gate",
+    "operation": "remove-gate",
+    "result": "applied",
+    "reason": "example"
+  }
+}

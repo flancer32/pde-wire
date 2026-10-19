@@ -10,6 +10,7 @@ Defines implementation constraints and proposed executable contracts.
 ## Level Map
 
 - `AGENTS.md` — Local reading and editing instructions.
+- `codec.md` — Implemented four-kind public Codec contract and validation inventory.
 - `contracts.md` — Public exports, values, Codec/Security/Crypto and context/evidence signatures.
 - `di.md` — Proposed TeqFW identifiers, injected exports and host composition.
 - `overview.md` — Source/type conventions and design navigation.
@@ -19,7 +20,7 @@ Defines implementation constraints and proposed executable contracts.
 
 ## Level Boundary
 
-Capability architecture and `Pde_Wire_` are accepted; detailed executable proposals retain the gates in architecture/decisions.md. Only the strict internal Raw boundary is currently implemented; future capability contracts remain proposals.
+Capability architecture and `Pde_Wire_` are accepted; detailed executable proposals retain the gates in architecture/decisions.md. Strict internal Raw and the four-kind public communication Codec are implemented; remaining capability contracts remain proposals.
 
 ## Reading and Editing
 

@@ -1,0 +1,79 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {compose} from '../Composition.mjs';
+import {examples, kinds, limits, bytes} from '../Fixtures.mjs';
+
+const setup = async (raw, communication) => compose({substitutions: [
+    ['Pde_Wire_Internal_Raw$', raw], ['Pde_Wire_Internal_Communication', communication],
+]});
+test('decoder invokes the substituted Raw once with original input, then validates its complete result', async () => {
+    const input = {bytes: bytes('not actually parsed by the fake'), limits};
+    const parsed = {extension: 'retained by Raw'};
+    const result = Object.freeze({...examples['channel.hello']});
+    const calls = [];
+    const c = await setup({parse: value => {calls.push(['raw', value]); return parsed;}}, {
+        validate: value => {calls.push(['validate', value]); return result;},
+    });
+    const decode = await c.get('Pde_Wire_Codec__decodeCommunication$');
+    assert.equal(decode(input), result);
+    assert.deepEqual(calls, [['raw', input], ['validate', parsed]]);
+    assert.equal(calls[0][1], input);
+    assert.equal(calls[1][1], parsed);
+});
+for (const code of ['INVALID_INPUT', 'MALFORMED', 'LIMIT_EXCEEDED']) {
+    test(`decoder preserves ${code} Raw failure and never calls validation`, async () => {
+        let calls = 0;
+        const error = Object.assign(new Error('bounded'), {code});
+        const c = await setup({parse: () => {calls++; throw error;}}, {validate: () => assert.fail('validation after Raw failure')});
+        const decode = await c.get('Pde_Wire_Codec__decodeCommunication$');
+        assert.throws(() => decode({bytes: bytes('{}'), limits}), value => value === error);
+        assert.equal(calls, 1);
+    });
+}
+test('encoder validates before serialization and never calls Raw or mutates input', async () => {
+    const calls = [];
+    const c = await setup({parse: () => assert.fail('encoder must not reparse')}, {
+        readLimits: value => {assert.equal(value, limits); return limits;},
+        validate: value => {calls.push(value); return Object.freeze(Object.assign(Object.create(null), value));},
+    });
+    const encode = await c.get('Pde_Wire_Codec__encodeCommunication$');
+    for (const kind of kinds) {
+        const message = Object.freeze({...examples[kind]});
+        const output = encode({message, limits});
+        assert(output instanceof Uint8Array);
+        assert.deepEqual(JSON.parse(new TextDecoder().decode(output)), message);
+        assert.equal(calls.at(-1), message);
+        assert(Object.isFrozen(message));
+    }
+});
+test('encoder rejects local wrapper accessors without invoking them', async () => {
+    const c = await setup({}, {validate: () => assert.fail(), readLimits: () => assert.fail()});
+    const encode = await c.get('Pde_Wire_Codec__encodeCommunication$');
+    let reads = 0;
+    for (const input of [undefined, null, 1, [], {}, {message: {}},
+        {get message() {reads++; return {};}, limits}, {message: {}, get limits() {reads++; return limits;}}]) {
+        assert.throws(() => encode(input), {code: 'INVALID_INPUT'});
+    }
+    assert.equal(reads, 0);
+});
+test('encoder applies exact byte and token ceilings to the validated flat representation', async () => {
+    const c = await setup({}, {readLimits: value => value,
+        validate: value => Object.assign(Object.create(null), value)});
+    const encode = await c.get('Pde_Wire_Codec__encodeCommunication$');
+    for (const kind of kinds) {
+        const message = examples[kind];
+        const length = bytes(JSON.stringify(message)).length;
+        const maxTokens = 4 * Object.keys(message).length + 1;
+        const exact = {maxBytes: length, maxDepth: 1, maxTokens};
+        assert.equal(encode({message, limits: exact}).length, length);
+        for (const ceiling of [{...exact, maxBytes: length - 1}, {...exact, maxTokens: maxTokens - 1}]) {
+            assert.throws(() => encode({message, limits: ceiling}), {code: 'LIMIT_EXCEEDED'});
+        }
+    }
+});
+test('encoder preserves explicit validator errors, without encoding the rejected value', async () => {
+    const error = Object.assign(new Error('bounded'), {code: 'UNSUPPORTED'});
+    const c = await setup({}, {readLimits: value => value, validate: () => {throw error;}});
+    const encode = await c.get('Pde_Wire_Codec__encodeCommunication$');
+    assert.throws(() => encode({message: {toJSON: () => assert.fail()}, limits}), value => value === error);
+});

@@ -3,7 +3,7 @@
 - Path: `ctx/docs/code/contracts.md`
 - Changed: `20261019`
 
-**Accepted capability architecture:** Codec, Security, Rules and a replaceable Crypto provider. **Proposed detailed executable contracts:** exact signatures, provider requirements, exports and dependency details below still require their own approval; see [A12](../architecture/decisions.md). The [Raw contract](raw.md), JsonValue type and its three failure codes are now implemented. Other exports, signatures, DTOs and error codes below remain proposals. Read [architecture](../architecture/structure.md) and [state/time contracts](state-time.md) together. Wire shapes remain upstream-owned.
+**Accepted capability architecture:** Codec, Security, Rules and a replaceable Crypto provider. **Proposed detailed executable contracts:** exact signatures, provider requirements, exports and dependency details below still require their own approval; see [A12](../architecture/decisions.md). The [Raw contract](raw.md) and [four-kind Codec contract](codec.md) are implemented, including their types and INVALID_INPUT/MALFORMED/UNSUPPORTED/LIMIT_EXCEEDED codes. Remaining exports, full message unions and future DTOs below remain proposals. Read [architecture](../architecture/structure.md) and [state/time contracts](state-time.md) together. Wire shapes remain upstream-owned.
 
 ## Validation Boundaries
 
@@ -15,14 +15,14 @@ Do not apply those closed protocol schemas to arbitrary trusted internal JavaScr
 
 | Proposed package subpath | Public exports |
 | --- | --- |
-| `@flancer32/pde-wire/codec` | Named DI producers `decodeCommunication`, `encodeCommunication`, `checkDefinition`, returning pure callable products; no default export. |
+| `@flancer32/pde-wire/codec` | Implemented named DI producers `decodeCommunication`, `encodeCommunication` for the four channel kinds; proposed `checkDefinition`; no default export. |
 | `@flancer32/pde-wire/security` | Default constructor `Security`; methods listed below. |
 | `@flancer32/pde-wire/rules` | Named dependency-free pure functions in this document and [state/time](state-time.md); no default export. |
 | `@flancer32/pde-wire/crypto/webcrypto` | Default constructor `WebCrypto`, implementing the Crypto contract. |
 | `@flancer32/pde-wire` | Type-only named exports through the canonical root type map; no aggregate runtime that eagerly imports providers. |
 
 Explicit export paths map respectively to `src/Codec.mjs`, `src/Security.mjs`, `src/Rules.mjs`, `src/Runtime/WebCrypto.mjs`. Do not publish wildcard internal paths. Future packaging must verify usable per-subpath declaration resolution, while keeping root `types.d.ts` canonical; do not point every differently shaped subpath at an unrelated shared declaration merely to suppress checker errors.
-Types will include `JsonValue`, `LogicalMessage`, `CommunicationMessage`, `VerifiedLogical`, `PublicJwk`, `Limits`, `WireFailure`, `Crypto`, context/state/time DTOs and service aliases. Message unions mirror the pinned schemas without recreating a normative schema language. Only JsonValue and internal aliases required by Raw currently appear in types.d.ts; future capability types are not placeholders.
+Types will include `JsonValue`, `LogicalMessage`, `CommunicationMessage`, `VerifiedLogical`, `PublicJwk`, `Limits`, `WireFailure`, `Crypto`, context/state/time DTOs and service aliases. Message unions mirror the pinned schemas without recreating a normative schema language. types.d.ts implements JsonValue, Limits, WireFailure, exact ChannelCommunicationMessage and distinct Codec producer/product types. Full CommunicationMessage/LogicalMessage and future capability types are not exported as placeholders.
 
 `JsonValue` means null/boolean/finite binary64 number/well-formed Unicode string/array/plain own-property record, recursively. It excludes unsafe integer values, undefined, BigInt, accessors, functions, symbols, toJSON hooks, custom prototypes and cycles. Large exact integers are strings. Reject JavaScript inputs outside this domain before serialization; never invoke getters/toJSON or silently filter values. Trusted in-process callers must not pass hostile Proxies; type checks and DI do not sandbox malicious packages.
 `Uint8Array` inputs are copied before an async boundary; do not accept shared-memory-backed arrays. Returned arrays and JSON are detached, JSON deep-frozen; returned bytes are caller-owned copies (typed-array immutability is not assumed). No method mutates caller input, state, storage or authority. Methods perform no network/logging/transport work.
@@ -34,8 +34,8 @@ Types will include `JsonValue`, `LogicalMessage`, `CommunicationMessage`, `Verif
 ```js
 // Signature notation for injected callable products; synchronous.
 // Export-selected producers receive dependencies as specified in di.md.
-decodeCommunication({bytes, limits}); // Uint8Array -> CommunicationMessage
-encodeCommunication({message, limits}); // CommunicationMessage -> Uint8Array
+decodeCommunication({bytes, limits}); // implemented: Uint8Array -> ChannelCommunicationMessage (four kinds)
+encodeCommunication({message, limits}); // implemented: ChannelCommunicationMessage -> Uint8Array
 checkDefinition({definition, limits}); // -> DefinitionCheck
 ```
 
