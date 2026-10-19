@@ -1,45 +1,60 @@
 ---
 name: project-conventions
-description: Project-specific conventions for tasks in the @flancer32/pde-wire repository.
+description: Project-specific conventions. Use for every task in the @flancer32/pde-wire repository.
 ---
 
 # Project Conventions
 
 `AGENTS.md` overrides this file.
 
-## Repositories and Context
+## Repositories
 
-- The product repository is `flancer32/pde-wire`.
-- `ctx/` is reserved for cognitive context. Read its instructions and relevant documentation when available before changing product decisions.
-- If `ctx/` is a separate repository, inspect and manage its working tree independently.
-- Do not modify context unless the task requires a context change.
+- `flancer32/pde-wire` and its `ctx/` are one repository; inspect and manage their changes together.
+- `ctx/` is the authoritative package cognitive context. Read `ctx/AGENTS.md` and relevant documents before changing product or architecture decisions.
+- The sibling `../pde-skill/skills/pde-skill/` owns canonical PDE network semantics. Source provenance and the inspected baseline are recorded in `ctx/docs/architecture/sources.md`; the sibling is not a runtime dependency.
 
 ## Workflow
 
-- Inspect the affected working tree and existing conventions before changes.
-- Preserve existing architecture and terminology.
+- Work in the repository's `main` branch. This project rule overrides any GitHub-skill instruction to use a separate branch.
+- At the start of work, check upstream for the root repository and safely fast-forward local `main` when possible. `ctx/` shares this branch and needs no separate synchronization.
+- Before changes, inspect every affected working tree. Do not overwrite local changes or force synchronization across divergent history.
 - Do not commit or push unless the user requests it.
-- Explain the need before adding production dependencies.
+- When an `npm` or `git` operation is known in advance to require network access, request `sandbox_permissions: "require_escalated"` for the initial command.
+- Keep local read-only Git inspection and local npm checks in the sandbox when they do not need network or external system access.
+
+## Project-local skills
+
+- Before reading a project-local skill, inspect its directory entry with `ls -la` and resolve symlinks with `readlink -f` or an equivalent command. Skill entries may point into `node_modules`; check the target before concluding that a skill is absent.
 
 ## Communication
 
 - User: Russian; code, comments, documentation, commits, and identifiers: English.
 - Report changes, verification, and remaining risks.
 
-## Implementation
+## Project boundaries
 
-- Use Node.js ESM modules with the `.mjs` extension under `src/`.
-- Keep automated tests under `test/` with the `.test.mjs` suffix.
-- Maintain public package declarations in `types.d.ts`.
-- Keep local secrets in the ignored `.env`; document safe configuration examples in `.env.example`.
+- `@flancer32/pde-wire` supplies shared PDE Wire v1 formats, cryptography and protocol checks for Gate, Desk and Office; it is not an application or transport host.
+- Preserve Gate authorization, Desk Grants and Resource execution, and Office mediation under their existing owners. Protocol checks cannot grant authority or introduce automatic Invocation replay.
+- Follow `teqfw-platform` for package architecture and conventions. Keep runtime-specific composition in consuming hosts and Node-only discovery outside browser-reachable modules.
+- Use native `.mjs` source and the canonical root `types.d.ts`. Public APIs, adapters and the DI namespace remain subject to the decisions in `ctx/docs/architecture/decisions.md`.
 
 ## Validation
 
-- Run `npm test` and `npm run typecheck` after relevant changes.
-- Run `git diff --check` in every affected repository.
+- Run `npm test` and `npm run typecheck` for implementation, tests, type declarations or compiler configuration changes.
+- Run `teqfw-platform .` for source/unit-test topology changes; map `src/<path>.mjs` to `test/unit/<path>.test.mjs`, one production component per unit module. Declare exact exclusions with reasons; do not infer them.
+- Use `teqfw-esm-validator` and run `teqfw-esm-validator src` for source-module changes; exclude documentation, metadata and tests from this source-form check.
+- Use `adsm-ctx` and run `adsm-ctx validate` for cognitive-context changes. Keep durable verification specifications separate from run evidence.
+- Run `git diff --check` in every affected repository. Package checks alone do not establish PDE runtime conformance; use `ctx/docs/verification/product/wire-conformance.md` for evidence boundaries.
 
 ## GitHub
 
-- Run every `gh` command with `sandbox_permissions: "require_escalated"`.
+- Run every `gh` command with `sandbox_permissions: "require_escalated"`, because GitHub CLI credentials are stored in the OS keyring and are unavailable inside the sandbox.
 - Do not read, print, export, or replace tokens. Use `gh` for GitHub API operations.
-- Use actual line breaks in multiline GitHub text.
+- In all multiline text sent to GitHub, including issues and comments, use actual line breaks; never send literal `\n`.
+
+## Shared memory
+
+- `flancer32/ai-memo` is the shared cross-project issue tracker and memory. Source identity: `flancer32/pde-wire`; package issue resolver: `flancer32/pde-wire`.
+- Every issue must name the project or projects expected to resolve it. These conventions do not authorize automatic issue creation or messages to others.
+- Notes: `project/flancer32/pde-wire/`.
+- When referring to a commit in another repository, use its full GitHub URL: `https://github.com/vendor/name/commit/<sha>`.
