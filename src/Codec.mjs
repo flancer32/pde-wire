@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * @namespace Pde_Wire_Codec
- * @description Dependency-bearing producers for the eleven-kind Wire v1 channel and Office subset.
+ * @description Dependency-bearing producers for the seventeen-kind Wire v1 communication subset.
  */
 
 /**
@@ -13,7 +13,7 @@
 export function decodeCommunication({raw, communication}) {
     return function (input) {
         // Raw owns local input validation and all byte/lexical limits, once.
-        return communication.validate(raw.parse(input));
+        return communication.validate(raw.parse(input, ['startMs', 'timeoutMs', 'gateMs']));
     };
 }
 

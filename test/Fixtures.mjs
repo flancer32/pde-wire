@@ -3,7 +3,9 @@ export const examples = JSON.parse(await fs.readFile(new URL('./fixtures/wire-v1
 export const channelKinds = ['channel.hello', 'channel.ready', 'channel.identity.query', 'channel.identity'];
 export const officeKinds = ['office.connected', 'office.attach', 'office.attached', 'office.registry.query',
     'office.registry', 'office.signout', 'office.signedout'];
-export const kinds = [...channelKinds, ...officeKinds];
+export const transitKinds = ['gate.transit', 'office.transit', 'channel.transit'];
+export const preparationKinds = ['gate.prepare', 'office.prepared', 'gate.prepared'];
+export const kinds = [...channelKinds, ...officeKinds, ...transitKinds, ...preparationKinds];
 export const mount = Object.freeze({desk: 'abcdef01-abcd-7abc-8abc-0123456789ab',
     origin: 'https://desk.example:8443', office: 'abcdef01-abcd-1abc-9abc-0123456789ab',
     officeCode: 'home_office', mountCode: 'personal_desk'});

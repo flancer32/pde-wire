@@ -17,8 +17,8 @@ for (const kind of kinds) {
         for (const field of Object.keys(message)) {
             const missing = {...message}; delete missing[field];
             assert.throws(() => validate(missing), {code: 'MALFORMED'});
-            for (const value of [undefined, null, true, {}, ...(field === 'mounts' ? [0] : [[]]), 1n, Symbol('x'), () => 1,
-                ...(field === 'cv' ? ['1', 1.5] : [0, 1])]) {
+            for (const value of [undefined, ...(field === 'session' && kind === 'office.prepared' ? [] : [null]), true, {}, ...(field === 'mounts' ? [0] : [[]]), 1n, Symbol('x'), () => 1,
+                ...(field === 'cv' ? ['1', 1.5] : ['startMs', 'timeoutMs', 'gateMs'].includes(field) ? ['1', 1.5, -1] : [0, 1])]) {
                 assert.throws(() => validate({...message, [field]: value}), {code: 'MALFORMED'});
             }
         }
@@ -67,7 +67,7 @@ test('unsupported cv and kinds remain distinct from malformed control structures
     for (const cv of ['1', null, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
         assert.throws(() => validate({...examples['channel.hello'], cv}), {code: 'MALFORMED'});
     }
-    for (const message of [examples['gate.transit'], examples['channel.transit'],
+    for (const message of [examples['admin.request'], examples['office.observation'],
         {kind: 'future.message', cv: 1}, {kind: 'constructor', cv: 1}, {kind: '__proto__', cv: 1}]) {
         assert.throws(() => validate(message), {code: 'UNSUPPORTED'});
     }
@@ -231,4 +231,112 @@ test('outbound finite-shape accounting matches independent JSON byte/depth/token
     const long = registry([{...mount, origin: 'https://' + 'a'.repeat(1000000)}]);
     assert.throws(() => validate(long, limits), {code: 'LIMIT_EXCEEDED'});
     assert.equal(reads, 0);
+});
+
+test('opaque Compact lexical profile preserves segments without binary or signature interpretation', async () => {
+    const {validate} = await subject();
+    for (const kind of ['gate.transit', 'office.transit', 'channel.transit']) {
+        for (const jws of ['a.b.c', '_-.AA.B', 'e30.e30.AA', 'eyJhIjoxfQ.eyJiIjoyfQ.ABC_', 'AB.AB.AB']) {
+            const message = {...examples[kind], jws};
+            assert.equal(validate(message).jws, jws);
+            assert.equal(validate(message, jsonLimits(message)).jws, jws);
+        }
+        for (const jws of ['', 'a', 'a.b', 'a.b.c.d', '.b.c', 'a..c', 'a.b.', 'a.b.c=',
+            'a+.b.c', 'a/b.b.c', 'a.b.c\n', ' a.b.c', 'a.b.雪', 'a.b.c\u2028', null, 1]) {
+            assert.throws(() => validate({...examples[kind], jws}), {code: 'MALFORMED'});
+        }
+        assert.throws(() => validate({...examples[kind], jws: 'a'.repeat(1000000) + '.b.c'}, limits), {code: 'LIMIT_EXCEEDED'});
+    }
+});
+test('Route is closed, detached, frozen and consistent with enclosing Office in every preparation kind', async () => {
+    const {validate} = await subject();
+    let reads = 0;
+    for (const kind of ['gate.prepare', 'office.prepared', 'gate.prepared']) {
+        const input = structuredClone(examples[kind]);
+        input.route = Object.assign(Object.create(null), input.route);
+        const result = validate(input);
+        assert.notEqual(result.route, input.route);
+        assert(Object.isFrozen(result.route));
+        assert.equal(Object.getPrototypeOf(result.route), null);
+        assert.deepEqual({...result.route}, {...input.route});
+        assert.throws(() => {result.route.attempt = 'changed';}, TypeError);
+        input.route.attempt = '_'.repeat(42) + '8';
+        assert.equal(result.route.attempt, digest);
+        const route = examples[kind].route;
+        const invalid = [null, [], true, 1, new Date(), Object.create(route),
+            {...route, office: 'abcdef01-abcd-7abc-8abc-0123456789ab'},
+            {...route, office: route.office.toUpperCase().replace('1', 'A')},
+            {...route, attempt: digest.slice(0, -1) + 'B'}, {...route, attempt: digest + '='},
+            {...route, extra: true}, {...route, [Symbol('x')]: true},
+            {...route, toJSON() {reads++;}}, Object.defineProperty({...route}, 'hidden', {value: 1})];
+        for (const key of ['office', 'attempt']) {
+            const missing = {...route}; delete missing[key]; invalid.push(missing);
+            invalid.push(Object.defineProperty({...route}, key, {enumerable: true, get() {reads++;}}));
+            invalid.push(Object.defineProperty({...route}, key, {value: route[key], enumerable: false}));
+            for (const value of [null, 1, [], {}, undefined, true, Symbol('x')]) invalid.push({...route, [key]: value});
+        }
+        invalid.push(JSON.parse(JSON.stringify(route).slice(0, -1) + ',"__proto__":{"polluted":true}}'));
+        for (const route of invalid) assert.throws(() => validate({...examples[kind], route}), {code: 'MALFORMED'});
+        for (const field of ['account', 'office', 'desk', 'invocation']) {
+            assert.throws(() => validate({...examples[kind], [field]: 'invalid'}), {code: 'MALFORMED'});
+        }
+        assert.throws(() => validate({...examples[kind], authorization: digest.slice(0, -1) + 'B'}), {code: 'MALFORMED'});
+    }
+    assert.equal(reads, 0);
+    assert.equal(Object.prototype.polluted, undefined);
+});
+test('Millis accepts inclusive safe integer endpoints and zero timeout without consulting a clock', async () => {
+    const {validate} = await subject();
+    for (const [kind, field] of [['gate.prepare', 'startMs'], ['gate.prepare', 'timeoutMs'], ['gate.prepared', 'gateMs']]) {
+        for (const value of [0, 1, Number.MAX_SAFE_INTEGER]) {
+            const message = {...examples[kind], [field]: value};
+            assert.equal(validate(message, jsonLimits(message))[field], value);
+        }
+        for (const value of [-1, -0.5, 0.5, 1.5, NaN, Infinity, -Infinity, '0', null, 0n,
+            Number.MAX_SAFE_INTEGER + 1]) assert.throws(() => validate({...examples[kind], [field]: value}), {code: 'MALFORMED'});
+    }
+});
+test('office.prepared conditional status/session/reason semantics and exact Unicode output accounting', async () => {
+    const {validate} = await subject();
+    const sample = examples['office.prepared'];
+    const valid = [{...sample, session: null}, {...sample, session: digest}];
+    for (const reason of ['', '雪😀é', 'e\u0301', '"\\\b\t\n\f\r\u0000\u001f', '\u2028\u2029', String.fromCodePoint(...Array.from({length: 128}, (_, i) => i), 0x80, 0x7ff, 0x800, 0xd7ff, 0xe000, 0xffff, 0x10000, 0x10ffff), 'a'.repeat(20000)]) {
+        valid.push({...sample, status: 'failed', session: null, reason});
+    }
+    for (const message of valid) {
+        const exact = jsonLimits(message);
+        assert.deepEqual({...validate(message, exact), route: {...message.route}}, message);
+        for (const key of Object.keys(exact)) {
+            assert.throws(() => validate(message, {...exact, [key]: exact[key] - 1}), {code: 'LIMIT_EXCEEDED'});
+        }
+    }
+    for (const message of [{...sample, reason: ''}, {...sample, reason: undefined}, {...sample, status: 'failed'},
+        {...sample, status: 'failed', session: digest, reason: ''}, {...sample, status: 'unknown'},
+        {...sample, status: 1}, {...sample, session: false}, {...sample, session: digest.slice(0, -1) + 'B'},
+        ...[null, 1, {}, [], undefined, '\ud800', '\udfff', 'a\ud800b'].map(reason => ({...sample, status: 'failed', reason}))]) {
+        assert.throws(() => validate(message), {code: 'MALFORMED'});
+    }
+    assert.throws(() => validate({...sample, status: 'failed', reason: '雪'.repeat(1000000)}, limits), {code: 'LIMIT_EXCEEDED'});
+    assert.throws(() => validate({...examples['gate.prepared'], session: null}), {code: 'MALFORMED'});
+});
+
+test('new Digest roles retain canonical pad-bit and UUID lexical checks', async () => {
+    const {validate} = await subject();
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    for (const field of ['authorization', 'session', 'attempt']) {
+        for (let index = 0; index < alphabet.length; index++) {
+            const message = structuredClone(examples['gate.prepared']);
+            const target = field === 'attempt' ? message.route : message;
+            target[field] = '_'.repeat(42) + alphabet[index];
+            if (index % 4) assert.throws(() => validate(message), {code: 'MALFORMED'});
+            else assert.equal((field === 'attempt' ? validate(message).route : validate(message))[field], target[field]);
+        }
+    }
+    for (const kind of ['gate.transit', 'office.transit', 'channel.transit']) {
+        for (const field of ['account', 'office', 'desk']) {
+            for (const value of ['invalid', 'ABCDEF01-abcd-7abc-8abc-0123456789ab', examples[kind][field] + '\n']) {
+                assert.throws(() => validate({...examples[kind], [field]: value}), {code: 'MALFORMED'});
+            }
+        }
+    }
 });

@@ -134,3 +134,16 @@ test('malformed UTF-8, overlong sequences, encoded surrogates, truncation and BO
     const padded = new Uint8Array([255, 48, 255]);
     assert.equal(raw.parse({bytes: padded.subarray(1, 2), limits}), 0);
 });
+
+test('optional exact root integer fields retain numeric evidence without changing Resource numbers', async () => {
+    const raw = await (await compose()).get('Pde_Wire_Internal_Raw$');
+    const exact = text => raw.parse({bytes: encoder.encode(text), limits}, ['time']);
+    for (const token of ['0', '-0', '1.0', '10e-1', '9007199254740991']) {
+        assert.equal(exact(`{"time":${token}}`).time, Number(token));
+    }
+    for (const token of ['-1', '1.5', '1.00000000000000001', '1e-4000', '-1e-4000', '9007199254740991.1']) {
+        assert.throws(() => exact(`{"time":${token}}`), {code: 'MALFORMED'});
+    }
+    assert.equal(exact('{"nested":{"time":1.00000000000000001},"other":1e-4000}').nested.time, 1);
+    assert.throws(() => exact('{"\\u0074ime":1.00000000000000001}'), {code: 'MALFORMED'});
+});

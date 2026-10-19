@@ -1,4 +1,4 @@
-# Implemented Eleven-Kind Communication Codec
+# Implemented Seventeen-Kind Communication Codec
 
 - Path: `ctx/docs/code/codec.md`
 - Changed: `20261019`
@@ -14,7 +14,7 @@ decodeCommunication({bytes, limits}); // -> SupportedCommunicationMessage
 encodeCommunication({message, limits}); // -> Uint8Array
 ```
 
-Only `cv:1` and the following eleven closed objects are implemented:
+Only `cv:1` and the following seventeen closed objects are implemented:
 
 | Kind / normative $defs entry | Exact required own fields |
 | --- | --- |
@@ -27,26 +27,32 @@ Only `cv:1` and the following eleven closed objects are implemented:
 | office.registry.query | kind, cv, request, account |
 | office.registry | kind, cv, request, account, mounts |
 | office.signout / office.signedout | kind, cv, request, connection, account, office |
+| gate.transit | kind, cv, account, office, desk, jws |
+| office.transit | kind, cv, connection, account, office, desk, jws |
+| channel.transit | kind, cv, channel, account, office, desk, jws |
+| gate.prepare | kind, cv, account, office, desk, invocation, route, authorization, startMs, timeoutMs |
+| office.prepared | kind, cv, connection, account, office, desk, invocation, route, authorization, status, session; reason only when failed |
+| gate.prepared | kind, cv, account, office, desk, invocation, route, authorization, session, gateMs |
 
-This implements 11 communication kinds out of the normative 22-kind cv:1 profile. It cannot establish
+This implements 17 communication kinds out of the normative 22-kind cv:1 profile. It cannot establish
 complete cv:1 interoperability for a Gate, Office or Desk. No other kind is partly
 handled, forwarded, repaired or automatically answered. Structural validation
 establishes no channel readiness, identity, trust, authorization or delivery.
-Definition checking, signatures, JWS, Crypto/JCS, replay/session Rules, routing,
-transport, storage and remaining eleven kinds are unimplemented.
+Definition checking, signatures, full JWS security processing, Crypto/JCS, replay/session Rules, routing,
+transport, storage and remaining five kinds are unimplemented.
 
 ## Shape, Scalars and Data
 
 Internal/Communication exposes fixed private checks shared through DI by both
-Codec producers. Its correspondence test checks all eleven complete schema entries and MountView,
+Codec producers. Its correspondence test checks all seventeen complete schema entries, Route and MountView,
 required/property lists, additionalProperties:false and scalar references against
 [the exact reviewed source](../architecture/sources.md#codec-artifact-snapshot).
 No runtime schema compiler, Ajv, generic registry or second schema language exists.
 
-kind is the exact selected string and cv is numeric 1. channel/query/connection/request are exactly
+kind is the exact selected string and cv is numeric 1. channel/query/connection/request/authorization/attempt/session Digests are exactly
 43 ASCII base64url characters encoding 32 bytes, without padding; the final sextet
 has zero low two bits (one of AEIMQUYcgkosw048). This fully enforces canonical
-encoding, not just the schema's lexical prefilter. desk/account/office match the exact lowercase
+encoding, not just the schema's lexical prefilter. desk/account/office/invocation match the exact lowercase
 8-4-4-4-12 hexadecimal UUID shape. No version or variant restriction is added;
 canonical v1/v4/v7 and other schema-permitted nibbles are accepted.
 
@@ -82,14 +88,14 @@ member order and whitespace have no canonicalization or byte reproduction promis
 
 limits requires own data maxBytes/maxDepth/maxTokens positive safe integers, without
 defaults. Decode uses Raw's exact conventions. Flat messages have depth 1 and
-4n+1 tokens for n fields. Registry has depth 2 with empty mounts, depth 3 otherwise.
+4n+1 tokens for n fields. Preparation has depth 2 and 4n+9 tokens, including its two-field Route; failed reason adds four tokens. Registry has depth 2 with empty mounts, depth 3 otherwise.
 For m MountViews it has 22 tokens when m=0 and 21+22m tokens otherwise. Each MountView
 adds a 21-token five-field object and the applicable array comma. Equality passes.
 
 Encode passes validated ceilings to Internal/Communication. It checks known-shape
 depth/tokens from the own array length before walking elements, then incrementally
 accounts for exact JSON punctuation, property names and escaped scalar byte lengths.
-All accepted scalars are ASCII. An origin's length is checked against the remaining
+Reasons permit well-formed Unicode; output accounting counts exact UTF-8 and JSON escapes incrementally. An origin's length is checked against the remaining
 byte allowance before URL parsing/escaping. No hidden maximum is imposed. Validation
 and all ceilings complete before the detached output graph is allocated. There is
 no generic recursive object walker, schema runtime or encode/decode round trip.
@@ -105,7 +111,7 @@ unknown data conforms to any unimplemented schema. For an unsupported kind it me
 only that this implementation does not handle that kind. It proves no cryptographic
 authentication, sender/channel trust or validity for processing by another component.
 Raw parsing success does not validate that kind's required fields or full structure.
-No version negotiation, automatic fallback or validation of the remaining eleven kinds
+No version negotiation, automatic fallback or validation of the remaining five kinds
 is performed. Missing/non-string/empty kind, missing/wrong-type/noninteger cv and invalid container shape are MALFORMED.
 LIMIT_EXCEEDED identifies explicit byte/depth/token ceilings. Checks fail at the
 first observed failure; a raw ceiling may precede a later shape/version error.
@@ -122,7 +128,12 @@ and Direct selected exports are producers, not decoders/encoders.
 
 Root types.d.ts remains canonical and type-only. It preserves the exact four-kind
 ChannelCommunicationMessage union, adds seven Office interfaces/OfficeCommunicationMessage,
-MountView, Code/Origin aliases and the exact eleven-kind SupportedCommunicationMessage.
+MountView, Code/Origin aliases and the exact seventeen-kind SupportedCommunicationMessage.
+The original seven-kind OfficeCommunicationMessage also remains valid and unchanged.
+New GateTransit/OfficeTransit/ChannelTransit/GatePrepare/GatePrepared interfaces and
+status-discriminated OfficePrepared expose Route, JWS and Millis. OfficePrepared
+ready has Digest|null session and forbids reason; failed has null session and required
+string reason. Decoded Route members are readonly. TypeScript supplements runtime checks.
 DecodeCommunication returns the widened union; consumers must narrow by kind before
 assuming channel-only fields. EncodeCommunication accepts the same combined union.
 Registry arrays and entries are readonly. Limits, WireFailure and distinct
@@ -145,3 +156,42 @@ no Person approval, Gate–Desk trust, Grants, Operator Permissions or usable Se
 Session. Gate/Office own authenticated account-scoped discovery and current topology.
 Codec performs no CSRF, transport, persistence, allocation, retries or follow-up
 messages. checkCommunicationContext remains unimplemented.
+
+
+## Transit and Structural Preparation
+
+JWS is opaque: exactly three nonempty ASCII base64url-character segments separated
+by two periods, without padding or whitespace. Codec preserves every character,
+including noncanonical binary pad bits and placeholder signatures permitted by the
+lexical schema. It never decodes headers/payloads, verifies signatures, computes
+requestHash or relays data. Full strict binary/profile checks belong to Security.
+
+Route is exactly {office:UUID,attempt:Digest}, accepts ordinary/null-prototype data
+records and rejects extras, getters, hooks, symbols, hidden members and custom
+prototypes. All three preparation kinds require route.office === message.office.
+Outputs contain detached frozen Routes; no attempt is generated or persisted.
+
+Millis is an integer in [0,Number.MAX_SAFE_INTEGER]; zero timeout is valid. Codec
+requests exact nonnegative integer-token checks for top-level startMs/timeoutMs/gateMs
+from Raw before native numeric materialization. Thus 1.00000000000000001 and 1e-4000
+cannot round into valid Millis. Integral decimal/exponent forms and negative zero
+are preserved under JSON numeric semantics. Generic Raw Resource fractions retain
+ordinary binary64 behavior. No clock, deadline, rounding or saturation is introduced.
+
+OfficePrepared ready permits null or a Digest session and forbids reason. Failed
+requires session:null and a well-formed Unicode string reason, including the empty
+string. No reason enum or protocol-wide length bound is added. gate.prepared always
+requires a Digest session. Outbound unbounded strings receive a cheap length check
+before lexical inspection; exact escaped UTF-8 counting stops at the caller ceiling
+without intermediate encoded buffers or large escaped strings. Copying and final
+serialization follow successful shape and limit checks.
+
+These are structural DTO checks. Gate owns the frozen pending Invocation and its
+live correlation, session/authorization truth, original clock continuity and sole
+dispatch guard. Office/Desk own delivery and Admission checks. A valid prepare DTO
+is no dispatch; gate.prepared grants no execution authority or Admission; transit
+is no verified logical message. No transport, retry or host-state effect occurs.
+
+The five remaining unsupported kinds are office.not-forwarded, office.observation,
+communication.unsupported, admin.request and admin.evidence. UNSUPPORTED certifies
+none of their structure. Complete cv:1 interoperability remains unclaimed.

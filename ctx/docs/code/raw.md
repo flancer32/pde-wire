@@ -52,6 +52,14 @@ restricted resulting JSON value domain. `1e-4000` underflows to zero and is acce
 number domain and implemented JsonValue contract together; no arbitrary absolute bound
 is applied to genuine supported fractions. Exact larger integers belong in strings.
 
+The optional internal second parse argument integerFields selects decoded root
+property names whose numeric tokens must denote exact nonnegative safe integers.
+Codec supplies startMs, timeoutMs and gateMs. This reuses the existing decimal/exponent
+classification before conversion: 1.00000000000000001 and 1e-4000 reject in those fields,
+but remain accepted in ordinary Raw parsing. Escaped field names work identically;
+nested Resource numbers and unspecified fields retain the original behavior. There
+is no second raw parse, schema dispatch, clock access or generic parser framework.
+
 Native materialization preserves own data properties named `__proto__`, `constructor`
 and `prototype`; it does not perform assignment to inherited setters. Every returned
 object/array is deeply frozen using an iterative worklist. Scalars retain native
@@ -70,6 +78,6 @@ ceiling first. Processing is bounded by supplied limits, not a wall-time promise
 
 Codec must still check message versions/shapes/closed fields, canonical scalars and
 Definition semantics. Security must still check exact JWS segments, headers, expected
-signer and signatures. Raw does not check base64url. The eleven-kind Codec checks Digest/UUID/Code/Origin fields and nested MountViews; JCS,
+signer and signatures. Raw does not check base64url. The seventeen-kind Codec checks Digest/UUID/Code/Origin/Millis, opaque JWS framing, nested MountViews/Routes and preparation conditions; JCS,
 Crypto, replay, authority and host effects remain unimplemented. Tests cover raw lexical portions/preparation of W01/W03/W04 only;
 there is no full Wire conformance claim.

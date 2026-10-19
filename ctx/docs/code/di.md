@@ -19,8 +19,8 @@ The selected prefix is `Pde_Wire_`. Installed metadata uses `teqfw.fw.di.namespa
 | --- | --- |
 | `Pde_Wire_Rules` | Direct namespace of dependency-free named pure functions. No default collection. |
 | `Pde_Wire_Rules__advanceReplay` | Direct named function; no invocation during injection. |
-| `Pde_Wire_Codec__decodeCommunication$` | Implemented named producer returning the synchronous eleven-kind decode function with Raw/Communication injected. |
-| `Pde_Wire_Codec__encodeCommunication$` | Implemented named producer returning the synchronous eleven-kind encode function with Communication injected. checkDefinition remains proposed. |
+| `Pde_Wire_Codec__decodeCommunication$` | Implemented named producer returning the synchronous seventeen-kind decode function with Raw/Communication injected. |
+| `Pde_Wire_Codec__encodeCommunication$` | Implemented named producer returning the synchronous seventeen-kind encode function with Communication injected. checkDefinition remains proposed. |
 | `Pde_Wire_Security$` | Default constructed service with explicit Crypto, raw/schema and JCS dependencies. No key/session custody. |
 | `Pde_Wire_Api_Crypto$` | Contract token mapped by host preprocessor to `Pde_Wire_Runtime_WebCrypto$` or another implementation; no permissive placeholder. |
 | `Pde_Wire_Api_WebCrypto` | Explicit qualified host Crypto capability mapped to a host named export or producer product, never an unselected namespace. |
@@ -130,4 +130,4 @@ The public ESM subpath @flancer32/pde-wire/codec exposes these producer definiti
 for standard imports and type inspection. Direct named DI resolution returns the
 same producer identity; `$` invokes it with its export-scoped dependencies and returns
 the callable. Do not use an imported producer as though it were the decoder itself.
-See [Codec](codec.md) for the exact eleven-kind capability boundary.
+See [Codec](codec.md) for the exact seventeen-kind capability boundary.

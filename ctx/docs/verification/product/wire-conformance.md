@@ -73,18 +73,18 @@ Failures block affected claims; localize implementation/integration/stale-source
 All W01–W04 obligations remain; only their actual covered portions may be reported in the first increment. W03 parser-unit coverage is preparation, not a normative W03 pass. The scenario map above remains authoritative for full allocation; no Security-sensitive group is marked complete before its implementation and required observations exist.
 
 
-## Current Raw and Eleven-Kind Codec Evidence Boundary
+## Current Raw and Seventeen-Kind Codec Evidence Boundary
 
 [Raw](../../code/raw.md) implements byte/lexical foundations; [Codec](../../code/codec.md)
-implements the four channel and seven Office connection/registry/signout kinds (11/22).
-Tests qualify their complete field sets/types/cv, canonical Digest/UUID/Code/Origin, nested closed MountViews, immutable
+implements the four channel, seven Office connection/registry/signout, three transit and three preparation kinds (17/22).
+Tests qualify their complete field sets/types/cv, canonical Digest/UUID/Code/Origin, nested closed MountViews/Routes, opaque JWS preservation, exact Millis tokens, conditional OfficePrepared, immutable
 round trips, safe outbound serialization, explicit limits and real named-producer DI.
 Self-contained exact examples/schema correspondence and installed strict NodeNext
 consumers qualify this subset, including the accepted Node 24.0.0 API floor when run.
 
 This covers selected W01/W02 communication cases and raw/scalar/limit portions of W04;
 unsigned duplicate fixtures prepare W03 only. No W01–W04 group is complete. Remaining
-eleven communication kinds, Definition, logical/header schemas, Compact/signatures, host
+five communication kinds, Definition, logical/header schemas, Compact signature verification, host
 authority/effects, replay, browser qualification and independent endpoint exchange
 retain their original obligations. The package cannot advertise complete cv:1
-interoperability from these eleven kinds. No broader conformance pass is asserted.
+interoperability from these seventeen kinds. No broader conformance pass is asserted.

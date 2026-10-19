@@ -38,15 +38,16 @@ assert.deepEqual(Object.keys(codec).sort(), ['__deps__', 'decodeCommunication', 
 const examples = JSON.parse(await fs.readFile('examples.json', 'utf8'));
 for (const kind of ['channel.hello', 'channel.ready', 'channel.identity.query', 'channel.identity',
     'office.connected', 'office.attach', 'office.attached', 'office.registry.query', 'office.registry',
-    'office.signout', 'office.signedout']) {
+    'office.signout', 'office.signedout', 'gate.transit', 'office.transit', 'channel.transit',
+    'gate.prepare', 'office.prepared', 'gate.prepared']) {
     const message = examples[kind];
     const output = encode({message, limits});
     const result = decode({bytes: output, limits});
-    assert.deepEqual({...result}, message);
+    assert.deepEqual(JSON.parse(JSON.stringify(result)), message);
     assert(Object.isFrozen(result));
-    const exact = {maxBytes: output.length, maxDepth: kind === 'office.registry' ? 2 : 1,
-        maxTokens: kind === 'office.registry' ? 22 : 4 * Object.keys(message).length + 1};
-    assert.deepEqual({...decode({bytes: encode({message, limits: exact}), limits: exact})}, message);
+    const exact = {maxBytes: output.length, maxDepth: kind === 'office.registry' || message.route ? 2 : 1,
+        maxTokens: kind === 'office.registry' ? 22 : 4 * Object.keys(message).length + 1 + (message.route ? 8 : 0)};
+    assert.deepEqual(JSON.parse(JSON.stringify(decode({bytes: encode({message, limits: exact}), limits: exact}))), message);
     for (const invalid of [{...message, extension: true}, {...message, [Object.hasOwn(message, 'channel') ? 'channel' :
             Object.hasOwn(message, 'connection') ? 'connection' : 'request']: 'A'.repeat(42) + 'B'}]) {
         assert.throws(() => encode({message: invalid, limits}), {code: 'MALFORMED'});
@@ -59,7 +60,7 @@ for (const version of ['1', '4', '7']) {
     assert.equal(decode({bytes: encode({message, limits}), limits}).desk, message.desk);
     assert.throws(() => encode({message: {...message, desk: message.desk.toUpperCase()}, limits}), {code: 'MALFORMED'});
 }
-for (const message of [examples['office.transit'], {...examples['channel.hello'], cv: 2}]) {
+for (const message of [examples['office.observation'], {...examples['channel.hello'], cv: 2}]) {
     assert.throws(() => encode({message, limits}), {code: 'UNSUPPORTED'});
     assert.throws(() => decode({bytes: new TextEncoder().encode(JSON.stringify(message)), limits}), {code: 'UNSUPPORTED'});
 }
@@ -106,3 +107,45 @@ registry.mounts[0].origin = 'https://changed.example';
 registry.mounts.reverse();
 assert.deepEqual(JSON.parse(JSON.stringify(result)), before);
 console.log(`Installed Codec consumer passed on ${process.version}`);
+
+// This installed host has neither checkout; all data comes from the copied examples.
+for (const kind of ['gate.transit', 'office.transit', 'channel.transit']) {
+    for (const jws of ['a.b.c', '_-.AA.B', 'AB.AB.AB']) {
+        assert.equal(decode({bytes: encode({message: {...examples[kind], jws}, limits}), limits}).jws, jws);
+    }
+    for (const jws of ['a.b', 'a..c', 'a.b.c=', 'a.b.c\n', 'a.雪.c']) {
+        assert.throws(() => encode({message: {...examples[kind], jws}, limits}), {code: 'MALFORMED'});
+    }
+}
+for (const kind of ['gate.prepare', 'office.prepared', 'gate.prepared']) {
+    const message = structuredClone(examples[kind]);
+    const result = decode({bytes: encode({message, limits}), limits});
+    assert(Object.isFrozen(result.route));
+    assert.notEqual(result.route, message.route);
+    message.route.attempt = 'changed';
+    assert.equal(result.route.attempt, examples[kind].route.attempt);
+    assert.throws(() => encode({message: {...examples[kind], route: {...examples[kind].route, office: mount.office}}, limits}), {code: 'MALFORMED'});
+}
+const prepared = examples['office.prepared'];
+for (const message of [{...prepared, session: 'A'.repeat(43)},
+    ...['', '雪😀é', '"\\\n\u0000'].map(reason => ({...prepared, status: 'failed', reason}))]) {
+    const output = encode({message, limits});
+    const text = JSON.stringify(message);
+    const exact = {maxBytes: new TextEncoder().encode(text).length, maxDepth: 2,
+        maxTokens: text.match(/"(?:[^"\\]|\\.)*"|[{}\[\]:,]|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null/g).length};
+    assert.equal(output.length, exact.maxBytes);
+    assert.deepEqual(JSON.parse(JSON.stringify(decode({bytes: encode({message, limits: exact}), limits: exact}))), message);
+    for (const key of Object.keys(exact)) {
+        const smaller = {...exact, [key]: exact[key] - 1};
+        assert.throws(() => encode({message, limits: smaller}), {code: 'LIMIT_EXCEEDED'});
+        assert.throws(() => decode({bytes: output, limits: smaller}), {code: 'LIMIT_EXCEEDED'});
+    }
+}
+for (const message of [{...prepared, reason: ''}, {...prepared, status: 'failed'},
+    {...prepared, status: 'failed', session: 'A'.repeat(43), reason: ''}, {...prepared, status: 'other'}]) {
+    assert.throws(() => encode({message, limits}), {code: 'MALFORMED'});
+    assert.throws(() => decode({bytes: new TextEncoder().encode(JSON.stringify(message)), limits}), {code: 'MALFORMED'});
+}
+const rounded = JSON.stringify(examples['gate.prepare']).replace('"startMs":1000', '"startMs":1.00000000000000001');
+assert.throws(() => decode({bytes: new TextEncoder().encode(rounded), limits}), {code: 'MALFORMED'});
+console.log('Installed transit/preparation consumer passed');

@@ -1,6 +1,6 @@
 import type {JsonValue, ChannelCommunicationMessage, ChannelIdentity, SupportedCommunicationMessage, OfficeCommunicationMessage, OfficeRegistry, MountView,
     OfficeConnected, OfficeAttach, OfficeAttached, OfficeRegistryQuery, OfficeSignout, OfficeSignedout,
-    Code, Origin, Digest, UUID, Limits,
+    Code, Origin, Digest, UUID, Limits, JWS, Millis, Route, GateTransit, OfficeTransit, ChannelTransit, GatePrepare, OfficePrepared, GatePrepared,
     DecodeCommunication, EncodeCommunication, DecodeCommunicationProducer, EncodeCommunicationProducer,
     RawBoundary, CommunicationValidator, WireFailureCode} from '@flancer32/pde-wire';
 import {decodeCommunication, encodeCommunication, __deps__} from '@flancer32/pde-wire/codec';
@@ -33,7 +33,22 @@ const registry: OfficeRegistry = {kind: 'office.registry', cv: 1, request: diges
 const signout: OfficeSignout = {...attach, kind: 'office.signout'};
 const signedout: OfficeSignedout = {...signout, kind: 'office.signedout'};
 const offices: OfficeCommunicationMessage[] = [connected, attach, attached, query, registry, signout, signedout];
-const supported: SupportedCommunicationMessage[] = [...channels, ...offices];
+const route: Route = {office: uuid, attempt: digest};
+const jws: JWS = 'a.b.c';
+const time: Millis = 0;
+const gateTransit: GateTransit = {kind: 'gate.transit', cv: 1, account: uuid, office: uuid, desk: uuid, jws};
+const officeTransit: OfficeTransit = {...gateTransit, kind: 'office.transit', connection: digest};
+const channelTransit: ChannelTransit = {...gateTransit, kind: 'channel.transit', channel: digest};
+const prepare: GatePrepare = {kind: 'gate.prepare', cv: 1, account: uuid, office: uuid, desk: uuid,
+    invocation: uuid, route, authorization: digest, startMs: time, timeoutMs: time};
+const ready: OfficePrepared = {kind: 'office.prepared', cv: 1, account: uuid, office: uuid, desk: uuid,
+    connection: digest, invocation: uuid, route, authorization: digest, status: 'ready', session: null};
+const candidate: OfficePrepared = {...ready, session: digest};
+const failed: OfficePrepared = {...ready, status: 'failed', session: null, reason: ''};
+const gatePrepared: GatePrepared = {kind: 'gate.prepared', cv: 1, account: uuid, office: uuid, desk: uuid,
+    invocation: uuid, route, authorization: digest, session: digest, gateMs: time};
+const supported: SupportedCommunicationMessage[] = [...channels, ...offices, gateTransit, officeTransit,
+    channelTransit, prepare, ready, candidate, failed, gatePrepared];
 for (const message of supported) {
     const decoded: SupportedCommunicationMessage = decode({bytes: encode({message, limits}), limits});
     if (decoded.kind === 'channel.identity') {
@@ -59,7 +74,7 @@ if (decoded.kind === 'office.registry') {
 }
 // @ts-expect-error ChannelCommunicationMessage remains the exact original four-kind union.
 const officeAsChannel: ChannelCommunicationMessage = connected;
-// @ts-expect-error Exactly eleven kinds are implemented; transit remains unsupported.
+// @ts-expect-error Transit requires its correlation labels and Compact string.
 const transit: SupportedCommunicationMessage = {kind: 'office.transit', cv: 1};
 // @ts-expect-error MountView requires all five fields.
 const missingMount: MountView = {desk: uuid, origin, office: uuid, officeCode: codeValue};
@@ -79,3 +94,47 @@ encode({message: {kind: 'channel.hello', cv: 1, channel: 'A'.repeat(43), extra: 
 const rawIdentifier: 'Pde_Wire_Internal_Raw$' = __deps__.decodeCommunication.raw;
 const code: WireFailureCode = 'UNSUPPORTED';
 void [value, invalid, mistaken, unsupported, rawIdentifier, code];
+
+if (decoded.kind === 'office.prepared') {
+    const correlation: Route = decoded.route;
+    // @ts-expect-error Decoded nested Route is readonly.
+    correlation.attempt = digest;
+    if (decoded.status === 'failed') {
+        const reason: string = decoded.reason;
+        const session: null = decoded.session;
+        void [reason, session];
+    } else {
+        const session: Digest | null = decoded.session;
+        const reason: undefined = decoded.reason;
+        void [reason, session];
+    }
+}
+if (decoded.kind === 'gate.prepare') {
+    const time: Millis = decoded.timeoutMs;
+    void time;
+}
+if (decoded.kind === 'gate.transit') {
+    const compact: JWS = decoded.jws;
+    void compact;
+}
+// @ts-expect-error Route requires attempt.
+const incompleteRoute: Route = {office: uuid};
+// @ts-expect-error Fresh Route is closed.
+const extraRoute: Route = {...route, extra: true};
+// @ts-expect-error Ready forbids reason.
+const readyReason: OfficePrepared = {...ready, reason: ''};
+// @ts-expect-error Failed requires reason.
+const missingReason: OfficePrepared = {...ready, status: 'failed'};
+// @ts-expect-error Failed requires null session.
+const failedSession: OfficePrepared = {...failed, session: digest};
+// @ts-expect-error Selected Gate session cannot be null.
+const missingSession: GatePrepared = {...gatePrepared, session: null};
+// @ts-expect-error Preparation has no arguments field.
+const extraPrepare: GatePrepare = {...prepare, arguments: {}};
+// @ts-expect-error Preparation requires Route.
+encode({message: {kind: 'gate.prepare', cv: 1, account: uuid, office: uuid, desk: uuid,
+    invocation: uuid, authorization: digest, startMs: 0, timeoutMs: 0}, limits});
+type Remaining = 'office.not-forwarded' | 'office.observation' | 'communication.unsupported' | 'admin.request' | 'admin.evidence';
+type AssertNever<T extends never> = T;
+type NoRemainingKinds = AssertNever<Extract<SupportedCommunicationMessage['kind'], Remaining>>;
+void [incompleteRoute, extraRoute, readyReason, missingReason, failedSession, missingSession, extraPrepare];

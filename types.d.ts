@@ -63,12 +63,49 @@ export interface OfficeSignedout {
 }
 export type OfficeCommunicationMessage = OfficeConnected | OfficeAttach | OfficeAttached |
     OfficeRegistryQuery | OfficeRegistry | OfficeSignout | OfficeSignedout;
-/** Exactly eleven implemented cv:1 kinds, not the complete normative 22-kind profile. */
-export type SupportedCommunicationMessage = ChannelCommunicationMessage | OfficeCommunicationMessage;
+/** Opaque Compact JWS; lexical acceptance does not verify its signature. */
+export type JWS = string;
+/** Runtime requires a nonnegative safe integer. */
+export type Millis = number;
+export interface Route {readonly office: UUID; readonly attempt: Digest}
+export interface GateTransit {
+    readonly kind: 'gate.transit'; readonly cv: 1;
+    readonly account: UUID; readonly office: UUID; readonly desk: UUID; readonly jws: JWS;
+}
+export interface OfficeTransit {
+    readonly kind: 'office.transit'; readonly cv: 1; readonly connection: Digest;
+    readonly account: UUID; readonly office: UUID; readonly desk: UUID; readonly jws: JWS;
+}
+export interface ChannelTransit {
+    readonly kind: 'channel.transit'; readonly cv: 1; readonly channel: Digest;
+    readonly account: UUID; readonly office: UUID; readonly desk: UUID; readonly jws: JWS;
+}
+export interface GatePrepare {
+    readonly kind: 'gate.prepare'; readonly cv: 1; readonly account: UUID; readonly office: UUID;
+    readonly desk: UUID; readonly invocation: UUID; readonly route: Route; readonly authorization: Digest;
+    readonly startMs: Millis; readonly timeoutMs: Millis;
+}
+interface OfficePreparedBase {
+    readonly kind: 'office.prepared'; readonly cv: 1; readonly connection: Digest;
+    readonly account: UUID; readonly office: UUID; readonly desk: UUID; readonly invocation: UUID;
+    readonly route: Route; readonly authorization: Digest;
+}
+export type OfficePrepared = OfficePreparedBase & (
+    {readonly status: 'ready'; readonly session: Digest | null; readonly reason?: never} |
+    {readonly status: 'failed'; readonly session: null; readonly reason: string}
+);
+export interface GatePrepared {
+    readonly kind: 'gate.prepared'; readonly cv: 1; readonly account: UUID; readonly office: UUID;
+    readonly desk: UUID; readonly invocation: UUID; readonly route: Route; readonly authorization: Digest;
+    readonly session: Digest; readonly gateMs: Millis;
+}
+/** Exactly seventeen implemented cv:1 kinds, not the complete normative 22-kind profile. */
+export type SupportedCommunicationMessage = ChannelCommunicationMessage | OfficeCommunicationMessage |
+    GateTransit | OfficeTransit | ChannelTransit | GatePrepare | OfficePrepared | GatePrepared;
 export type DecodeCommunication = (input: {readonly bytes: Uint8Array; readonly limits: Limits}) => SupportedCommunicationMessage;
 export type EncodeCommunication = (input: {readonly message: SupportedCommunicationMessage; readonly limits: Limits}) => Uint8Array;
 /** Structural collaborator contracts keep public declarations independent of private sources. */
-export interface RawBoundary {parse(input: {readonly bytes: Uint8Array; readonly limits: Limits}): JsonValue}
+export interface RawBoundary {parse(input: {readonly bytes: Uint8Array; readonly limits: Limits}, integerFields?: readonly string[]): JsonValue}
 export interface CommunicationValidator {
     validate(message: unknown, limits?: Limits): SupportedCommunicationMessage;
     readLimits(limits: unknown): Limits;

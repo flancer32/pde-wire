@@ -37,9 +37,10 @@ export default class Raw {
 
         /**
          * @param {string} text
+         * @param {boolean} integerOnly
          * @returns {void}
          */
-        const number = function (text) {
+        const number = function (text, integerOnly) {
             // The lexical scanner has already checked JSON number syntax. Work and
             // storage are linear in the input, never in the exponent's numeric value.
             const match = /^-?(\d+)(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/.exec(text);
@@ -58,6 +59,7 @@ export default class Raw {
             let end = digits.length;
             while (digits[end - 1] === '0') end--;
             const shift = exponent - fraction.length + digits.length - end;
+            if (integerOnly && (shift < 0 || text[0] === '-')) fail('MALFORMED');
             if (shift >= 0) {
                 const length = end + shift;
                 if (length > 16 || (length === 16 &&
@@ -71,9 +73,10 @@ export default class Raw {
 
         /**
          * @param {unknown} input Own data properties bytes and limits; ordinary, nonshared Uint8Array.
+         * @param {ReadonlyArray<string>} [integerFields] Root numeric fields requiring exact nonnegative integer tokens.
          * @returns {Pde_Wire_Internal_JsonValue}
          */
-        this.parse = function (input) {
+        this.parse = function (input, integerFields = []) {
             const bytes = field(input, 'bytes');
             const limits = field(input, 'limits');
             const maxBytes = field(limits, 'maxBytes');
@@ -101,6 +104,7 @@ export default class Raw {
             /** @type {(Set<string>|null)[]} */
             const stack = [];
             const lexeme = /-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?|true|false|null/y;
+            let rootField = '';
             let tokens = 0;
             for (let i = 0; i < text.length;) {
                 const c = text[i];
@@ -136,12 +140,13 @@ export default class Raw {
                         if (!keys) fail('MALFORMED');
                         if (keys.has(value)) fail('MALFORMED');
                         keys.add(value);
+                        if (stack.length === 1) rootField = value;
                     }
                 } else {
                     lexeme.lastIndex = i;
                     const match = lexeme.exec(text);
                     if (!match) fail('MALFORMED');
-                    if (c === '-' || (c >= '0' && c <= '9')) number(match[0]);
+                    if (c === '-' || (c >= '0' && c <= '9')) number(match[0], stack.length === 1 && integerFields.includes(rootField));
                     i = lexeme.lastIndex;
                 }
             }
