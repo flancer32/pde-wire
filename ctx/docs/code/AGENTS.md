@@ -18,7 +18,7 @@ Defines implementation constraints and proposed executable contracts.
 
 ## Level Boundary
 
-All executable proposals await human architectural approval. Keep source/type/runtime changes outside this documentation task.
+Capability architecture and `Pde_Wire_` are accepted; detailed executable proposals retain the gates in architecture/decisions.md. Keep source/type/runtime changes outside this documentation-only task.
 
 ## Reading and Editing
 

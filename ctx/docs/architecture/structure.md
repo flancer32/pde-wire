@@ -3,7 +3,7 @@
 - Path: `ctx/docs/architecture/structure.md`
 - Changed: `20261019`
 
-**PROPOSED — awaiting human architectural approval.** Module/export choices refine the accepted [boundaries](overview.md); they are not implemented.
+Codec/Security/Rules and replaceable Crypto architecture are **accepted** under [A12](decisions.md). Physical module/export details and exact signatures remain proposed; no Wire functionality is implemented.
 
 ## Dependency Direction
 

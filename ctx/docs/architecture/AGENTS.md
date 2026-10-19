@@ -18,7 +18,7 @@ Refines product scope into package responsibilities and reviewable design.
 
 ## Level Boundary
 
-Preserve canonical PDE authority; proposed exports/providers/state mechanisms are not accepted contracts.
+Preserve canonical PDE authority; capability split/provider architecture and prefix are accepted, but proposed detailed exports/provider/state-helper signatures retain their owning approval gates.
 
 ## Reading and Editing
 

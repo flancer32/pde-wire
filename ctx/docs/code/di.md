@@ -3,7 +3,7 @@
 - Path: `ctx/docs/code/di.md`
 - Changed: `20261019`
 
-**ACCEPTED:** all ordinary first-party modules receive internal, npm and provider dependencies through TeqFW DI. Static imports are confined to application Composition Roots. **PROPOSED — awaiting human architectural approval:** concrete Wire identifiers, exports and signatures below.
+**ACCEPTED:** all ordinary first-party modules receive internal, npm and provider dependencies through TeqFW DI. Static imports are confined to application Composition Roots. **ACCEPTED:** `Pde_Wire_` and replaceable Crypto provider architecture. Exact identifiers/provider/export signatures below remain **PROPOSED** where not explicitly selected; see [A12](../architecture/decisions.md).
 
 ## Verified Upstream Contract
 
@@ -13,7 +13,7 @@ Namespace matching uses the longest prefix, converts remaining underscore-separa
 
 ## Proposed Tokens and Exports
 
-Recommend future metadata `teqfw.fw.di.namespaces:[{prefix:'Pde_Wire_',path:'src',ext:'.mjs'}]`. No metadata/export map is installed by this task.
+The selected prefix is `Pde_Wire_`. Future metadata may use `teqfw.fw.di.namespaces:[{prefix:'Pde_Wire_',path:'src',ext:'.mjs'}]` once actual packaged modules exist. No metadata/export map is installed by this task.
 
 | Identifier | Resolution and use |
 | --- | --- |

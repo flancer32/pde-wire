@@ -3,7 +3,7 @@
 - Path: `ctx/docs/code/contracts.md`
 - Changed: `20261019`
 
-**PROPOSED — awaiting human architectural approval.** Every export, signature, DTO and error code below is a design proposal. No source or declaration implements it. Read [architecture](../architecture/structure.md) and [state/time contracts](state-time.md) together. Wire shapes remain upstream-owned.
+**Accepted capability architecture:** Codec, Security, Rules and a replaceable Crypto provider. **Proposed detailed executable contracts:** exact signatures, provider requirements, exports and dependency details below still require their own approval; see [A12](../architecture/decisions.md). Every export, signature, DTO and error code below is a design proposal. No source or declaration implements it. Read [architecture](../architecture/structure.md) and [state/time contracts](state-time.md) together. Wire shapes remain upstream-owned.
 
 ## Surface and Value Rules
 
