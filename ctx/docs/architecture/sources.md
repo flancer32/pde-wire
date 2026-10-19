@@ -96,7 +96,7 @@ is needed by Raw; fixture bytes/license remain excluded from npm pack.
 
 ## Codec Artifact Snapshot
 
-The seventeen-kind Codec reuses the same licensed reviewed baseline, commit
+The twenty-two-kind Codec reuses the same licensed reviewed baseline, commit
 [5f7dc8d51309eee92310883ad39f1bf4b96e566d](https://github.com/flancer32/pde-skill/commit/5f7dc8d51309eee92310883ad39f1bf4b96e566d),
 verified against upstream main before implementation. resources/wire-v1/source.json
 records repository, commit, original path, SHA-256, destination and Apache-2.0 license
@@ -113,12 +113,12 @@ need no schema loading at runtime, so schemas, examples, manifest and fixture li
 copies stay outside npm. The owned package LICENSE ships normally. Future runtime
 schema/meta-schema work must apply the artifact distribution policy above.
 
-All seventeen schema entries, MountView/Route and referenced Digest/UUID/Code/Origin/JWS/Millis definitions
+All twenty-two schema entries, MountView/Route and referenced Digest/UUID/Code/Origin/JWS/Millis definitions
 are checked in test/integration/codec.test.mjs. A test-only recursive evaluator reads
 the committed schema keywords to drive positive/negative correspondence independently
 of production field inventories; the [implemented inventory](../code/codec.md)
 adds normative prose Digest pad-bit correctness and semantic exact URL.origin
-comparison beyond the scalar schemas' lexical prefilters. The Office and transit/preparation expansions
+comparison beyond the scalar schemas' lexical prefilters. The Office, transit/preparation and final diagnostic/administrative expansions
 change no artifact bytes or provenance; the same licensed revision still owns them.
 Independent installed tests copy examples only into their temporary test host; they
 never consult sibling source or download protocol artifacts.

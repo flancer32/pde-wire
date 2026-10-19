@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * @namespace Pde_Wire_Codec
- * @description Dependency-bearing producers for the seventeen-kind Wire v1 communication subset.
+ * @description Dependency-bearing producers for the complete structural Wire v1 communication profile.
  */
 
 /**

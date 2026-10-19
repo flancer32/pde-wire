@@ -53,7 +53,7 @@ Wire has no first-party or other runtime dependency. Its committed lockfile reco
 
 ## Implemented Codec Dependency Choice
 
-The communication Codec uses explicit fixed checks for seventeen closed kinds, including
+The communication Codec uses explicit fixed checks for twenty-two closed kinds, including
 MountView arrays. It extends the initial four-kind validator without a schema runtime.
 Internal/Communication is injected as a Direct private namespace into both Codec
 producers; decode additionally injects existing Raw. No runtime package, schema

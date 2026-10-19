@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * @namespace Pde_Wire_Internal_Communication
- * @description Fixed seventeen-kind communication shapes derived from the reviewed Wire v1 schemas.
+ * @description Fixed twenty-two-kind communication shapes derived from the reviewed Wire v1 schemas.
  */
 
 /** @param {Pde_Wire_FailureCode} code @returns {never} */
@@ -56,23 +56,34 @@ const scalar = function (key, value) {
     }
     if (key === 'session' && value === null) return;
     if (typeof value !== 'string') fail('MALFORMED');
-    if (['channel', 'query', 'connection', 'request', 'authorization', 'attempt', 'session'].includes(key)) {
+    if (['channel', 'query', 'connection', 'request', 'authorization', 'attempt', 'session',
+        'requestHash', 'action', 'expectedAuthorization'].includes(key)) {
         // 256 bits: the final sextet's low two bits must be zero.
         if (value.length !== 43 || !/^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/.test(value)) fail('MALFORMED');
-    } else if (['desk', 'account', 'office', 'invocation'].includes(key)) {
+    } else if (['desk', 'account', 'office', 'invocation', 'targetOffice'].includes(key)) {
         if (value.length !== 36 ||
             !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value)) fail('MALFORMED');
-    } else if (key === 'officeCode' || key === 'mountCode') {
+    } else if (['officeCode', 'mountCode', 'grant'].includes(key)) {
         if (value.length > 32 || !/^[a-z]/.test(value) || /[^a-z0-9_]/.test(value)) fail('MALFORMED');
     } else if (key === 'jws') {
         // Opaque lexical Compact envelope only: no binary decoding or verification.
         if (/[^A-Za-z0-9_.-]/.test(value) || !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(value)) {
             fail('MALFORMED');
         }
-    } else if (key === 'reason') {
+    } else if (key === 'reason' || key === 'stage') {
         if (!value.isWellFormed()) fail('MALFORMED');
     } else if (key === 'status') {
         if (value !== 'ready' && value !== 'failed') fail('MALFORMED');
+    } else if (key === 'certainty') {
+        if (!['confirmed', 'inferred', 'unknown', 'contradictory'].includes(value)) fail('MALFORMED');
+    } else if (key === 'layer') {
+        if (value !== 'communication' && value !== 'logical') fail('MALFORMED');
+    } else if (key === 'operation') {
+        if (!['remove-gate', 'remove-desk', 'reassociate', 'set-grants'].includes(value)) fail('MALFORMED');
+    } else if (key === 'endpoint') {
+        if (value !== 'gate' && value !== 'desk') fail('MALFORMED');
+    } else if (key === 'result') {
+        if (!['applied', 'rejected', 'unknown'].includes(value)) fail('MALFORMED');
     } else if (key === 'origin') {
         // The schema is only a lexical prefilter. Exact origin equality rejects
         // normalization (IDNs, case, default ports, whitespace, paths, escapes).
@@ -138,25 +149,43 @@ export function validate(message, limits) {
             break;
         case 'gate.prepared': fields = ['kind', 'cv', 'account', 'office', 'desk', 'invocation', 'route',
             'authorization', 'session', 'gateMs']; break;
+        case 'office.not-forwarded': fields = ['kind', 'cv', 'connection', 'account', 'office', 'invocation',
+            'requestHash', 'route', 'reason']; break;
+        case 'office.observation': fields = ['kind', 'cv', 'connection', 'account', 'office', 'invocation',
+            'stage', 'certainty']; break;
+        case 'communication.unsupported': fields = ['kind', 'cv', 'layer', 'supported']; break;
+        case 'admin.request':
+            fields = ['kind', 'cv', 'action', 'account', 'desk', 'expectedAuthorization', 'operation'];
+            if (descriptors.operation?.value === 'reassociate') fields.push('targetOffice');
+            if (descriptors.operation?.value === 'set-grants') fields.push('grants');
+            break;
+        case 'admin.evidence': fields = ['kind', 'cv', 'action', 'account', 'desk', 'authorization',
+            'endpoint', 'operation', 'result', 'reason']; break;
         default: return fail('UNSUPPORTED');
     }
     if (Reflect.ownKeys(descriptors).length !== fields.length ||
         fields.some(key => !Object.hasOwn(descriptors, key))) fail('MALFORMED');
 
-    const mounts = descriptors.mounts?.value;
-    const registry = kind === 'office.registry';
-    if (registry && (!Array.isArray(mounts) || Object.getPrototypeOf(mounts) !== Array.prototype)) fail('MALFORMED');
-    // A genuine ordinary array has an own data length; never read element values.
-    const count = registry ? Object.getOwnPropertyDescriptor(mounts, 'length')?.value : 0;
-    const preparation = fields.includes('route');
-    const depth = registry ? (count ? 3 : 2) : preparation ? 2 : 1;
-    // Replacing a scalar token with a two-member Route object adds eight tokens.
-    const tokens = registry ? 22 + 21 * count + Math.max(0, count - 1) :
-        4 * fields.length + 1 + (preparation ? 8 : 0);
+    const arrayKey = fields.find(key => ['mounts', 'grants', 'supported'].includes(key));
+    const array = arrayKey ? descriptors[arrayKey].value : null;
+    if (arrayKey && (!Array.isArray(array) || Object.getPrototypeOf(array) !== Array.prototype)) fail('MALFORMED');
+    // Genuine ordinary arrays have an own data length; do not read elements yet.
+    const count = arrayKey ? Object.getOwnPropertyDescriptor(array, 'length')?.value : 0;
+    const registry = arrayKey === 'mounts';
+    const hasRoute = fields.includes('route');
+    const depth = registry ? (count ? 3 : 2) : hasRoute || arrayKey ? 2 : 1;
+    // Each nested value replaces one scalar token in the flat object formula.
+    const tokens = 4 * fields.length + 1 + (hasRoute ? 8 : 0) +
+        (arrayKey ? 1 + (registry ? 21 : 1) * count + Math.max(0, count - 1) : 0);
     if (limits && (depth > limits.maxDepth || tokens > limits.maxTokens || count > limits.maxBytes)) {
         fail('LIMIT_EXCEEDED');
     }
-    if (registry && Reflect.ownKeys(mounts).length !== count + 1) fail('MALFORMED');
+    if (arrayKey && Reflect.ownKeys(array).length !== count + 1) fail('MALFORMED');
+    if (arrayKey === 'supported' && count !== 1) fail('MALFORMED');
+    if (kind === 'admin.evidence') {
+        const owner = ['remove-gate', 'reassociate'].includes(descriptors.operation.value) ? 'gate' : 'desk';
+        if (descriptors.endpoint.value !== owner) fail('MALFORMED');
+    }
 
     if ((kind === 'office.prepared' && descriptors.status.value === 'failed' && descriptors.session.value !== null) ||
         (kind === 'gate.prepared' && descriptors.session.value === null)) fail('MALFORMED');
@@ -189,9 +218,9 @@ export function validate(message, limits) {
         addBytes(2 + Math.max(0, names.length - 1)); // braces and commas
         for (const key of names) {
             addBytes(key.length + 3); // quoted ASCII name and colon
-            if (key === 'mounts' || key === 'route') continue;
+            if (key === arrayKey || key === 'route') continue;
             const value = data[key].value;
-            // Cheap lower bound before inspecting unbounded Origin/JWS/reason strings.
+            // Cheap lower bound before inspecting unbounded Origin/JWS/reason/stage strings.
             if (limits && typeof value === 'string' && value.length > limits.maxBytes - byteLength) {
                 fail('LIMIT_EXCEEDED');
             }
@@ -204,16 +233,26 @@ export function validate(message, limits) {
     };
     checkScalars(descriptors, fields);
     const mountFields = ['desk', 'origin', 'office', 'officeCode', 'mountCode'];
-    if (registry) {
+    if (arrayKey) {
+        const seen = new Set();
         addBytes(2 + Math.max(0, count - 1)); // brackets and commas
         for (let index = 0; index < count; index++) {
-            const element = Object.getOwnPropertyDescriptor(mounts, String(index));
+            const element = Object.getOwnPropertyDescriptor(array, String(index));
             if (!element || !Object.hasOwn(element, 'value') || !element.enumerable) fail('MALFORMED');
-            checkScalars(record(element.value, mountFields), mountFields);
+            if (registry) checkScalars(record(element.value, mountFields), mountFields);
+            else if (arrayKey === 'supported') {
+                if (element.value !== 1) fail('MALFORMED');
+                addBytes(1);
+            } else {
+                scalar('grant', element.value);
+                if (seen.has(element.value)) fail('MALFORMED');
+                seen.add(element.value);
+                stringBytes(element.value);
+            }
         }
     }
     const routeFields = ['office', 'attempt'];
-    const route = preparation ? record(descriptors.route.value, routeFields) : null;
+    const route = hasRoute ? record(descriptors.route.value, routeFields) : null;
     if (route) {
         checkScalars(route, routeFields);
         if (route.office.value !== descriptors.office.value) fail('MALFORMED');
@@ -221,13 +260,13 @@ export function validate(message, limits) {
     // All fields and all ceilings passed. Plain synchronous inputs cannot change
     // during this copy; hostile Proxies/compromised intrinsics are outside the model.
     const result = copy(descriptors, fields);
-    if (registry) {
+    if (arrayKey) {
         const output = [];
         for (let index = 0; index < count; index++) {
-            const element = Object.getOwnPropertyDescriptor(mounts, String(index));
-            output.push(Object.freeze(copy(Object.getOwnPropertyDescriptors(element?.value), mountFields)));
+            const element = Object.getOwnPropertyDescriptor(array, String(index));
+            output.push(registry ? Object.freeze(copy(Object.getOwnPropertyDescriptors(element?.value), mountFields)) : element?.value);
         }
-        result.mounts = Object.freeze(output);
+        result[arrayKey] = Object.freeze(output);
     }
     if (route) result.route = Object.freeze(copy(route, routeFields));
     return /** @type {Pde_Wire_SupportedCommunicationMessage} */ (Object.freeze(result));

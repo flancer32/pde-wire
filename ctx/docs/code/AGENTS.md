@@ -10,7 +10,7 @@ Defines implementation constraints, current executable contracts and future prop
 ## Level Map
 
 - `AGENTS.md` — Local reading and editing instructions.
-- `codec.md` — Implemented seventeen-kind public Codec contract and validation inventory.
+- `codec.md` — Implemented twenty-two-kind public Codec contract and validation inventory.
 - `contracts.md` — Public exports, values, Codec/Security/Crypto and context/evidence signatures.
 - `di.md` — Implemented Raw/Codec identifiers and proposed future bindings, injected exports and host composition.
 - `overview.md` — Source/type conventions and design navigation.
@@ -20,7 +20,7 @@ Defines implementation constraints, current executable contracts and future prop
 
 ## Level Boundary
 
-Capability architecture and `Pde_Wire_` are accepted; detailed executable proposals retain the gates in architecture/decisions.md. Strict internal Raw and the seventeen-kind public communication Codec are implemented; remaining capability contracts remain proposals.
+Capability architecture and `Pde_Wire_` are accepted; detailed executable proposals retain the gates in architecture/decisions.md. Strict internal Raw and the twenty-two-kind public communication Codec are implemented; remaining capability contracts remain proposals.
 
 ## Reading and Editing
 

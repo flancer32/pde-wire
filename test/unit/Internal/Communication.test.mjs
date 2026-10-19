@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {compose} from '../../Composition.mjs';
-import {examples, kinds, limits, digest, mount, registry, jsonLimits} from '../../Fixtures.mjs';
+import {examples, kinds, limits, digest, mount, registry, jsonLimits, finalValid, finalInvalid} from '../../Fixtures.mjs';
 
 const subject = async () => (await compose()).get('Pde_Wire_Internal_Communication');
 for (const kind of kinds) {
@@ -67,7 +67,7 @@ test('unsupported cv and kinds remain distinct from malformed control structures
     for (const cv of ['1', null, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
         assert.throws(() => validate({...examples['channel.hello'], cv}), {code: 'MALFORMED'});
     }
-    for (const message of [examples['admin.request'], examples['office.observation'],
+    for (const message of [
         {kind: 'future.message', cv: 1}, {kind: 'constructor', cv: 1}, {kind: '__proto__', cv: 1}]) {
         assert.throws(() => validate(message), {code: 'UNSUPPORTED'});
     }
@@ -251,7 +251,7 @@ test('opaque Compact lexical profile preserves segments without binary or signat
 test('Route is closed, detached, frozen and consistent with enclosing Office in every preparation kind', async () => {
     const {validate} = await subject();
     let reads = 0;
-    for (const kind of ['gate.prepare', 'office.prepared', 'gate.prepared']) {
+    for (const kind of ['gate.prepare', 'office.prepared', 'gate.prepared', 'office.not-forwarded']) {
         const input = structuredClone(examples[kind]);
         input.route = Object.assign(Object.create(null), input.route);
         const result = validate(input);
@@ -277,10 +277,10 @@ test('Route is closed, detached, frozen and consistent with enclosing Office in 
         }
         invalid.push(JSON.parse(JSON.stringify(route).slice(0, -1) + ',"__proto__":{"polluted":true}}'));
         for (const route of invalid) assert.throws(() => validate({...examples[kind], route}), {code: 'MALFORMED'});
-        for (const field of ['account', 'office', 'desk', 'invocation']) {
+        for (const field of ['account', 'office', 'desk', 'invocation'].filter(key => Object.hasOwn(examples[kind], key))) {
             assert.throws(() => validate({...examples[kind], [field]: 'invalid'}), {code: 'MALFORMED'});
         }
-        assert.throws(() => validate({...examples[kind], authorization: digest.slice(0, -1) + 'B'}), {code: 'MALFORMED'});
+        assert.throws(() => validate({...examples[kind], [kind === 'office.not-forwarded' ? 'requestHash' : 'authorization']: digest.slice(0, -1) + 'B'}), {code: 'MALFORMED'});
     }
     assert.equal(reads, 0);
     assert.equal(Object.prototype.polluted, undefined);
@@ -338,5 +338,81 @@ test('new Digest roles retain canonical pad-bit and UUID lexical checks', async 
                 assert.throws(() => validate({...examples[kind], [field]: value}), {code: 'MALFORMED'});
             }
         }
+    }
+});
+
+test('final five kinds enforce conditional fields, scalar enums and ordered unique Grants', async () => {
+    const {validate} = await subject();
+    for (const message of finalValid()) {
+        const before = structuredClone(message);
+        const result = validate(message, jsonLimits(message));
+        assert.deepEqual(JSON.parse(JSON.stringify(result)), before);
+        assert.deepEqual(message, before);
+        assert(Object.isFrozen(result));
+        for (const field of ['grants', 'supported', 'route'].filter(key => Object.hasOwn(message, key))) {
+            assert.notEqual(result[field], message[field]);
+            assert(Object.isFrozen(result[field]));
+        }
+        for (const key of Object.keys(jsonLimits(message))) {
+            const exact = jsonLimits(message);
+            if (exact[key] > 1) assert.throws(() => validate(message, {...exact, [key]: exact[key] - 1}), {code: 'LIMIT_EXCEEDED'});
+        }
+    }
+    for (const message of finalInvalid()) assert.throws(() => validate(message), {code: 'MALFORMED'});
+});
+test('primitive arrays reject every unsafe own representation without executing hooks', async () => {
+    const {validate} = await subject();
+    let reads = 0;
+    for (const [sample, key, value] of [[examples['communication.unsupported'], 'supported', 1],
+        [{...examples['admin.request'], operation: 'set-grants'}, 'grants', 'a']]) {
+        const invalid = [new Array(1), [value, , value], Object.assign([value], {extra: true}),
+            Object.assign([value], {[Symbol('x')]: true}), Object.assign([value], {toJSON() {reads++;}}),
+            Object.defineProperty([value], 'hidden', {value: true}),
+            Object.defineProperty([value], '0', {enumerable: false}),
+            Object.defineProperty([value], '0', {enumerable: true, get() {reads++;}}),
+            Object.setPrototypeOf([value], {toJSON() {reads++;}}), Object.setPrototypeOf([value], null)];
+        for (const array of invalid) assert.throws(() => validate({...sample, [key]: array}), {code: 'MALFORMED'});
+        const input = [value];
+        const result = validate({...sample, [key]: input});
+        input[0] = 'changed';
+        assert.equal(result[key][0], value);
+        assert.throws(() => result[key].push(value), TypeError);
+        const huge = new Array(1000000);
+        Object.defineProperty(huge, '0', {get() {reads++;}});
+        assert.throws(() => validate({...sample, [key]: huge}, limits), {code: 'LIMIT_EXCEEDED'});
+    }
+    assert.equal(reads, 0);
+});
+test('new text fields preserve Unicode without normalization, bound large strings, reject ill-formed text and getters', async () => {
+    const {validate} = await subject();
+    let reads = 0;
+    for (const [kind, field] of [['office.not-forwarded', 'reason'], ['office.observation', 'stage'], ['admin.evidence', 'reason']]) {
+        const sample = examples[kind];
+        for (const text of ['\ud800', '\udfff', 'x\ud800y']) assert.throws(() => validate({...sample, [field]: text}), {code: 'MALFORMED'});
+        assert.throws(() => validate({...sample, [field]: 'x'.repeat(1000000)}, limits), {code: 'LIMIT_EXCEEDED'});
+        const large = {...sample, [field]: '雪😀'.repeat(10000)};
+        assert.equal(validate(large, jsonLimits(large))[field], large[field]);
+        for (const key of Object.keys(sample)) {
+            const input = Object.defineProperty({...sample}, key, {enumerable: true, get() {reads++;}});
+            assert.throws(() => validate(input), {code: 'MALFORMED'});
+        }
+        assert.throws(() => validate({...sample, toJSON() {reads++;}}), {code: 'MALFORMED'});
+    }
+    assert.equal(reads, 0);
+});
+test('new Digest and UUID fields retain canonical pad-bit and lexical checks', async () => {
+    const {validate} = await subject();
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    for (const [kind, field] of [['office.not-forwarded', 'requestHash'], ['admin.request', 'action'],
+        ['admin.request', 'expectedAuthorization'], ['admin.evidence', 'action'], ['admin.evidence', 'authorization']]) {
+        for (let i = 0; i < alphabet.length; i++) {
+            const message = {...examples[kind], [field]: '_'.repeat(42) + alphabet[i]};
+            if (i % 4) assert.throws(() => validate(message), {code: 'MALFORMED'});
+            else assert.equal(validate(message)[field], message[field]);
+        }
+    }
+    const sample = {...examples['admin.request'], operation: 'reassociate', targetOffice: mount.office};
+    for (const targetOffice of [mount.office.toUpperCase(), '', mount.office + '\n', mount.office.replace('-', '_')]) {
+        assert.throws(() => validate({...sample, targetOffice}), {code: 'MALFORMED'});
     }
 });

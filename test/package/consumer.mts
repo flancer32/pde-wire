@@ -1,5 +1,6 @@
 import type {JsonValue, ChannelCommunicationMessage, ChannelIdentity, SupportedCommunicationMessage, OfficeCommunicationMessage, OfficeRegistry, MountView,
     OfficeConnected, OfficeAttach, OfficeAttached, OfficeRegistryQuery, OfficeSignout, OfficeSignedout,
+    OfficeNotForwarded, OfficeObservation, CommunicationUnsupported, AdminRequest, AdminEvidence,
     Code, Origin, Digest, UUID, Limits, JWS, Millis, Route, GateTransit, OfficeTransit, ChannelTransit, GatePrepare, OfficePrepared, GatePrepared,
     DecodeCommunication, EncodeCommunication, DecodeCommunicationProducer, EncodeCommunicationProducer,
     RawBoundary, CommunicationValidator, WireFailureCode} from '@flancer32/pde-wire';
@@ -85,7 +86,7 @@ encode({message: {kind: 'office.attach', cv: 1, connection: digest}, limits});
 void [channelOnly, officeAsChannel, transit, missingMount, extraMount];
 // @ts-expect-error The producer is not its callable product.
 const mistaken: DecodeCommunication = decodeCommunication;
-// @ts-expect-error The package does not promise all CommunicationMessage kinds.
+// @ts-expect-error The channel-only union excludes Office messages.
 const unsupported: ChannelCommunicationMessage = {kind: 'office.signout', cv: 1, channel: 'A'.repeat(43)};
 // @ts-expect-error Identity requires query and desk.
 encode({message: {kind: 'channel.identity', cv: 1, channel: 'A'.repeat(43)}, limits});
@@ -136,5 +137,67 @@ encode({message: {kind: 'gate.prepare', cv: 1, account: uuid, office: uuid, desk
     invocation: uuid, authorization: digest, startMs: 0, timeoutMs: 0}, limits});
 type Remaining = 'office.not-forwarded' | 'office.observation' | 'communication.unsupported' | 'admin.request' | 'admin.evidence';
 type AssertNever<T extends never> = T;
-type NoRemainingKinds = AssertNever<Extract<SupportedCommunicationMessage['kind'], Remaining>>;
+type AllFinalKinds = AssertNever<Exclude<Remaining, SupportedCommunicationMessage['kind']>>;
 void [incompleteRoute, extraRoute, readyReason, missingReason, failedSession, missingSession, extraPrepare];
+
+const notForwarded: OfficeNotForwarded = {kind: 'office.not-forwarded', cv: 1, connection: digest,
+    account: uuid, office: uuid, invocation: uuid, requestHash: digest, route, reason: ''};
+const observation: OfficeObservation = {kind: 'office.observation', cv: 1, connection: digest,
+    account: uuid, office: uuid, invocation: uuid, stage: '', certainty: 'unknown'};
+const hint: CommunicationUnsupported = {kind: 'communication.unsupported', cv: 1, layer: 'logical', supported: [1]};
+const remove: AdminRequest = {kind: 'admin.request', cv: 1, action: digest, account: uuid, desk: uuid,
+    expectedAuthorization: digest, operation: 'remove-gate'};
+const removeDesk: AdminRequest = {...remove, operation: 'remove-desk'};
+const reassociate: AdminRequest = {...remove, operation: 'reassociate', targetOffice: uuid};
+const setGrants: AdminRequest = {...remove, operation: 'set-grants', grants: ['z', 'a']};
+const evidence: AdminEvidence = {kind: 'admin.evidence', cv: 1, action: digest, account: uuid, desk: uuid,
+    authorization: digest, endpoint: 'gate', operation: 'remove-gate', result: 'applied', reason: ''};
+const deskEvidence: AdminEvidence = {...evidence, endpoint: 'desk', operation: 'set-grants', result: 'rejected'};
+const reassociated: AdminEvidence = {...evidence, operation: 'reassociate', result: 'unknown'};
+const removedDesk: AdminEvidence = {...deskEvidence, operation: 'remove-desk'};
+const allFinal: SupportedCommunicationMessage[] = [notForwarded, observation, hint, remove, removeDesk, reassociate, setGrants,
+    evidence, deskEvidence, reassociated, removedDesk];
+for (const message of allFinal) encode({message, limits});
+if (decoded.kind === 'admin.request') {
+    if (decoded.operation === 'reassociate') { const target: UUID = decoded.targetOffice; void target; }
+    else if (decoded.operation === 'set-grants') {
+        const grants: readonly Code[] = decoded.grants;
+        // @ts-expect-error Grants arrays are readonly.
+        grants.push('a');
+    } else { const target: undefined = decoded.targetOffice; const grants: undefined = decoded.grants; void [target, grants]; }
+}
+if (decoded.kind === 'admin.evidence' && decoded.endpoint === 'gate') {
+    const operation: 'remove-gate' | 'reassociate' = decoded.operation; void operation;
+}
+// @ts-expect-error Reassociation requires targetOffice.
+const missingTarget: AdminRequest = {...remove, operation: 'reassociate'};
+// @ts-expect-error set-grants requires grants.
+const missingGrants: AdminRequest = {...remove, operation: 'set-grants'};
+// @ts-expect-error Removal forbids targetOffice.
+const forbiddenTarget: AdminRequest = {...remove, targetOffice: uuid};
+// @ts-expect-error Removal forbids grants.
+const forbiddenGrants: AdminRequest = {...remove, grants: []};
+// @ts-expect-error Reassociation forbids grants.
+const extraGrants: AdminRequest = {...reassociate, grants: []};
+// @ts-expect-error set-grants forbids targetOffice.
+const extraTarget: AdminRequest = {...setGrants, targetOffice: uuid};
+// @ts-expect-error Exact supported tuple cannot be empty.
+const emptyHint: CommunicationUnsupported = {...hint, supported: []};
+// @ts-expect-error Exact supported tuple cannot include more versions.
+const longHint: CommunicationUnsupported = {...hint, supported: [1, 2]};
+// @ts-expect-error Exact supported tuple requires numeric 1.
+const wrongHint: CommunicationUnsupported = {...hint, supported: [2]};
+// @ts-expect-error Tuple is readonly.
+hint.supported[0] = 1;
+// @ts-expect-error Nested Route is readonly.
+notForwarded.route.office = uuid;
+// @ts-expect-error Certainty has four exact values.
+const badCertainty: OfficeObservation = {...observation, certainty: 'certain'};
+// @ts-expect-error Operation is a closed enumeration.
+const badOperation: AdminRequest = {...remove, operation: 'remove'};
+// @ts-expect-error Result is a closed enumeration.
+const badResult: AdminEvidence = {...evidence, result: 'success'};
+// @ts-expect-error Endpoint and operation must have the same normative owner.
+const wrongOwner: AdminEvidence = {...evidence, endpoint: 'desk'};
+void [missingTarget, missingGrants, forbiddenTarget, forbiddenGrants, extraGrants, extraTarget,
+    emptyHint, longHint, wrongHint, badCertainty, badOperation, badResult, wrongOwner];

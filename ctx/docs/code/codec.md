@@ -1,4 +1,4 @@
-# Implemented Seventeen-Kind Communication Codec
+# Implemented Twenty-Two-Kind Communication Codec
 
 - Path: `ctx/docs/code/codec.md`
 - Changed: `20261019`
@@ -14,7 +14,7 @@ decodeCommunication({bytes, limits}); // -> SupportedCommunicationMessage
 encodeCommunication({message, limits}); // -> Uint8Array
 ```
 
-Only `cv:1` and the following seventeen closed objects are implemented:
+Only `cv:1` and the following twenty-two closed objects are implemented:
 
 | Kind / normative $defs entry | Exact required own fields |
 | --- | --- |
@@ -33,26 +33,31 @@ Only `cv:1` and the following seventeen closed objects are implemented:
 | gate.prepare | kind, cv, account, office, desk, invocation, route, authorization, startMs, timeoutMs |
 | office.prepared | kind, cv, connection, account, office, desk, invocation, route, authorization, status, session; reason only when failed |
 | gate.prepared | kind, cv, account, office, desk, invocation, route, authorization, session, gateMs |
+| office.not-forwarded | kind, cv, connection, account, office, invocation, requestHash, route, reason |
+| office.observation | kind, cv, connection, account, office, invocation, stage, certainty |
+| communication.unsupported | kind, cv, layer, supported |
+| admin.request | kind, cv, action, account, desk, expectedAuthorization, operation; targetOffice only for reassociate; grants only for set-grants |
+| admin.evidence | kind, cv, action, account, desk, authorization, endpoint, operation, result, reason |
 
-This implements 17 communication kinds out of the normative 22-kind cv:1 profile. It cannot establish
+This completes structural validation of the normative 22-kind cv:1 CommunicationMessage union. It cannot establish
 complete cv:1 interoperability for a Gate, Office or Desk. No other kind is partly
 handled, forwarded, repaired or automatically answered. Structural validation
 establishes no channel readiness, identity, trust, authorization or delivery.
 Definition checking, signatures, full JWS security processing, Crypto/JCS, replay/session Rules, routing,
-transport, storage and remaining five kinds are unimplemented.
+transport, storage and host administration effects are unimplemented.
 
 ## Shape, Scalars and Data
 
 Internal/Communication exposes fixed private checks shared through DI by both
-Codec producers. Its correspondence test checks all seventeen complete schema entries, Route and MountView,
+Codec producers. Its correspondence test checks all twenty-two complete schema entries, Route and MountView,
 required/property lists, additionalProperties:false and scalar references against
 [the exact reviewed source](../architecture/sources.md#codec-artifact-snapshot).
 No runtime schema compiler, Ajv, generic registry or second schema language exists.
 
-kind is the exact selected string and cv is numeric 1. channel/query/connection/request/authorization/attempt/session Digests are exactly
+kind is the exact selected string and cv is numeric 1. channel/query/connection/request/authorization/attempt/session/requestHash/action/expectedAuthorization Digests are exactly
 43 ASCII base64url characters encoding 32 bytes, without padding; the final sextet
 has zero low two bits (one of AEIMQUYcgkosw048). This fully enforces canonical
-encoding, not just the schema's lexical prefilter. desk/account/office/invocation match the exact lowercase
+encoding, not just the schema's lexical prefilter. desk/account/office/invocation/targetOffice match the exact lowercase
 8-4-4-4-12 hexadecimal UUID shape. No version or variant restriction is added;
 canonical v1/v4/v7 and other schema-permitted nibbles are accepted.
 
@@ -111,8 +116,7 @@ unknown data conforms to any unimplemented schema. For an unsupported kind it me
 only that this implementation does not handle that kind. It proves no cryptographic
 authentication, sender/channel trust or validity for processing by another component.
 Raw parsing success does not validate that kind's required fields or full structure.
-No version negotiation, automatic fallback or validation of the remaining five kinds
-is performed. Missing/non-string/empty kind, missing/wrong-type/noninteger cv and invalid container shape are MALFORMED.
+No version negotiation or automatic fallback is performed. Missing/non-string/empty kind, missing/wrong-type/noninteger cv and invalid container shape are MALFORMED.
 LIMIT_EXCEEDED identifies explicit byte/depth/token ceilings. Checks fail at the
 first observed failure; a raw ceiling may precede a later shape/version error.
 
@@ -128,7 +132,7 @@ and Direct selected exports are producers, not decoders/encoders.
 
 Root types.d.ts remains canonical and type-only. It preserves the exact four-kind
 ChannelCommunicationMessage union, adds seven Office interfaces/OfficeCommunicationMessage,
-MountView, Code/Origin aliases and the exact seventeen-kind SupportedCommunicationMessage.
+MountView, Code/Origin aliases and the exact twenty-two-kind SupportedCommunicationMessage.
 The original seven-kind OfficeCommunicationMessage also remains valid and unchanged.
 New GateTransit/OfficeTransit/ChannelTransit/GatePrepare/GatePrepared interfaces and
 status-discriminated OfficePrepared expose Route, JWS and Millis. OfficePrepared
@@ -168,7 +172,7 @@ requestHash or relays data. Full strict binary/profile checks belong to Security
 
 Route is exactly {office:UUID,attempt:Digest}, accepts ordinary/null-prototype data
 records and rejects extras, getters, hooks, symbols, hidden members and custom
-prototypes. All three preparation kinds require route.office === message.office.
+prototypes. All three preparation kinds and office.not-forwarded require route.office === message.office.
 Outputs contain detached frozen Routes; no attempt is generated or persisted.
 
 Millis is an integer in [0,Number.MAX_SAFE_INTEGER]; zero timeout is valid. Codec
@@ -192,6 +196,44 @@ dispatch guard. Office/Desk own delivery and Admission checks. A valid prepare D
 is no dispatch; gate.prepared grants no execution authority or Admission; transit
 is no verified logical message. No transport, retry or host-state effect occurs.
 
-The five remaining unsupported kinds are office.not-forwarded, office.observation,
-communication.unsupported, admin.request and admin.evidence. UNSUPPORTED certifies
-none of their structure. Complete cv:1 interoperability remains unclaimed.
+## Diagnostics and Administration
+
+OfficeNotForwarded reuses the closed Route check, including same-message Office
+agreement, canonical requestHash and required well-formed reason. It computes no hash
+and establishes no source provenance or proof of nonexecution.
+OfficeObservation has a required unrestricted well-formed stage string (empty valid)
+and certainty confirmed/inferred/unknown/contradictory. It carries no Payload or extra
+timestamp/result; observation supplies no Admission or execution authority.
+CommunicationUnsupported requires layer communication/logical and exactly [1]. Its
+supported array is detached/frozen, with no missing/extra/accessor/hidden/symbol
+members or custom prototype/hooks. No response generation or negotiation occurs.
+
+AdminRequest has operation remove-gate/remove-desk/reassociate/set-grants. Only
+reassociate requires targetOffice:UUID and forbids grants. Only set-grants requires
+grants and forbids targetOffice. Both removals forbid both fields. Grants is an
+ordinary detached frozen array of unique canonical Codes; empty is valid, order is
+preserved, no sorting/deduplication occurs. Uppercase Codes are invalid, so case
+normalization cannot manufacture distinct accepted values. The expectedAuthorization
+Digest conveys correlation only; current applicability remains endpoint-owned.
+
+AdminEvidence requires endpoint gate/desk, the same operation enumeration, result
+applied/rejected/unknown and well-formed reason (empty valid). Browser-profile ownership
+requires gate for remove-gate/reassociate and desk for remove-desk/set-grants.
+This endpoint-channel assertion is not JWS signed by Codec and establishes no Person
+approval, authenticated source, current authorization, completed effects or delivery.
+Hosts validate the current action context/source and perform administrative effects.
+No state query, nonce allocation, retry, cross-session deduplication or effect occurs.
+
+Primitive arrays have depth 2. Replacing one scalar field in the 4n+1 flat formula
+with an array of m scalars adds 1+m+max(0,m-1) tokens. Thus supported:[1] adds two;
+empty Grants adds one. Conditional targetOffice adds four tokens; conditional grants
+adds four plus the array replacement. Byte accounting includes exact brackets,
+commas and each checked element before output graph copying. Every unbounded stage
+or reason gets a cheap remaining-byte check, well-formed Unicode validation and
+incremental escaped UTF-8 accounting, without normalization or a universal ceiling.
+
+Public OfficeNotForwarded/OfficeObservation/CommunicationUnsupported/AdminRequest/
+AdminEvidence types extend SupportedCommunicationMessage to exactly twenty-two kinds.
+AdminRequest is operation-discriminated; AdminEvidence pairs endpoint and operation;
+supported is readonly [1], Grants and Route members are readonly. Existing channel
+and Office unions, producer signatures and DI identifiers remain unchanged.

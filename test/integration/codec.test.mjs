@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import {isDeepStrictEqual} from 'node:util';
 import {createHash} from 'node:crypto';
 import {compose} from '../Composition.mjs';
-import {examples, kinds, limits, bytes, digest, mount, registry, jsonLimits} from '../Fixtures.mjs';
+import {examples, kinds, limits, bytes, digest, mount, registry, jsonLimits, finalValid, finalInvalid} from '../Fixtures.mjs';
 
 const setup = async () => {
     const container = await compose();
@@ -65,7 +66,7 @@ for (const kind of kinds) {
 }
 test('real boundary errors preserve vocabulary, contain no input, and unknown legitimate kinds are unsupported', async () => {
     const {decode, encode} = await setup();
-    for (const message of [examples['admin.request'], examples['admin.evidence'], examples['office.observation'],
+    for (const message of [{kind: 'future.message', cv: 1},
         {...examples['channel.hello'], cv: 2}]) {
         assert.throws(() => decode({bytes: bytes(JSON.stringify(message)), limits}), {code: 'UNSUPPORTED'});
         assert.throws(() => encode({message, limits}), {code: 'UNSUPPORTED'});
@@ -149,13 +150,15 @@ test('exact vendored schema/examples hashes and explicit fixed-validator schema 
         assert.equal(definition.type, 'object');
         assert.equal(definition.additionalProperties, false);
         assert.deepEqual(definition.required, Object.keys(sample));
-        assert.deepEqual(Object.keys(definition.properties), kind === 'office.prepared' ? [...Object.keys(sample), 'reason'] : Object.keys(sample));
+        assert.deepEqual(Object.keys(definition.properties), kind === 'office.prepared' ? [...Object.keys(sample), 'reason'] :
+            kind === 'admin.request' ? [...Object.keys(sample), 'targetOffice', 'grants'] : Object.keys(sample));
         assert.deepEqual(JSON.parse(JSON.stringify(decode({bytes: encode({message: sample, limits}), limits}))), sample);
     }
     const allKinds = schema.$defs.CommunicationMessage.oneOf.map(entry => entry.$ref.slice('#/$defs/'.length));
     assert.equal(allKinds.length, 22);
     const unsupported = allKinds.filter(kind => !kinds.includes(kind));
-    assert.equal(unsupported.length, 5);
+    assert.equal(unsupported.length, 0);
+    assert.deepEqual([...allKinds].sort(), [...kinds].sort());
     for (const kind of unsupported) {
         const message = examples[kind];
         assert(message, `Missing exact normative example: ${kind}`);
@@ -228,7 +231,7 @@ test('real nested Registry rejects JSON mutations and unsafe outbound representa
     const duplicate = JSON.stringify(registry([mount])).replace('"desk":', '"desk":"' + mount.desk + '","\\u0064esk":');
     assert.throws(() => decode({bytes: bytes(duplicate), limits}), {code: 'MALFORMED'});
 });
-test('committed normative schemas drive recursive positive and negative correspondence for all seventeen kinds', async () => {
+test('committed normative schemas drive recursive positive and negative correspondence for all twenty-two kinds', async () => {
     const schema = JSON.parse(await fs.readFile(new URL('../../resources/wire-v1/schemas.json', import.meta.url), 'utf8'));
     const {decode, encode} = await setup();
     // Test-only evaluator of the exact keywords used by this finite schema slice.
@@ -240,12 +243,13 @@ test('committed normative schemas drive recursive positive and negative correspo
         if (rule.not && conforms(value, rule.not)) return false;
         if (rule.anyOf && !rule.anyOf.some(item => conforms(value, item))) return false;
         if (rule.enum && !rule.enum.includes(value)) return false;
-        if (Object.hasOwn(rule, 'const') && value !== rule.const) return false;
+        if (Object.hasOwn(rule, 'const') && !isDeepStrictEqual(value, rule.const)) return false;
         if (rule.type === 'string') return typeof value === 'string' &&
             (!rule.pattern || new RegExp(rule.pattern).test(value)) && (!rule.maxLength || [...value].length <= rule.maxLength);
         if (rule.type === 'integer') return Number.isInteger(value) && value >= rule.minimum && value <= rule.maximum;
         if (rule.type === 'null') return value === null;
-        if (rule.type === 'array') return Array.isArray(value) && value.every(item => conforms(item, rule.items));
+        if (rule.type === 'array') return Array.isArray(value) && value.every(item => conforms(item, rule.items)) &&
+            (!rule.uniqueItems || value.every((item, index) => !value.slice(0, index).some(previous => isDeepStrictEqual(item, previous))));
         if (rule.type === 'object' || rule.properties || rule.required) return value !== null && typeof value === 'object' && !Array.isArray(value) &&
             (rule.required || []).every(key => Object.hasOwn(value, key)) && Object.keys(value).every(key =>
                 Object.hasOwn(rule.properties || {}, key) ? conforms(value[key], rule.properties[key]) : rule.additionalProperties !== false);
@@ -254,7 +258,7 @@ test('committed normative schemas drive recursive positive and negative correspo
     };
     const exercise = (message, expected) => {
         const rule = schema.$defs[message.kind];
-        assert.equal(conforms(message, rule), expected);
+        assert.equal(conforms(message, rule), expected, JSON.stringify(message));
         if (expected) {
             assert.deepEqual(JSON.parse(JSON.stringify(decode({bytes: encode({message, limits}), limits}))), message);
         } else {
@@ -278,6 +282,22 @@ test('committed normative schemas drive recursive positive and negative correspo
             assert.throws(() => encode({message: {...message, cv}, limits}), {code: 'UNSUPPORTED'});
             assert.throws(() => decode({bytes: bytes(JSON.stringify({...message, cv})), limits}), {code: 'UNSUPPORTED'});
         }
+    }
+    for (const message of finalValid()) exercise(message, true);
+    for (const message of finalInvalid()) {
+        // Canonical Digest pad bits are an additional normative prose constraint.
+        if (['requestHash', 'expectedAuthorization', 'authorization'].some(key => message[key] === digest.slice(0, -1) + 'B')) {
+            assert.equal(conforms(message, schema.$defs[message.kind]), true);
+            continue;
+        }
+        // Endpoint ownership and original-route consistency are prose constraints.
+        if (message.kind === 'admin.evidence' && ['gate', 'desk'].includes(message.endpoint) &&
+            ['remove-gate', 'remove-desk', 'reassociate', 'set-grants'].includes(message.operation) &&
+            message.endpoint !== (['remove-gate', 'reassociate'].includes(message.operation) ? 'gate' : 'desk')) {
+            assert.equal(conforms(message, schema.$defs[message.kind]), true);
+            continue;
+        }
+        exercise(message, false);
     }
     const office = examples['office.prepared'];
     for (const session of [null, digest]) exercise({...office, session}, true);
@@ -380,4 +400,61 @@ test('exact wire Millis tokens cannot be rounded into valid integers at the Raw/
     }
     const escaped = JSON.stringify(examples['gate.prepare']).replace('"startMs":1000', '"\\u0073tartMs":1.00000000000000001');
     assert.throws(() => decode({bytes: bytes(escaped), limits}), {code: 'MALFORMED'});
+});
+
+test('all final variants round trip at exact Raw limits and retain detached immutable data', async () => {
+    const {decode, encode} = await setup();
+    for (const message of finalValid()) {
+        const before = structuredClone(message);
+        const exact = jsonLimits(message);
+        const output = encode({message, limits: exact});
+        assert.equal(output.length, exact.maxBytes);
+        const result = decode({bytes: output, limits: exact});
+        assert.deepEqual(JSON.parse(JSON.stringify(result)), before);
+        assert.deepEqual(message, before);
+        assert(Object.isFrozen(result));
+        for (const field of ['route', 'grants', 'supported'].filter(key => Object.hasOwn(message, key))) {
+            assert(Object.isFrozen(result[field]));
+            assert.notEqual(result[field], message[field]);
+        }
+        for (const key of Object.keys(exact)) {
+            if (exact[key] === 1) continue;
+            const smaller = {...exact, [key]: exact[key] - 1};
+            assert.throws(() => encode({message, limits: smaller}), {code: 'LIMIT_EXCEEDED'});
+            assert.throws(() => decode({bytes: output, limits: smaller}), {code: 'LIMIT_EXCEEDED'});
+        }
+    }
+    for (const message of finalInvalid()) {
+        assert.throws(() => encode({message, limits}), {code: 'MALFORMED'});
+        assert.throws(() => decode({bytes: bytes(JSON.stringify(message)), limits}), {code: 'MALFORMED'});
+    }
+});
+test('new text and array boundaries reject hooks, invalid Unicode and secret-bearing inputs safely', async () => {
+    const {decode, encode} = await setup();
+    let reads = 0;
+    for (const [kind, field] of [['office.not-forwarded', 'reason'], ['office.observation', 'stage'], ['admin.evidence', 'reason']]) {
+        const sample = examples[kind];
+        for (const message of [{...sample, [field]: '\ud800'}, {...sample, [field]: 'SECRET'.repeat(10000)},
+            {...sample, [field]: 'SECRET', extra: true}]) {
+            for (const call of [() => encode({message, limits}), () => decode({bytes: bytes(JSON.stringify(message)), limits})]) {
+                assert.throws(call, error => ['MALFORMED', 'LIMIT_EXCEEDED'].includes(error.code) &&
+                    error.message.length < 100 && !error.message.includes('SECRET') && error.cause === undefined);
+            }
+        }
+        assert.throws(() => encode({message: {...sample, get [field]() {reads++;}}, limits}), {code: 'MALFORMED'});
+    }
+    for (const [sample, key, value] of [[examples['communication.unsupported'], 'supported', 1],
+        [{...examples['admin.request'], operation: 'set-grants'}, 'grants', 'a']]) {
+        for (const array of [new Array(1), Object.assign([value], {extra: 1}),
+            Object.defineProperty([value], '0', {enumerable: true, get() {reads++;}}),
+            Object.assign([value], {toJSON() {reads++;}})]) {
+            assert.throws(() => encode({message: {...sample, [key]: array}, limits}), {code: 'MALFORMED'});
+        }
+    }
+    const message = examples['office.not-forwarded'];
+    for (const route of [{...message.route, extra: 1}, {...message.route, office: mount.office}]) {
+        assert.throws(() => encode({message: {...message, route}, limits}), {code: 'MALFORMED'});
+        assert.throws(() => decode({bytes: bytes(JSON.stringify({...message, route})), limits}), {code: 'MALFORMED'});
+    }
+    assert.equal(reads, 0);
 });

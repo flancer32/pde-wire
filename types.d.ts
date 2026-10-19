@@ -99,9 +99,43 @@ export interface GatePrepared {
     readonly desk: UUID; readonly invocation: UUID; readonly route: Route; readonly authorization: Digest;
     readonly session: Digest; readonly gateMs: Millis;
 }
-/** Exactly seventeen implemented cv:1 kinds, not the complete normative 22-kind profile. */
+export interface OfficeNotForwarded {
+    readonly kind: 'office.not-forwarded'; readonly cv: 1; readonly connection: Digest;
+    readonly account: UUID; readonly office: UUID; readonly invocation: UUID;
+    readonly requestHash: Digest; readonly route: Route; readonly reason: string;
+}
+export interface OfficeObservation {
+    readonly kind: 'office.observation'; readonly cv: 1; readonly connection: Digest;
+    readonly account: UUID; readonly office: UUID; readonly invocation: UUID; readonly stage: string;
+    readonly certainty: 'confirmed' | 'inferred' | 'unknown' | 'contradictory';
+}
+export interface CommunicationUnsupported {
+    readonly kind: 'communication.unsupported'; readonly cv: 1;
+    readonly layer: 'communication' | 'logical'; readonly supported: readonly [1];
+}
+export type AdminOperation = 'remove-gate' | 'remove-desk' | 'reassociate' | 'set-grants';
+interface AdminRequestBase {
+    readonly kind: 'admin.request'; readonly cv: 1; readonly action: Digest;
+    readonly account: UUID; readonly desk: UUID; readonly expectedAuthorization: Digest;
+}
+export type AdminRequest = AdminRequestBase & (
+    {readonly operation: 'remove-gate' | 'remove-desk'; readonly targetOffice?: never; readonly grants?: never} |
+    {readonly operation: 'reassociate'; readonly targetOffice: UUID; readonly grants?: never} |
+    {readonly operation: 'set-grants'; readonly targetOffice?: never; readonly grants: readonly Code[]}
+);
+interface AdminEvidenceBase {
+    readonly kind: 'admin.evidence'; readonly cv: 1; readonly action: Digest;
+    readonly account: UUID; readonly desk: UUID; readonly authorization: Digest;
+    readonly result: 'applied' | 'rejected' | 'unknown'; readonly reason: string;
+}
+export type AdminEvidence = AdminEvidenceBase & (
+    {readonly endpoint: 'gate'; readonly operation: 'remove-gate' | 'reassociate'} |
+    {readonly endpoint: 'desk'; readonly operation: 'remove-desk' | 'set-grants'}
+);
+/** Complete structural cv:1 communication union; no logical/security/host conformance claim. */
 export type SupportedCommunicationMessage = ChannelCommunicationMessage | OfficeCommunicationMessage |
-    GateTransit | OfficeTransit | ChannelTransit | GatePrepare | OfficePrepared | GatePrepared;
+    GateTransit | OfficeTransit | ChannelTransit | GatePrepare | OfficePrepared | GatePrepared |
+    OfficeNotForwarded | OfficeObservation | CommunicationUnsupported | AdminRequest | AdminEvidence;
 export type DecodeCommunication = (input: {readonly bytes: Uint8Array; readonly limits: Limits}) => SupportedCommunicationMessage;
 export type EncodeCommunication = (input: {readonly message: SupportedCommunicationMessage; readonly limits: Limits}) => Uint8Array;
 /** Structural collaborator contracts keep public declarations independent of private sources. */

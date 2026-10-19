@@ -1,8 +1,8 @@
 import type {DecodeCommunicationProducer, EncodeCommunicationProducer} from './types.js';
 /**
  * TeqFW producers, not their callable products: resolve the named `$` DI identifiers.
- * Supports seventeen cv:1 communication kinds, including opaque transit and structural preparation.
- * This subset cannot establish complete cv:1 interoperability, channel trust or authority.
+ * Supports all twenty-two structural cv:1 communication kinds, including opaque transit and structural preparation.
+ * Structural coverage cannot establish complete cv:1 interoperability, channel trust or authority.
  * Products are synchronous, require explicit Limits, and throw bounded WireFailure errors.
  */
 export declare const decodeCommunication: DecodeCommunicationProducer;

@@ -39,14 +39,15 @@ const examples = JSON.parse(await fs.readFile('examples.json', 'utf8'));
 for (const kind of ['channel.hello', 'channel.ready', 'channel.identity.query', 'channel.identity',
     'office.connected', 'office.attach', 'office.attached', 'office.registry.query', 'office.registry',
     'office.signout', 'office.signedout', 'gate.transit', 'office.transit', 'channel.transit',
-    'gate.prepare', 'office.prepared', 'gate.prepared']) {
+    'gate.prepare', 'office.prepared', 'gate.prepared', 'office.not-forwarded',
+    'office.observation', 'communication.unsupported', 'admin.request', 'admin.evidence']) {
     const message = examples[kind];
     const output = encode({message, limits});
     const result = decode({bytes: output, limits});
     assert.deepEqual(JSON.parse(JSON.stringify(result)), message);
     assert(Object.isFrozen(result));
-    const exact = {maxBytes: output.length, maxDepth: kind === 'office.registry' || message.route ? 2 : 1,
-        maxTokens: kind === 'office.registry' ? 22 : 4 * Object.keys(message).length + 1 + (message.route ? 8 : 0)};
+    const exact = {maxBytes: output.length, maxDepth: kind === 'office.registry' || message.route || message.supported ? 2 : 1,
+        maxTokens: kind === 'office.registry' ? 22 : 4 * Object.keys(message).length + 1 + (message.route ? 8 : 0) + (message.supported ? 2 : 0)};
     assert.deepEqual(JSON.parse(JSON.stringify(decode({bytes: encode({message, limits: exact}), limits: exact}))), message);
     for (const invalid of [{...message, extension: true}, {...message, [Object.hasOwn(message, 'channel') ? 'channel' :
             Object.hasOwn(message, 'connection') ? 'connection' : 'request']: 'A'.repeat(42) + 'B'}]) {
@@ -60,7 +61,7 @@ for (const version of ['1', '4', '7']) {
     assert.equal(decode({bytes: encode({message, limits}), limits}).desk, message.desk);
     assert.throws(() => encode({message: {...message, desk: message.desk.toUpperCase()}, limits}), {code: 'MALFORMED'});
 }
-for (const message of [examples['office.observation'], {...examples['channel.hello'], cv: 2}]) {
+for (const message of [{kind: 'future.message', cv: 1}, {...examples['channel.hello'], cv: 2}]) {
     assert.throws(() => encode({message, limits}), {code: 'UNSUPPORTED'});
     assert.throws(() => decode({bytes: new TextEncoder().encode(JSON.stringify(message)), limits}), {code: 'UNSUPPORTED'});
 }
@@ -149,3 +150,52 @@ for (const message of [{...prepared, reason: ''}, {...prepared, status: 'failed'
 const rounded = JSON.stringify(examples['gate.prepare']).replace('"startMs":1000', '"startMs":1.00000000000000001');
 assert.throws(() => decode({bytes: new TextEncoder().encode(rounded), limits}), {code: 'MALFORMED'});
 console.log('Installed transit/preparation consumer passed');
+
+const admin = examples['admin.request'];
+const finalMessages = [];
+for (const operation of ['remove-gate', 'remove-desk', 'reassociate', 'set-grants']) {
+    const conditional = operation === 'reassociate' ? {targetOffice: mount.office} : operation === 'set-grants' ? {grants: []} : {};
+    finalMessages.push({...admin, operation, ...conditional});
+    for (const result of ['applied', 'rejected', 'unknown']) finalMessages.push({...examples['admin.evidence'], operation, result,
+        endpoint: ['remove-gate', 'reassociate'].includes(operation) ? 'gate' : 'desk', reason: '雪😀é\n\u0000'});
+    for (const target of [false, true]) for (const grants of [false, true]) {
+        if (target === (operation === 'reassociate') && grants === (operation === 'set-grants')) continue;
+        const message = {...admin, operation, ...(target ? {targetOffice: mount.office} : {}), ...(grants ? {grants: []} : {})};
+        assert.throws(() => encode({message, limits}), {code: 'MALFORMED'});
+        assert.throws(() => decode({bytes: new TextEncoder().encode(JSON.stringify(message)), limits}), {code: 'MALFORMED'});
+    }
+}
+finalMessages.push({...admin, operation: 'set-grants', grants: ['z', 'a', 'a_0', 'a'.repeat(32)]});
+for (const certainty of ['confirmed', 'inferred', 'unknown', 'contradictory']) finalMessages.push({...examples['office.observation'], certainty, stage: '雪😀e\u0301\n'});
+for (const layer of ['logical', 'communication']) finalMessages.push({...examples['communication.unsupported'], layer});
+finalMessages.push({...examples['office.not-forwarded'], reason: ''});
+for (const message of finalMessages) {
+    const text = JSON.stringify(message);
+    const exact = {maxBytes: new TextEncoder().encode(text).length,
+        maxDepth: message.route || message.grants || message.supported ? 2 : 1,
+        maxTokens: text.match(/"(?:[^"\\]|\\.)*"|[{}\[\]:,]|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null/g).length};
+    const output = encode({message, limits: exact});
+    const result = decode({bytes: output, limits: exact});
+    assert.deepEqual(JSON.parse(JSON.stringify(result)), message);
+    for (const field of ['grants', 'supported', 'route'].filter(key => Object.hasOwn(message, key))) {
+        assert.notEqual(result[field], message[field]);
+        assert(Object.isFrozen(result[field]));
+    }
+    for (const key of Object.keys(exact)) {
+        if (exact[key] === 1) continue;
+        const smaller = {...exact, [key]: exact[key] - 1};
+        assert.throws(() => encode({message, limits: smaller}), {code: 'LIMIT_EXCEEDED'});
+        assert.throws(() => decode({bytes: output, limits: smaller}), {code: 'LIMIT_EXCEEDED'});
+    }
+}
+for (const message of [
+    ...[[], [2], [1, 2], ['1'], 1].map(supported => ({...examples['communication.unsupported'], supported})),
+    ...[['a', 'a'], ['A'], ['a'.repeat(33)], ['a\n']].map(grants => ({...admin, operation: 'set-grants', grants})),
+    {...examples['office.observation'], certainty: 'certain'},
+    {...examples['admin.evidence'], endpoint: 'desk'},
+    {...examples['admin.evidence'], result: 'success'},
+]) {
+    assert.throws(() => encode({message, limits}), {code: 'MALFORMED'});
+    assert.throws(() => decode({bytes: new TextEncoder().encode(JSON.stringify(message)), limits}), {code: 'MALFORMED'});
+}
+console.log('Installed complete 22-kind communication consumer passed');

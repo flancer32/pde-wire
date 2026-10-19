@@ -8,7 +8,7 @@
 [Product scope](../product/overview.md) selects one reusable implementation library for Gate, Desk and Office. Correctness/security → simplicity → rapid evolution → availability governs design. First-party applications use TeqFW, native ESM, explicit dependencies and runtime-specific application Composition Roots; network interoperability depends on Wire v1 alone.
 The package owns no deployment, authority service, session database or lifecycle coordinator. [Sources](sources.md) pin the normative owners; [decisions](decisions.md) distinguish inherited constraints from recommendations awaiting approval.
 
-The [Raw boundary](../code/raw.md) and [seventeen-kind Codec](../code/codec.md) execute. Codec supports the four channel kinds, seven Office connection/registry/signout kinds, three transit and three preparation kinds (17 of the normative 22 cv:1 kinds); remaining capability descriptions are future direction.
+The [Raw boundary](../code/raw.md) and [twenty-two-kind Codec](../code/codec.md) execute. Codec supports the four channel kinds, seven Office connection/registry/signout kinds, three transit, three preparation and five diagnostic/administrative kinds (22/22 normative cv:1 kinds); remaining capability descriptions are future direction.
 
 ## Responsibility Separation
 
