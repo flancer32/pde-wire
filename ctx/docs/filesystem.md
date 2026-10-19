@@ -18,7 +18,7 @@
 | `LICENSE` | Official Apache License 2.0 text for owned package contents. |
 | `package.json` | Package identity, scripts, engine and development dependencies. |
 | `jsconfig.json` | Strict production JavaScript checking: NodeNext, ES2024, explicit source/type scope. |
-| `README.md` | Current scaffold introduction and development commands. |
+| `README.md` | Public package overview, Codec integration, limitations and development commands. |
 | `types.d.ts` | Canonical root vocabulary, exact supported message union, callable/producer types and internal aliases. |
 
 Sibling `../pde-skill/` contains the canonical PDE specification. It is an authoring-time source, not a declared runtime dependency or a directory owned by this package.
