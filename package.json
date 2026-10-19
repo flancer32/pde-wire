@@ -1,0 +1,34 @@
+{
+  "name": "@flancer32/pde-wire",
+  "version": "0.1.0",
+  "description": "PDE Wire package.",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/flancer32/pde-wire.git"
+  },
+  "homepage": "https://github.com/flancer32/pde-wire",
+  "bugs": {
+    "url": "https://github.com/flancer32/pde-wire/issues"
+  },
+  "types": "types.d.ts",
+  "files": [
+    ".env.example",
+    "src",
+    "types.d.ts",
+    "CHANGELOG.md",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test:unit": "node --test",
+    "test": "npm run test:unit",
+    "typecheck": "tsc -p jsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^26.1.1",
+    "typescript": "^5.9.3"
+  }
+}

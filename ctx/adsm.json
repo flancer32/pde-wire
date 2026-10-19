@@ -1,0 +1,10 @@
+{
+  "schema": "adsm-context",
+  "version": "0.2.0",
+  "capabilities": [
+    "verification-layer"
+  ],
+  "notes": [
+    "Initial PDE Wire context; product scope confirmed by the human on 2026-10-19."
+  ]
+}
