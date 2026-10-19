@@ -3,7 +3,7 @@
 - Path: `ctx/docs/code/contracts.md`
 - Changed: `20261019`
 
-**Accepted capability architecture:** Codec, Security, Rules and a replaceable Crypto provider. **Proposed detailed executable contracts:** exact signatures, provider requirements, exports and dependency details below still require their own approval; see [A12](../architecture/decisions.md). Every export, signature, DTO and error code below is a design proposal. No source or declaration implements it. Read [architecture](../architecture/structure.md) and [state/time contracts](state-time.md) together. Wire shapes remain upstream-owned.
+**Accepted capability architecture:** Codec, Security, Rules and a replaceable Crypto provider. **Proposed detailed executable contracts:** exact signatures, provider requirements, exports and dependency details below still require their own approval; see [A12](../architecture/decisions.md). The [Raw contract](raw.md), JsonValue type and its three failure codes are now implemented. Other exports, signatures, DTOs and error codes below remain proposals. Read [architecture](../architecture/structure.md) and [state/time contracts](state-time.md) together. Wire shapes remain upstream-owned.
 
 ## Validation Boundaries
 
@@ -22,7 +22,7 @@ Do not apply those closed protocol schemas to arbitrary trusted internal JavaScr
 | `@flancer32/pde-wire` | Type-only named exports through the canonical root type map; no aggregate runtime that eagerly imports providers. |
 
 Explicit export paths map respectively to `src/Codec.mjs`, `src/Security.mjs`, `src/Rules.mjs`, `src/Runtime/WebCrypto.mjs`. Do not publish wildcard internal paths. Future packaging must verify usable per-subpath declaration resolution, while keeping root `types.d.ts` canonical; do not point every differently shaped subpath at an unrelated shared declaration merely to suppress checker errors.
-Types will include `JsonValue`, `LogicalMessage`, `CommunicationMessage`, `VerifiedLogical`, `PublicJwk`, `Limits`, `WireFailure`, `Crypto`, context/state/time DTOs and service aliases. Message unions mirror the pinned schemas without recreating a normative schema language. Do not edit `types.d.ts` before approval.
+Types will include `JsonValue`, `LogicalMessage`, `CommunicationMessage`, `VerifiedLogical`, `PublicJwk`, `Limits`, `WireFailure`, `Crypto`, context/state/time DTOs and service aliases. Message unions mirror the pinned schemas without recreating a normative schema language. Only JsonValue and internal aliases required by Raw currently appear in types.d.ts; future capability types are not placeholders.
 
 `JsonValue` means null/boolean/finite binary64 number/well-formed Unicode string/array/plain own-property record, recursively. It excludes unsafe integer values, undefined, BigInt, accessors, functions, symbols, toJSON hooks, custom prototypes and cycles. Large exact integers are strings. Reject JavaScript inputs outside this domain before serialization; never invoke getters/toJSON or silently filter values. Trusted in-process callers must not pass hostile Proxies; type checks and DI do not sandbox malicious packages.
 `Uint8Array` inputs are copied before an async boundary; do not accept shared-memory-backed arrays. Returned arrays and JSON are detached, JSON deep-frozen; returned bytes are caller-owned copies (typed-array immutability is not assumed). No method mutates caller input, state, storage or authority. Methods perform no network/logging/transport work.

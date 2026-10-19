@@ -1,13 +1,19 @@
 {
   "compilerOptions": {
+    "allowJs": true,
     "checkJs": true,
-    "forceConsistentCasingInFileNames": true,
-    "module": "nodenext",
-    "moduleResolution": "nodenext",
+    "strict": true,
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
     "noEmit": true,
     "skipLibCheck": true,
-    "target": "ESNext",
-    "types": ["node"]
+    "target": "ES2024",
+    "types": [
+      "node"
+    ]
   },
-  "include": ["bin", "src", "test", "types.d.ts", "node_modules/@flancer32", "node_modules/@teqfw"],
+  "include": [
+    "src",
+    "types.d.ts"
+  ]
 }

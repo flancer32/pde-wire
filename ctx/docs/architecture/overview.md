@@ -8,6 +8,8 @@
 [Product scope](../product/overview.md) selects one reusable implementation library for Gate, Desk and Office. Correctness/security → simplicity → rapid evolution → availability governs design. First-party applications use TeqFW, native ESM, explicit dependencies and runtime-specific application Composition Roots; network interoperability depends on Wire v1 alone.
 The package owns no deployment, authority service, session database or lifecycle coordinator. [Sources](sources.md) pin the normative owners; [decisions](decisions.md) distinguish inherited constraints from recommendations awaiting approval.
 
+Only the [internal Raw boundary](../code/raw.md) currently executes. The capability descriptions below remain implementation direction.
+
 ## Responsibility Separation
 
 | Concern | Package responsibility | Host responsibility |

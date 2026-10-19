@@ -13,7 +13,7 @@ Namespace matching uses the longest prefix, converts remaining underscore-separa
 
 ## Proposed Tokens and Exports
 
-The selected prefix is `Pde_Wire_`. Future metadata may use `teqfw.fw.di.namespaces:[{prefix:'Pde_Wire_',path:'src',ext:'.mjs'}]` once actual packaged modules exist. No metadata/export map is installed by this task.
+The selected prefix is `Pde_Wire_`. Future metadata may use `teqfw.fw.di.namespaces:[{prefix:'Pde_Wire_',path:'src',ext:'.mjs'}]` once actual packaged modules exist. The Raw increment installs exactly that namespace mapping and a type-only root export; no proposed capability subpaths exist.
 
 | Identifier | Resolution and use |
 | --- | --- |
@@ -78,7 +78,7 @@ export const __deps__ = {
 };
 ```
 
-If Momoa is selected after qualification, the private Raw producer injects `npm:@humanwhocodes/momoa`. Schemas may expose minimal fixed checks or justified self-contained generated validators; this is not a mandatory Ajv design. Generator output must have no runtime imports or external helpers. If generation cannot emit such an artifact, revise generation or inject separately generated helper components explicitly; do not exempt ordinary modules from DI or add runtime compilation. Internal scalar/check helpers likewise use named injection when split into modules. If selected, Ajv is development-only; a standalone generation tool is a development Composition Root and may import its compiler. No runtime Ajv compiler is proposed.
+Raw selects a dependency-free lexical guard with native JSON.parse and omits empty __deps__; it has no npm collaborator to inject. Future npm collaborators must use supported npm: addressing through __deps__. Schemas may expose minimal fixed checks or justified self-contained generated validators; this is not a mandatory Ajv design. Generator output must have no runtime imports or external helpers. If generation cannot emit such an artifact, revise generation or inject separately generated helper components explicitly; do not exempt ordinary modules from DI or add runtime compilation. Internal scalar/check helpers likewise use named injection when split into modules. If selected, Ajv is development-only; a standalone generation tool is a development Composition Root and may import its compiler. No runtime Ajv compiler is proposed.
 
 ## Host Composition and Capabilities
 
@@ -88,6 +88,30 @@ Wire creates no Container, registry, service locator, global bindings or runtime
 
 ## Types and Verification
 
-Future canonical aliases live in root types.d.ts; `$` never appears in static aliases. Named export aliases follow `Namespace_Module__Export`; a producer type and its returned callable type must be distinguished. Public package imports must provide standard NodeNext declarations without source-analysis configuration. Internal JSDoc programs include the type maps/referenced sources they actually use; namespace registration does not configure TypeScript.
-Accepted test design: one configurable Composition Root under `test/` discovers the real package namespace and creates a fresh Container for each independent scenario. Resolve the actual production subject by its dependency identifier; isolate collaborators with `enableTestMode()` and `register()` before the first `get()`. Never replace the subject or manually reproduce its graph. Contract/integration tests resolve real collaborating components; real host Preprocessors separately verify Crypto/abstract bindings. Verify namespace/named Direct, named/default producers, Singleton/Transient lifetimes, npm ESM dependencies, independent scopes and fail-closed missing bindings. The Gate Core factory is an established model, not a new Wire runtime service. Implement this test infrastructure only with the first actual Wire modules.
+Canonical aliases live in root types.d.ts; `$` never appears in static aliases. Named export aliases follow `Namespace_Module__Export`; a producer type and its returned callable type must be distinguished. Public package imports must provide standard NodeNext declarations without source-analysis configuration. Internal JSDoc programs include the type maps/referenced sources they actually use; namespace registration does not configure TypeScript.
+Accepted test design: one configurable Composition Root under `test/` discovers the real package namespace and creates a fresh Container for each independent scenario. Resolve the actual production subject by its dependency identifier; isolate collaborators with `enableTestMode()` and `register()` before the first `get()`. Never replace the subject or manually reproduce its graph. Contract/integration tests resolve real collaborating components; real host Preprocessors separately verify Crypto/abstract bindings. Verify namespace/named Direct, named/default producers, Singleton/Transient lifetimes, npm ESM dependencies, independent scopes and fail-closed missing bindings. The Gate Core factory is an established model, not a new Wire runtime service. This infrastructure now exists in test/Composition.mjs for the actual Raw module; no abstract mapping or preprocessor is needed.
 The installed DI 2.11.0 accepts parsed-identifier policy callbacks, but its skill describes the carrier fields as package-internal. Keep any callback adapter version-scoped and regression-tested for address kind, export/lifestyle/wrapper preservation and registration canonicalization; do not claim an evergreen public DTO schema from a working example.
+
+
+## Installed Raw Usage
+
+A Node host installs the packed/published Wire artifact and @teqfw/di. At its own
+Composition Root, use the public registry; production modules inject the internal
+Raw token while this foundation evolves. This token is not a public Codec API.
+
+```js
+import Container from '@teqfw/di';
+import NamespaceRegistry from '@teqfw/di/node/registry/namespace';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+const mappings = await new NamespaceRegistry({fs, path, appRoot: process.cwd()}).build();
+const container = new Container({namespaces: mappings.map(({prefix, dirAbs, ext}) =>
+    ({prefix, target: dirAbs, defaultExt: ext}))});
+const raw = await container.get('Pde_Wire_Internal_Raw$');
+const value = raw.parse({bytes: new TextEncoder().encode('{"extension":true}'),
+    limits: {maxBytes: 4096, maxDepth: 16, maxTokens: 1024}});
+```
+
+These limits are a host example, not protocol defaults. Namespace discovery accesses
+installed package metadata; npm public-subpath encapsulation does not prevent TeqFW
+from mapping its documented physical source root. No wildcard exports are needed.

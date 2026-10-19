@@ -3,7 +3,7 @@
 - Path: `ctx/docs/code/overview.md`
 - Changed: `20261019`
 
-Refines [architecture](../architecture/overview.md); describes required conventions for future code, not existing components.
+Refines [architecture](../architecture/overview.md); describes conventions for the implemented [Raw boundary](raw.md) and future capability modules.
 
 - Use native JavaScript `.mjs` under `src/` with JSDoc; do not introduce TypeScript production source or a mandatory transpiler.
 - Use PascalCase module/namespace segments and a principal default export for constructed services; pure utilities and named producers use named exports without default collections. The selected namespace is `Pde_Wire_`; publish metadata only with actual mapped source.
@@ -22,12 +22,12 @@ Use current version-matched upstream contracts before introducing actual TeqFW o
 
 Codec/Security/Rules and replaceable Crypto architecture are accepted. Detailed executable signatures, export/provider choices, parser selection, optional generation and release readiness retain their evidence gates; local artifact distribution and GitHub-main development policy are selected directions.
 Read [contracts](contracts.md) for exports, raw/parsed values, Codec/Security/provider/context/evidence DTOs and failures; [state/time](state-time.md) for pure transitions, atomic-use requirements, Snapshot comparison and integer time; [DI](di.md) for TeqFW composition and explicit host capabilities.
-The proposed source map has Codec, Security, Rules and Runtime/WebCrypto public modules with private adapters and any justified generated validators. No source/module inventory exists yet. [Architecture decisions](../architecture/decisions.md) gates implementation and dependency changes.
-No production source, executable tests, runtime exports or declaration contracts exist or are added by this documentation-only approval update. The manifest now records accepted Node >=24.0.0, Node 24 development types and Apache-2.0; root README and other protected files remain unchanged.
+The proposed source map has Codec, Security, Rules and Runtime/WebCrypto public modules with private adapters and any justified generated validators. The sole current source module is src/Internal/Raw.mjs; other modules remain future scope. [Architecture decisions](../architecture/decisions.md) gates implementation and dependency changes.
+The first strict Raw increment implements native ESM, mirrored unit tests, real DI integration and packed-consumer checks. Root JsonValue is the only exported type; no public executable subpaths exist. The manifest now records accepted Node >=24.0.0, Node 24 development types and Apache-2.0; root README and other protected files remain unchanged.
 
 ## First Codec Increment
 
-The next implementation task is a bounded Codec foundation, not signed message or session processing. No executable Wire code is authorized in this corrective task. Preserve full future Security/Rules/provider draft scope without eagerly implementing it.
+The next implementation task is a bounded Codec foundation, not signed message or session processing. Only step 1 (strict Raw) is implemented by the subsequent dedicated task; steps 2–5 remain future work except shared testing/metadata needed for Raw. Preserve full future Security/Rules/provider draft scope without eagerly implementing it.
 
 1. Qualify the smallest strict Raw design from the [parser comparison](../environment/dependencies.md). Reject invalid UTF-8/BOM/JSON, duplicate decoded names, unpaired surrogates, unsafe numeric lexemes and explicit byte/depth/token/work ceilings before untrusted values reach state or execution. Preserve complete JSON and safe own-property materialization.
 2. Communication Codec encodes/decodes the fixed `cv:1` concrete schema kinds: `office.attach`, `office.attached`, `office.connected`, `office.registry.query`, `office.registry`, `office.signout`, `office.signedout`, `channel.hello`, `channel.ready`, `channel.identity.query`, `channel.identity`, `gate.transit`, `office.transit`, `channel.transit`, `gate.prepare`, `office.prepared`, `gate.prepared`, `office.not-forwarded`, `office.observation`, `communication.unsupported`, `admin.request`, `admin.evidence`. Maintain a per-kind normative constraint inventory; transit preserves opaque Compact strings byte-for-byte without verifying signatures. No transport handlers or administration effects follow from DTO support.

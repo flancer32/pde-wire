@@ -1,0 +1,136 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {compose} from '../../Composition.mjs';
+
+const encoder = new TextEncoder();
+const limits = {maxBytes: 1_000_000, maxDepth: 100, maxTokens: 100_000};
+/** @param {string} text @param {Partial<typeof limits>} [changes] */
+async function parse(text, changes = {}) {
+    const raw = await (await compose()).get('Pde_Wire_Internal_Raw$');
+    return raw.parse({bytes: encoder.encode(text), limits: {...limits, ...changes}});
+}
+/** @param {string} text @param {string} [code] @param {Partial<typeof limits>} [changes] */
+async function rejects(text, code = 'MALFORMED', changes = {}) {
+    await assert.rejects(parse(text, changes), {code, message: `Wire raw JSON: ${code}`});
+}
+
+for (const text of [
+    'null', 'true', 'false', '""', '"雪😀é"', '"\\uD83D\\uDE00"',
+    '0', '-0', '1.25', '-12.75', '1e-7', '5e-324', '1e-4000',
+    '9007199254740991', '-9007199254740991', '90071992547409910e-1',
+    '9007199254740991.000', '9007199254740990.5', '9007199254740991.1',
+    '[]', '{}', '[{},[],[null,true,1]]',
+    '{"a":[{"b":"c"}],"extension":{"customAttribute":true}}',
+    '{"a\\\"b":1,"a\\\\b":2,"\\u0000":3}',
+    '{"kind":"unknown","cv":999,"lv":null,"authority":false,"Permission":[]}',
+    '{"é":1,"e\\u0301":2}', '[{"a":1},{"a":2}]',
+]) {
+    test(`accept ${text}`, async () => assert.deepEqual(await parse(text), JSON.parse(text)));
+}
+for (const text of [
+    '', ' ', 'undefined', 'NaN', 'Infinity', '+1', '01', '-01', '1.', '.1', '1e', '1e+',
+    'true false', 'nullx', '[1,]', '{"a":1,}', '/*x*/null', '//x\nnull',
+    '[}', '{]', '{', ']', '"unterminated', '"\\x00"', '"\\uZZZZ"', '"raw\nline"',
+    '{"a" 1}', '{"a":1 "b":2}', '{a:1}', '[1 2]', '[,]', '"\\"',
+    '{"a":1,"a":2}', '{"lv":1,"l\\u0076":2}',
+    '{"outer":[{"inner":{"x":1,"x":2}}]}', '{"\\uD83D\\uDE00":1,"😀":2}',
+    '"\\ud800"', '"\\udfff"', '"\\ud800x"', '"\\ud800\\ud800"', '{"\\udfff":0}',
+    '9007199254740992', '9007199254740993', '-9007199254740993',
+    '9007199254740993.0', '90071992547409930e-1', '9.007199254740993e15',
+    '9007199254740991.5', '1e309', '-1e309', '1e100',
+]) {
+    test(`reject ${JSON.stringify(text)}`, async () => rejects(text));
+}
+
+test('exact byte, depth and lexical token boundaries', async () => {
+    const text = '{"a":[true,null]}'; // { string : [ true , null ] } = 9 tokens, depth 2.
+    assert.deepEqual(await parse(text, {maxBytes: text.length, maxDepth: 2, maxTokens: 9}), {a: [true, null]});
+    await rejects(text, 'LIMIT_EXCEEDED', {maxBytes: text.length - 1});
+    await rejects(text, 'LIMIT_EXCEEDED', {maxDepth: 1});
+    await rejects(text, 'LIMIT_EXCEEDED', {maxTokens: 8});
+    assert.equal(await parse(' 1 \n', {maxTokens: 1, maxDepth: 1}), 1);
+    assert.equal(await parse('"雪"', {maxBytes: 5}), '雪');
+    await rejects('"雪"', 'LIMIT_EXCEEDED', {maxBytes: 4});
+    assert.deepEqual(await parse('[]', {maxDepth: 1, maxTokens: 2}), []);
+    await rejects('[[]]', 'LIMIT_EXCEEDED', {maxDepth: 1});
+});
+
+test('deep inputs are bounded before materialization; freezing is iterative', async () => {
+    const depth = 12_000;
+    const text = '['.repeat(depth) + '0' + ']'.repeat(depth);
+    await rejects(text, 'LIMIT_EXCEEDED', {maxDepth: 10});
+    let value = await parse(text, {maxDepth: depth});
+    for (let i = 0; i < depth; i++) { assert(Object.isFrozen(value)); value = value[0]; }
+    assert.equal(value, 0);
+    await rejects('[0,'.repeat(30_000), 'LIMIT_EXCEEDED', {maxTokens: 3});
+});
+
+test('numeric work is linear in lexeme size, including huge exponents', async () => {
+    const huge = '9'.repeat(80_000);
+    await rejects(`1e${huge}`);
+    await rejects(`-1e+${huge}`);
+    assert.equal(await parse(`1e-${huge}`), 0);
+    assert.equal(await parse(`0e${huge}`), 0);
+    assert.equal(await parse(`1e${'0'.repeat(80_000)}`), 1);
+    await rejects(`1${'0'.repeat(80_000)}e-1`);
+    assert.equal(await parse(`0.${'0'.repeat(80_000)}1e80001`), 1);
+});
+
+test('safe own properties, complete values, isolation, deep freezing and input ownership', async () => {
+    const raw = await (await compose()).get('Pde_Wire_Internal_Raw$');
+    const text = '{"__proto__":{"polluted":true},"constructor":{"prototype":{"x":1}},"prototype":[],"extension":{"z":[1,{"x":2}]}}';
+    const bytes = encoder.encode(text);
+    const before = bytes.slice();
+    const value = raw.parse({bytes, limits});
+    assert.deepEqual(bytes, before);
+    assert.equal(Object.getPrototypeOf(value), Object.prototype);
+    assert(Object.hasOwn(value, '__proto__'));
+    assert.equal(Object.getOwnPropertyDescriptor(value, '__proto__').get, undefined);
+    assert.equal(Object.prototype['polluted'], undefined);
+    assert(Object.isFrozen(value.extension.z[1]));
+    assert.throws(() => { value.extension.z[1].x = 9; }, TypeError);
+    bytes.fill(0);
+    const other = raw.parse({bytes: before, limits});
+    assert.deepEqual(value, other);
+    assert.notEqual(value, other);
+    assert.notEqual(value.extension, other.extension);
+});
+
+test('invalid local arguments never invoke user getters or conversion methods', async () => {
+    const raw = await (await compose()).get('Pde_Wire_Internal_Raw$');
+    let calls = 0;
+    const getter = {get bytes() { calls++; throw Error('secret'); }, limits};
+    const limitGetter = {get maxBytes() { calls++; return 20; }, maxDepth: 2, maxTokens: 2};
+    for (const input of [null, undefined, {}, getter, {bytes: encoder.encode('0'), limits: limitGetter}]) {
+        assert.throws(() => raw.parse(input), {code: 'INVALID_INPUT'});
+    }
+    for (const bad of [0, -1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1, '10', null]) {
+        for (const key of Object.keys(limits)) {
+            assert.throws(() => raw.parse({bytes: encoder.encode('0'), limits: {...limits, [key]: bad}}), {code: 'INVALID_INPUT'});
+        }
+    }
+    for (const bytes of ['0', [48], new DataView(new ArrayBuffer(1)), Buffer.from('0'),
+        new (class extends Uint8Array {})([48]), new Uint8Array(new SharedArrayBuffer(1)),
+        new Uint8Array(new ArrayBuffer(1, {maxByteLength: 10}))]) {
+        assert.throws(() => raw.parse({bytes, limits}), {code: 'INVALID_INPUT'});
+    }
+    const detached = new Uint8Array([48]);
+    structuredClone(detached.buffer, {transfer: [detached.buffer]});
+    assert.throws(() => raw.parse({bytes: detached, limits}), {code: 'INVALID_INPUT'});
+    const bytes = encoder.encode('0');
+    Object.defineProperty(bytes, 'byteLength', {get() { calls++; return 100; }});
+    Object.defineProperty(bytes.buffer, 'resizable', {get() { calls++; return true; }});
+    assert.equal(raw.parse({bytes, limits}), 0);
+    assert.equal(calls, 0);
+});
+
+test('malformed UTF-8, overlong sequences, encoded surrogates, truncation and BOM', async () => {
+    const raw = await (await compose()).get('Pde_Wire_Internal_Raw$');
+    for (const bytes of [[0x80], [0xc0, 0xaf], [0xe2, 0x82], [0xed, 0xa0, 0x80],
+        [0xf4, 0x90, 0x80, 0x80], [0xef, 0xbb, 0xbf, 48], [0x22, 0xff, 0x22]]) {
+        assert.throws(() => raw.parse({bytes: new Uint8Array(bytes), limits}), {code: 'MALFORMED'});
+    }
+    assert.equal(raw.parse({bytes: encoder.encode('"\ufeff"'), limits}), '\ufeff');
+    const padded = new Uint8Array([255, 48, 255]);
+    assert.equal(raw.parse({bytes: padded.subarray(1, 2), limits}), 0);
+});

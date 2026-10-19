@@ -1,0 +1,75 @@
+# Implemented Strict Raw JSON Boundary
+
+- Path: `ctx/docs/code/raw.md`
+- Changed: `20261019`
+
+## Contract and Ownership
+
+`src/Internal/Raw.mjs`, DI identity `Pde_Wire_Internal_Raw$`, implements synchronous
+`raw.parse({bytes, limits}) -> JsonValue`. It is internal infrastructure, not Codec.
+The package root exports only the structural `JsonValue` type; no runtime npm
+subpath exposes Raw. A host discovers the packaged `Pde_Wire_` namespace.
+
+`bytes` must be an ordinary current-realm `Uint8Array` over a nonshared,
+nonresizable, attached ordinary `ArrayBuffer`. Subviews are supported; Buffer,
+subclasses, DataView and SharedArrayBuffer are rejected. The synchronous operation
+reads the supplied byte view without mutation and returns independently allocated
+JSON. No async boundary requires an input copy. Input descriptors are read without
+executing getters; standard intrinsic typed-array/buffer accessors avoid caller
+property overrides. Hostile Proxies or compromised in-process intrinsics are outside
+the trust model; this is not a sandbox.
+
+`limits` has required own data properties `maxBytes`, `maxDepth`, `maxTokens`, each a
+positive safe integer. No default or hidden universal payload maximum exists.
+Byte length is checked before fatal UTF-8 decoding; a leading UTF-8 BOM rejects.
+Container depth counts root array/object as 1 and scalar root as 0. Tokens are each
+brace, bracket, colon, comma, string (including each property name), number, boolean
+or null, excluding the four JSON whitespace characters. Thus `{"a":[true,null]}`
+is 9 tokens and depth 2. Equality with every limit is accepted.
+
+## Strategy and Exact Behavior
+
+A dedicated iterative lexical guard checks depth/tokens, original number lexemes,
+well-formed decoded strings and per-object decoded-name Sets. Escaped-equivalent
+names duplicate; sibling objects have independent Sets. String-token decoding uses
+native `JSON.parse` to check escapes and preserve exact decoded names. The guard
+has no member/value/comma/colon grammar state: the single complete `JSON.parse`
+materialization checks the full document grammar, including trailing commas,
+comments and missing separators. There is no handwritten full JSON parser or AST.
+
+All exact integer lexemes outside ±9007199254740991 reject before conversion,
+including decimal fractions ending in zeros and exponent notation. Classification
+uses significant decimal digits and a saturated exponent, never exponent-sized
+BigInt or zero-string expansion. Saturation at input-length plus a small comparison
+margin cannot change integer/range classification: no decimal point in that input
+can offset a larger exponent. Work/storage remain linear in the bounded input.
+Finite binary64 fractions are accepted with ordinary binary64 rounding, not an
+invented decimal-precision or fixed exponent-length restriction. For example
+`9007199254740991.1` is not an exact integer and rounds to the safe maximum; it is
+accepted. `9007199254740991.5` rounds to an unsafe integer and rejects under the
+restricted resulting JSON value domain. `1e-4000` underflows to zero and is accepted;
+`1e309` overflows and rejects. This interprets the upstream restricted I-JSON/binary64
+number domain and proposed JsonValue contract together; no arbitrary absolute bound
+is applied to genuine supported fractions. Exact larger integers belong in strings.
+
+Native materialization preserves own data properties named `__proto__`, `constructor`
+and `prototype`; it does not perform assignment to inherited setters. Every returned
+object/array is deeply frozen using an iterative worklist. Scalars retain native
+JSON semantics, including negative zero. There is no Unicode normalization, key
+filtering, array sorting, schema/default processing or interpretation of kind/cv/lv,
+authority or Permission. Unknown Resource fields and extensions remain complete.
+
+## Failures and Scope
+
+A normal `Error` has a bounded fixed message `Wire raw JSON: <code>` and code:
+`INVALID_INPUT` for local argument misuse, `MALFORMED` for invalid bytes, grammar or
+numeric/Unicode/duplicate data, `LIMIT_EXCEEDED` for caller byte/depth/token ceilings.
+No untrusted text, parser cause, raw bytes or Payload is attached. Checks fail on the
+first observed failure; malformed inputs that also cross a ceiling can report that
+ceiling first. Processing is bounded by supplied limits, not a wall-time promise.
+
+Codec must still check message versions/shapes/closed fields, canonical scalars and
+Definition semantics. Security must still check exact JWS segments, headers, expected
+signer and signatures. Base64url, JCS, Crypto, replay, authority and host effects are
+not implemented. Tests cover raw lexical portions/preparation of W01/W03/W04 only;
+there is no full Wire conformance claim.

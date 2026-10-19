@@ -13,12 +13,13 @@ Defines implementation constraints and proposed executable contracts.
 - `contracts.md` — Public exports, values, Codec/Security/Crypto and context/evidence signatures.
 - `di.md` — Proposed TeqFW identifiers, injected exports and host composition.
 - `overview.md` — Source/type conventions and design navigation.
+- `raw.md` — Implemented internal Raw contract, limits, number interpretation and errors.
 - `state-time.md` — Pure replay, allocation, Snapshot and time interfaces; host atomicity.
 - `testing.md` — Commands, source/test ownership and test harness boundaries.
 
 ## Level Boundary
 
-Capability architecture and `Pde_Wire_` are accepted; detailed executable proposals retain the gates in architecture/decisions.md. Keep source/type/runtime changes outside this documentation-only task.
+Capability architecture and `Pde_Wire_` are accepted; detailed executable proposals retain the gates in architecture/decisions.md. Only the strict internal Raw boundary is currently implemented; future capability contracts remain proposals.
 
 ## Reading and Editing
 

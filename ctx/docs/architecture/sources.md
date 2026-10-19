@@ -80,4 +80,15 @@ TeqFW DI upstream main was verified at [6dff7bb](https://github.com/teqfw/di/com
 
 The owner selected Apache-2.0 for original pde-wire repository contents, including documentation and future package artifacts; root LICENSE contains the full official text and package.json declares the SPDX identifier and explicitly includes LICENSE in packaging. The pde-skill licensing-only change adds root and distributable skill LICENSE copies plus a concise scope statement, without changing protocol prose, schemas or fixtures. Apache-2.0 is accepted, while exact vendoring/export/release mechanisms remain proposed. Unrelated third-party works retain their own terms.
 
-Artifact provenance commits/hashes identify reviewed copied bytes and never replace the GitHub-main manifest policy for live first-party package dependencies. The current licensed main baseline was re-inspected at `5f7dc8d51309eee92310883ad39f1bf4b96e566d`; seven artifact hashes remain the inventory above. No artifact copies or generated validators are added by this corrective task.
+Artifact provenance commits/hashes identify reviewed copied bytes and never replace the GitHub-main manifest policy for live first-party package dependencies. The current licensed main baseline was re-inspected at `5f7dc8d51309eee92310883ad39f1bf4b96e566d`; seven artifact hashes remain the inventory above. No complete artifacts or generated validators are added by Raw; only the test-only extracted subset below is copied.
+
+
+## Raw Test Fixture Subset
+
+Only test/fixtures/raw-negatives.json is derived from vectors.json at licensed
+5f7dc8d51309eee92310883ad39f1bf4b96e566d. It records repository/revision/path,
+whole-source SHA-256, derivation, each source case/segment and decoded-byte SHA-256.
+Five exact unsigned JSON segments cover duplicate payload/header/escaped names,
+unsafe integer and lone surrogate. test/fixtures/LICENSE preserves the upstream
+Apache-2.0 terms. No keys, signatures, seven-artifact bundle or runtime schema copy
+is needed by Raw; fixture bytes/license remain excluded from npm pack.

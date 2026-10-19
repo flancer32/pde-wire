@@ -71,3 +71,14 @@ Failures block affected claims; localize implementation/integration/stale-source
 | Runtime/independent R | First-increment import smoke only, never full runtime conformance. | Real providers, physical clocks, browser isolation and independent implementation exchanges. |
 
 All W01–W04 obligations remain; only their actual covered portions may be reported in the first increment. W03 parser-unit coverage is preparation, not a normative W03 pass. The scenario map above remains authoritative for full allocation; no Security-sensitive group is marked complete before its implementation and required observations exist.
+
+
+## Current Raw-Only Evidence Boundary
+
+The dedicated Strict Raw JSON increment implements only the raw-byte/lexical
+foundation in [raw.md](../../code/raw.md), before the broader Codec increment above.
+Its unit/integration/packed-consumer tests exercise valid raw JSON portions of W01,
+unsigned lexical preparation for W03 and UTF-8/Unicode/numeric/limit portions of W04.
+None of W01, W03 or W04 is complete. No communication shape/cv, logical/header schema,
+Compact/base64url, signature, Definition, authority or replay gate is claimed.
+The original scenario map and all remaining acceptance obligations remain in force.

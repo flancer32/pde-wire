@@ -3,7 +3,7 @@
 - Path: `ctx/docs/architecture/structure.md`
 - Changed: `20261019`
 
-Codec/Security/Rules and replaceable Crypto architecture are **accepted** under [A12](decisions.md). Physical module/export details and exact signatures remain proposed; no Wire functionality is implemented.
+Codec/Security/Rules and replaceable Crypto architecture are **accepted** under [A12](decisions.md). Only [Internal/Raw](../code/raw.md) is implemented. The public capability modules and signatures remain proposed.
 
 ## Dependency Direction
 
@@ -19,7 +19,8 @@ No dependency in either direction between Wire and Gate API is needed to share t
 
 | Surface / proposed physical module | Responsibility | Private implementation concerns |
 | --- | --- | --- |
-| `codec` / `src/Codec.mjs` | Communication encode/decode; Definition support assessment. | Raw UTF-8/JSON validation reused by Security; fixed schema dispatch; canonical scalar checks. |
+| internal `src/Internal/Raw.mjs` (implemented) | Strict bounded raw JSON. | Lexical guard, native materialization, immutable JSON; no schema or authority. |
+| `codec` / `src/Codec.mjs` (future) | Communication encode/decode; Definition support assessment. | Raw UTF-8/JSON validation reused by Security; fixed schema dispatch; canonical scalar checks. |
 | `security` / `src/Security.mjs` | Sign/verify exact logical bytes; protocol-specific derivations and fresh nonces. | Header enforcement, JWS segment boundaries, hashing/JCS, immutable verified records. |
 | `rules` / `src/Rules.mjs` | Context and evidence checks, replay/sequence transitions, Snapshot comparison, conservative time. | Fixed type-to-role/domain rules; overflow-safe integer helpers. |
 | `crypto/webcrypto` / `src/Runtime/WebCrypto.mjs` | First-party provider implementing the Crypto contract. | JOSE and host Web Crypto handles; no private-key export or automatic key generation. |

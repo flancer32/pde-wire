@@ -5,7 +5,7 @@
 
 ## Current Facts
 
-The manifest declares Node `>=24.0.0`, native ESM, TypeScript `^5.9.3`, `@types/node:^24.19.2`, Apache-2.0, no production dependencies and no runtime exports map. No implementation, browser bundle, CI qualification or deployment exists. `.env` is a placeholder, not a selected loader. `jsconfig.json` uses checkJs/NodeNext/noEmit/ESNext; compiler settings do not establish runtime support.
+The manifest declares Node `>=24.0.0`, native ESM, TypeScript `^5.9.3`, `@types/node:^24.19.2`, Apache-2.0 and no production dependencies. @teqfw/di 2.11.0 is development-only. The exports map exposes root types only; real Raw source is namespace-addressed. A lockfile and strict Raw implementation/tests now exist; browser bundle, CI and deployment remain unqualified. `.env` is a placeholder, not a selected loader. `jsconfig.json` uses strict checkJs/NodeNext/noEmit/ES2024; compiler settings do not establish runtime support.
 
 ## Accepted Runtime Policy
 
@@ -29,7 +29,7 @@ Human Session, CSRF, SSE, postMessage, iframe lifetime and storage partitioning 
 
 ## Development Types
 
-Use `@types/node:^24.19.2`, matching the accepted Node 24 major, with TypeScript `^5.9.3`. Declarations can describe APIs newer than 24.0.0 within that major: implementation must verify each selected API against the floor and exercise that minimum runtime. Do not raise the engine silently to satisfy a declaration. A future reproducible development lockfile and browser consumer type-check lane without ambient Node globals remain implementation/release work.
+Use `@types/node:^24.19.2`, matching the accepted Node 24 major, with TypeScript `^5.9.3`. Declarations can describe APIs newer than 24.0.0 within that major: implementation must verify each selected API against the floor and exercise that minimum runtime. Do not raise the engine silently to satisfy a declaration. A committed npm lockfile reproduces development tooling. The packed consumer checks root JSON declarations under strict NodeNext with allowJs/checkJs false and no ambient types; browser qualification remains future work.
 ESNext checking is not runtime polyfill/support evidence. Follow the root canonical type-map and consumer include rules in [code overview](../code/overview.md).
 
 Node 26 may be checked opportunistically, but never raises the Node 24 minimum. Temporal does not establish monotonic continuity, relative-rate bounds or suspension qualification. Follow the GitHub-main/committed-lock policy in [dependency assessment](dependencies.md); no sibling package references or runtime source downloads.
