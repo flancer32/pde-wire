@@ -414,7 +414,8 @@ declare global {
     type Pde_Wire_Rules__checkHandshakeContext = CheckHandshakeContext;
     type Pde_Wire_Rules__checkSessionContext = CheckSessionContext;
     type Pde_Wire_Rules = {readonly advanceReplay: AdvanceReplay; readonly allocateSequence: AllocateSequence;
-        readonly checkHandshakeContext: CheckHandshakeContext; readonly checkSessionContext: CheckSessionContext};
+        readonly checkHandshakeContext: CheckHandshakeContext; readonly checkSessionContext: CheckSessionContext; readonly checkCommunicationContext: CheckCommunicationContext;
+        readonly checkResult: CheckResult};
 }
 
 
@@ -479,3 +480,87 @@ export interface CheckSessionContextInput {
 }
 export type CheckHandshakeContext = (input: CheckHandshakeContextInput) => HandshakeContextResult;
 export type CheckSessionContext = (input: CheckSessionContextInput) => SessionContextResult;
+
+/** Trusted handler/delivery snapshots, never facts inferred from message identifiers. */
+export type CommunicationKind = SupportedCommunicationMessage['kind'];
+export type CommunicationEndpoint = 'gate' | 'office' | 'desk';
+interface CommunicationAssociation {readonly account: UUID; readonly office: UUID; readonly desk: UUID}
+export interface FrozenPreparation {
+    readonly invocation: UUID; readonly route: Route; readonly authorization: Digest;
+    readonly startMs: Millis; readonly timeoutMs: Millis;
+}
+export type CommunicationExpected<K extends CommunicationKind> =
+    K extends 'office.connected' | 'channel.hello' | 'channel.ready' | 'channel.transit' | 'gate.transit' | 'office.transit' ? Readonly<Record<string, never>> :
+    K extends 'office.attach' | 'office.attached' | 'office.registry.query' | 'office.registry' | 'office.signout' | 'office.signedout' ? Readonly<{request: Digest}> :
+    K extends 'channel.identity.query' | 'channel.identity' ? Readonly<{query: Digest}> :
+    K extends 'gate.prepare' ? FrozenPreparation :
+    K extends 'office.prepared' ? FrozenPreparation :
+    K extends 'gate.prepared' ? FrozenPreparation & Readonly<{post: 'office.prepared'; status: 'ready'; session: Digest}> :
+    K extends 'office.not-forwarded' ? Readonly<{invocation: UUID; route: Route; requestHash: Digest}> :
+    K extends 'office.observation' ? Readonly<{invocation: UUID}> :
+    K extends 'communication.unsupported' ? Readonly<{layer: 'communication' | 'logical'}> :
+    K extends 'admin.request' | 'admin.evidence' ? Readonly<{action: Digest; authorization: Digest}> & (
+        Readonly<{operation: 'remove-gate' | 'remove-desk'}> |
+        Readonly<{operation: 'reassociate'; targetOffice: UUID}> |
+        Readonly<{operation: 'set-grants'; grants: readonly Code[]}>) : never;
+type CommunicationHandler<K extends CommunicationKind> = Readonly<{expectedKind: K; expected: CommunicationExpected<K>}>;
+/** A connection label is live host state, not a bearer credential. */
+export type HttpCommunicationContext = CommunicationAssociation & (
+    (Readonly<{mode: 'http'; path: 'sse'; source: 'gate'; endpoint: 'office'; connection: null}> & CommunicationHandler<'office.connected'>) |
+    (Readonly<{mode: 'http'; path: 'sse'; source: 'gate'; endpoint: 'office'; connection: Digest}> & (
+        CommunicationHandler<'gate.transit'> | CommunicationHandler<'gate.prepare'> | CommunicationHandler<'communication.unsupported'>)) |
+    (Readonly<{mode: 'http'; path: 'post'; source: 'office'; endpoint: 'gate'; connection: Digest}> & (
+        {[K in 'office.attach' | 'office.registry.query' | 'office.signout' | 'office.transit' | 'office.prepared' | 'office.not-forwarded' | 'office.observation' | 'admin.request' | 'communication.unsupported']: CommunicationHandler<K>}[ 'office.attach' | 'office.registry.query' | 'office.signout' | 'office.transit' | 'office.prepared' | 'office.not-forwarded' | 'office.observation' | 'admin.request' | 'communication.unsupported'])) |
+    (Readonly<{mode: 'http'; path: 'response'; source: 'gate'; endpoint: 'office'; connection: Digest}> & (
+        {[K in 'office.attached' | 'office.registry' | 'office.signedout' | 'gate.prepared' | 'admin.evidence' | 'communication.unsupported']: CommunicationHandler<K>}['office.attached' | 'office.registry' | 'office.signedout' | 'gate.prepared' | 'admin.evidence' | 'communication.unsupported']))
+);
+interface FrameFacts extends CommunicationAssociation {
+    readonly mode: 'frame'; readonly path: 'message'; readonly origin: Origin; readonly expectedOrigin: Origin;
+    readonly source: object; readonly expectedSource: object; readonly channel: Digest;
+}
+export type FrameCommunicationContext = FrameFacts & (
+    (Readonly<{endpoint: 'desk'; peer: 'office'; phase: 'opening'}> & CommunicationHandler<'channel.hello'>) |
+    (Readonly<{endpoint: 'office'; peer: 'desk'; phase: 'opening'}> & CommunicationHandler<'channel.ready'>) |
+    (Readonly<{endpoint: 'desk'; peer: 'office'; phase: 'ready' | 'identified'}> & CommunicationHandler<'channel.identity.query'>) |
+    (Readonly<{endpoint: 'office'; peer: 'desk'; phase: 'ready' | 'identified'}> & CommunicationHandler<'channel.identity'>) |
+    ((Readonly<{endpoint: 'desk'; peer: 'office'}> | Readonly<{endpoint: 'office'; peer: 'desk'}>) & Readonly<{phase: 'identified'}> & CommunicationHandler<'channel.transit'>) |
+    (Readonly<{endpoint: 'desk'; peer: 'office'; phase: 'identified'}> & CommunicationHandler<'admin.request'>) |
+    (Readonly<{endpoint: 'office'; peer: 'desk'; phase: 'identified'}> & CommunicationHandler<'admin.evidence'>) |
+    ((Readonly<{endpoint: 'desk'; peer: 'office'}> | Readonly<{endpoint: 'office'; peer: 'desk'}>) & Readonly<{phase: 'opening' | 'ready' | 'identified'}> & CommunicationHandler<'communication.unsupported'>)
+);
+export type CommunicationContext = HttpCommunicationContext | FrameCommunicationContext;
+export interface CheckCommunicationContextInput {readonly message: SupportedCommunicationMessage; readonly context: CommunicationContext}
+export type CheckCommunicationContext = (input: CheckCommunicationContextInput) => undefined;
+/** Original dispatch identity and request binding retained by Gate, independent of current Mount. */
+export interface OriginalDispatchAttempt {
+    readonly gate: Digest; readonly account: UUID; readonly desk: UUID; readonly authorization: Digest;
+    readonly session: Digest; readonly sessionMode: SessionMode; readonly deskKey: Digest;
+    readonly invocation: UUID; readonly route: Route; readonly requestHash: Digest; readonly connection: Digest;
+}
+/** Host-authenticated current delivery and host-proven continuity, never a payload assertion.
+ * Reattachment is only to the same original Office/account; does not permit dispatch. */
+export interface AuthenticatedResultDelivery extends CommunicationAssociation {
+    readonly connection: Digest;
+    readonly association: Readonly<{kind: 'original'}> | Readonly<{kind: 'reattached'; originalConnection: Digest}>;
+}
+export type DeskResultInput = Readonly<{kind: 'desk'; record: VerifiedLogical}>;
+export type OfficeResultInput = Readonly<{kind: 'office'; message: OfficeNotForwarded; connection: Digest; office: UUID}>;
+export type ResultEvidence = Readonly<{message: InvocationResult; signer: 'desk'; domain: 'protocol'}> |
+    Readonly<{message: OfficeNotForwarded; signer: null; domain: null}>;
+export interface CheckResultInput {
+    readonly result: DeskResultInput | OfficeResultInput; readonly attempt: OriginalDispatchAttempt;
+    readonly delivery: AuthenticatedResultDelivery;
+}
+export type CheckResult = (input: CheckResultInput) => ResultEvidence;
+declare global {
+    type Pde_Wire_CheckCommunicationContextInput = CheckCommunicationContextInput;
+    type Pde_Wire_CheckCommunicationContext = CheckCommunicationContext;
+    type Pde_Wire_Rules__checkCommunicationContext = CheckCommunicationContext;
+    type Pde_Wire_CommunicationContext = CommunicationContext;
+    type Pde_Wire_OriginalDispatchAttempt = OriginalDispatchAttempt;
+    type Pde_Wire_AuthenticatedResultDelivery = AuthenticatedResultDelivery;
+    type Pde_Wire_CheckResultInput = CheckResultInput;
+    type Pde_Wire_CheckResult = CheckResult;
+    type Pde_Wire_Rules__checkResult = CheckResult;
+    type Pde_Wire_ResultEvidence = ResultEvidence;
+}

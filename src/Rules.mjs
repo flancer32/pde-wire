@@ -273,3 +273,234 @@ export function checkSessionContext(input) {
     }
     return Object.freeze({signer, domain: kind === 'gate.observation' || kind === 'desk.observation' ? 'observation' : 'protocol'});
 }
+
+// Fixed normative ingress routes: mode/path/source/receiver. expectedKind only narrows these.
+const COMMUNICATION_PATHS = Object.freeze({
+    'office.connected': ['http/sse/gate/office'],
+    'office.attach': ['http/post/office/gate'],
+    'office.attached': ['http/response/gate/office'],
+    'office.registry.query': ['http/post/office/gate'],
+    'office.registry': ['http/response/gate/office'],
+    'office.signout': ['http/post/office/gate'],
+    'office.signedout': ['http/response/gate/office'],
+    'channel.hello': ['frame/message/office/desk'],
+    'channel.ready': ['frame/message/desk/office'],
+    'channel.identity.query': ['frame/message/office/desk'],
+    'channel.identity': ['frame/message/desk/office'],
+    'gate.transit': ['http/sse/gate/office'],
+    'office.transit': ['http/post/office/gate'],
+    'channel.transit': ['frame/message/office/desk', 'frame/message/desk/office'],
+    'gate.prepare': ['http/sse/gate/office'],
+    'office.prepared': ['http/post/office/gate'],
+    'gate.prepared': ['http/response/gate/office'],
+    'office.not-forwarded': ['http/post/office/gate'],
+    'office.observation': ['http/post/office/gate'],
+    'admin.request': ['http/post/office/gate', 'frame/message/office/desk'],
+    'admin.evidence': ['http/response/gate/office', 'frame/message/desk/office'],
+    'communication.unsupported': ['http/sse/gate/office', 'http/post/office/gate', 'http/response/gate/office',
+        'frame/message/office/desk', 'frame/message/desk/office'],
+});
+/** @param {unknown} value @returns {string} */
+function origin(value) {
+    if (typeof value !== 'string') fail('INVALID_INPUT');
+    try {
+        const parsed = new URL(value);
+        if (parsed.protocol !== 'https:' || parsed.origin !== value || parsed.username || parsed.password) fail('INVALID_INPUT');
+    } catch { fail('INVALID_INPUT'); }
+    return value;
+}
+/** @param {unknown} value @returns {number} */
+function millis(value) {
+    if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) fail('INVALID_INPUT');
+    return value;
+}
+/** @param {unknown} value @returns {Record<string, any>} */
+function routeOf(value) {
+    const route = record(value, ['office', 'attempt']);
+    uuid(route.office); digest(route.attempt);
+    return route;
+}
+/** @param {unknown} actual @param {unknown} expected @returns {void} */
+function routeMatch(actual, expected) {
+    const wanted = routeOf(expected), received = record(actual, ['office', 'attempt']);
+    match(received.office, wanted.office); match(received.attempt, wanted.attempt);
+}
+/** @param {unknown} source @returns {Array<string>} */
+function adminGrants(source) {
+    const values = array(source);
+    for (const value of values) {
+        if (typeof value !== 'string' || value.length > 32 || !/^[a-z][a-z0-9_]*(?![\s\S])/.test(value)) fail('INVALID_INPUT');
+    }
+    if (new Set(values).size !== values.length) fail('INVALID_INPUT');
+    return values;
+}
+/** Compare Codec-qualified communication to host-authenticated handler facts.
+ * Does not authenticate transport, establish readiness or authorize an operation.
+ * @param {Pde_Wire_CheckCommunicationContextInput} input @returns {undefined} */
+export function checkCommunicationContext(input) {
+    const args = record(input, ['message', 'context']);
+    const message = args.message;
+    if (field(message, 'cv') !== 1) fail('UNSUPPORTED');
+    const kind = field(message, 'kind');
+    if (typeof kind !== 'string' || !Object.hasOwn(COMMUNICATION_PATHS, kind)) fail('UNSUPPORTED');
+    const transport = field(args.context, 'mode');
+    const common = ['mode', 'path', 'account', 'office', 'desk', 'endpoint', 'expectedKind', 'expected'];
+    let c, source;
+    if (transport === 'http') {
+        c = record(args.context, [...common, 'source', 'connection']);
+        if (!['sse', 'post', 'response'].includes(c.path) || !['gate', 'office'].includes(c.source) ||
+            !['gate', 'office'].includes(c.endpoint)) fail('INVALID_INPUT');
+        source = c.source;
+        if (kind === 'office.connected') {
+            if (c.connection !== null) fail('CONTEXT_MISMATCH');
+            digest(field(message, 'connection'), 'MALFORMED');
+        } else digest(c.connection);
+    } else if (transport === 'frame') {
+        c = record(args.context, [...common, 'origin', 'expectedOrigin', 'source', 'expectedSource', 'channel', 'peer', 'phase']);
+        if (c.path !== 'message' || !['office', 'desk'].includes(c.endpoint) || !['office', 'desk'].includes(c.peer) ||
+            !['opening', 'ready', 'identified'].includes(c.phase)) fail('INVALID_INPUT');
+        origin(c.expectedOrigin); origin(c.origin);
+        if (c.source === null || typeof c.source !== 'object' || c.expectedSource === null || typeof c.expectedSource !== 'object') fail('INVALID_INPUT');
+        match(c.origin, c.expectedOrigin); match(c.source, c.expectedSource); digest(c.channel);
+        source = c.peer;
+        const phases = kind === 'channel.hello' || kind === 'channel.ready' ? ['opening'] :
+            kind === 'channel.identity' || kind === 'channel.identity.query' ? ['ready', 'identified'] :
+                kind === 'communication.unsupported' ? ['opening', 'ready', 'identified'] : ['identified'];
+        if (!phases.includes(c.phase)) fail('CONTEXT_MISMATCH');
+    } else return fail('INVALID_INPUT');
+    uuid(c.account); uuid(c.office); uuid(c.desk);
+    if (typeof c.expectedKind !== 'string' || !Object.hasOwn(COMMUNICATION_PATHS, c.expectedKind)) fail('INVALID_INPUT');
+    const paths = COMMUNICATION_PATHS[/** @type {keyof typeof COMMUNICATION_PATHS} */ (kind)];
+    if (!paths.includes(`${transport}/${c.path}/${source}/${c.endpoint}`)) fail('CONTEXT_MISMATCH');
+    match(kind, c.expectedKind);
+    // Only fields actually present in this fixed kind's schema participate.
+    const associationKinds = ['office.attach', 'office.attached', 'office.signout', 'office.signedout', 'gate.transit',
+        'office.transit', 'channel.transit', 'gate.prepare', 'office.prepared', 'gate.prepared', 'office.not-forwarded', 'office.observation'];
+    if (associationKinds.includes(kind)) {
+        match(field(message, 'account'), c.account); match(field(message, 'office'), c.office);
+    }
+    if (['office.registry.query', 'office.registry', 'admin.request', 'admin.evidence'].includes(kind)) match(field(message, 'account'), c.account);
+    if (['gate.transit', 'office.transit', 'channel.transit', 'gate.prepare', 'office.prepared', 'gate.prepared',
+        'admin.request', 'admin.evidence', 'channel.identity'].includes(kind)) match(field(message, 'desk'), c.desk);
+    if (['office.attach', 'office.attached', 'office.signout', 'office.signedout', 'office.transit', 'office.prepared',
+        'office.not-forwarded', 'office.observation'].includes(kind)) match(field(message, 'connection'), c.connection);
+    if (kind.startsWith('channel.')) match(field(message, 'channel'), c.channel);
+    /** @type {Array<string>} */
+    let names = [];
+    if (['office.attach', 'office.attached', 'office.registry.query', 'office.registry', 'office.signout', 'office.signedout'].includes(kind)) names = ['request'];
+    if (kind === 'channel.identity.query' || kind === 'channel.identity') names = ['query'];
+    if (kind === 'office.observation') names = ['invocation'];
+    if (kind === 'communication.unsupported') names = ['layer'];
+    const preparation = ['gate.prepare', 'office.prepared', 'gate.prepared'].includes(kind);
+    if (preparation) names = ['invocation', 'route', 'authorization', 'startMs', 'timeoutMs',
+        ...(kind === 'gate.prepared' ? ['post', 'status', 'session'] : [])];
+    if (kind === 'office.not-forwarded') names = ['invocation', 'route', 'requestHash'];
+    const administration = kind === 'admin.request' || kind === 'admin.evidence';
+    let operation;
+    if (administration) {
+        operation = field(c.expected, 'operation');
+        if (!['remove-gate', 'remove-desk', 'reassociate', 'set-grants'].includes(operation)) fail('INVALID_INPUT');
+        names = ['action', 'authorization', 'operation', ...(operation === 'reassociate' ? ['targetOffice'] : operation === 'set-grants' ? ['grants'] : [])];
+    }
+    const expected = record(c.expected, names);
+    for (const name of names) {
+        if (name === 'route') { routeMatch(field(message, name), expected.route); match(expected.route.office, c.office); }
+        else if (name === 'startMs' || name === 'timeoutMs') {
+            millis(expected[name]);
+            if (kind === 'gate.prepare') match(field(message, name), expected[name]);
+        } else if (name === 'post' || name === 'status') {
+            if (expected[name] !== (name === 'post' ? 'office.prepared' : 'ready')) fail('INVALID_INPUT');
+        } else if (name === 'session') {
+            if (expected.session !== null) digest(expected.session);
+            if (kind === 'gate.prepared' && expected.session === null) fail('INVALID_INPUT');
+            match(field(message, 'session'), expected.session);
+        } else if (name === 'grants' || name === 'targetOffice') {
+            if (name === 'targetOffice') uuid(expected[name]); else adminGrants(expected[name]);
+            if (kind === 'admin.request') {
+                if (name === 'targetOffice') match(field(message, name), expected[name]);
+                else {
+                    const actual = array(field(message, name)), wanted = adminGrants(expected[name]);
+                    match(actual.length, wanted.length);
+                    for (let i = 0; i < wanted.length; i++) match(actual[i], wanted[i]);
+                }
+            }
+        } else {
+            if (['request', 'query', 'authorization', 'action', 'requestHash'].includes(name)) digest(expected[name]);
+            if (name === 'invocation') uuid(expected[name]);
+            if (name === 'layer' && expected.layer !== 'communication' && expected.layer !== 'logical') fail('INVALID_INPUT');
+            match(field(message, administration && kind === 'admin.request' && name === 'authorization' ? 'expectedAuthorization' : name), expected[name]);
+        }
+    }
+    if (kind === 'office.prepared') {
+        const status = field(message, 'status'), candidate = field(message, 'session');
+        if (status !== 'ready' && status !== 'failed') fail('MALFORMED');
+        if (status === 'failed' && candidate !== null) fail('CONTEXT_MISMATCH');
+        if (candidate !== null) digest(candidate, 'MALFORMED');
+        // Candidate identity is not a trusted selected session; Gate decides reuse vs handshake.
+    }
+    if (administration) {
+        const owner = operation === 'remove-gate' || operation === 'reassociate' ? 'gate' : 'desk';
+        match(kind === 'admin.request' ? c.endpoint : source, owner);
+        if (kind === 'admin.evidence') match(field(message, 'endpoint'), owner);
+    }
+    return undefined;
+}
+
+/** Verify original-attempt correlation only; never project a Tool Outcome or recreate session authority.
+ * @param {Pde_Wire_CheckResultInput} input @returns {Pde_Wire_ResultEvidence} */
+export function checkResult(input) {
+    const args = record(input, ['result', 'attempt', 'delivery']);
+    const a = record(args.attempt, ['gate', 'account', 'desk', 'authorization', 'session', 'sessionMode', 'deskKey',
+        'invocation', 'route', 'requestHash', 'connection']);
+    for (const key of ['gate', 'authorization', 'session', 'deskKey', 'requestHash', 'connection']) digest(a[key]);
+    for (const key of ['account', 'desk', 'invocation']) uuid(a[key]);
+    const sessionMode = mode(a.sessionMode), originalRoute = routeOf(a.route);
+    const d = record(args.delivery, ['account', 'office', 'desk', 'connection', 'association']);
+    uuid(d.account); uuid(d.office); uuid(d.desk); digest(d.connection);
+    match(d.account, a.account); match(d.desk, a.desk); match(d.office, originalRoute.office);
+    const continuity = field(d.association, 'kind');
+    if (continuity === 'original') {
+        record(d.association, ['kind']); match(d.connection, a.connection);
+    } else if (continuity === 'reattached') {
+        const association = record(d.association, ['kind', 'originalConnection']);
+        digest(association.originalConnection); match(association.originalConnection, a.connection);
+        if (d.connection === a.connection) fail('CONTEXT_MISMATCH');
+    } else fail('INVALID_INPUT');
+    const kind = field(args.result, 'kind');
+    let message;
+    if (kind === 'desk') {
+        const result = record(args.result, ['kind', 'record']);
+        const verified = authenticated(result.record, a);
+        message = verified.message;
+        match(field(message, 'kind'), 'invocation.result'); match(verified.signerKey, a.deskKey);
+        match(field(message, 'authorization'), a.authorization); match(field(message, 'session'), a.session);
+        const sequence = counter(field(message, 'seq'));
+        if (sessionMode !== 'existing' && sequence === '0') fail('CONTEXT_MISMATCH');
+        const outcome = field(message, 'outcome'), evidence = record(field(message, 'evidence'), ['origin', 'reason', 'effects']);
+        const effects = evidence.effects;
+        if (!['none', 'possible', 'confirmed', 'unknown'].includes(effects) ||
+            !['gate', 'office', 'desk', 'resource', 'unknown'].includes(evidence.origin) || typeof evidence.reason !== 'string') fail('MALFORMED');
+        if (outcome === 'execution-success') {
+            field(message, 'data');
+            if (evidence.origin !== 'desk' && evidence.origin !== 'resource') fail('CONTEXT_MISMATCH');
+        } else if (outcome === 'not-executed') {
+            if (evidence.origin !== 'desk' || effects !== 'none') fail('CONTEXT_MISMATCH');
+        } else if (outcome === 'unknown-outcome' || outcome === 'execution-error') {
+            if (effects === 'none' && (outcome === 'unknown-outcome' || evidence.origin !== 'desk')) fail('CONTEXT_MISMATCH');
+        } else fail('UNSUPPORTED');
+    } else if (kind === 'office') {
+        const result = record(args.result, ['kind', 'message', 'connection', 'office']);
+        digest(result.connection); uuid(result.office);
+        match(result.connection, d.connection); match(result.office, originalRoute.office);
+        message = result.message;
+        if (field(message, 'cv') !== 1) fail('UNSUPPORTED');
+        match(field(message, 'kind'), 'office.not-forwarded');
+        match(field(message, 'connection'), d.connection); match(field(message, 'office'), d.office);
+        match(field(message, 'account'), a.account);
+    } else return fail('INVALID_INPUT');
+    match(field(message, 'invocation'), a.invocation); match(field(message, 'requestHash'), a.requestHash);
+    routeMatch(field(message, 'route'), originalRoute);
+    // The original qualified message is preserved, including arbitrary Resource data.
+    return kind === 'desk' ? Object.freeze({message, signer: 'desk', domain: 'protocol'}) :
+        Object.freeze({message, signer: null, domain: null});
+}

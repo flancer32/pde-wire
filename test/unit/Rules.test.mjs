@@ -24,8 +24,8 @@ const fail = (fn, code) => assert.throws(fn, error => {
     return true;
 });
 
-test('Rules resolves exactly four synchronous Direct exports without metadata or producer invocation', async () => {
-    assert.deepEqual(Object.keys(rules).sort(), ['advanceReplay', 'allocateSequence', 'checkHandshakeContext', 'checkSessionContext']);
+test('Rules resolves exactly six synchronous Direct exports without metadata or producer invocation', async () => {
+    assert.deepEqual(Object.keys(rules).sort(), ['advanceReplay', 'allocateSequence', 'checkCommunicationContext', 'checkHandshakeContext', 'checkResult', 'checkSessionContext']);
     assert.equal(rules.advanceReplay, advanceReplay);
     assert.equal(rules.allocateSequence, allocateSequence);
     assert.equal(await container.get('Pde_Wire_Rules__advanceReplay'), advanceReplay);
@@ -255,7 +255,7 @@ for (const seed of [1, 42, 0x12345678, 0xffffffff]) test(`independent bounded se
 });
 
 import {vectors} from '../CryptoFixtures.mjs';
-import {handshakeInput, sessionInput, sessionCases, otherDigest, otherUuid} from '../ContextFixtures.mjs';
+import {verified, handshakeInput, sessionInput, sessionCases, otherDigest, otherUuid} from '../ContextFixtures.mjs';
 let handshake, sessionCheck;
 
 // Every positive/negative context operation verifies nonmutation, including the mutable bytes.
@@ -467,4 +467,240 @@ test('context descriptor safety includes used message members, arrays, null prot
         }
     }
     assert.equal(calls, 0);
+});
+
+import fs from 'node:fs/promises';
+import {communicationCases, resultInput, officeResultInput, deskResultMessage, connection, changedDigest, changedUuid} from '../EvidenceFixtures.mjs';
+const communicationExamples = JSON.parse(await fs.readFile(new URL('../fixtures/wire-v1/examples.json', import.meta.url), 'utf8'));
+const communicationInputs = communicationCases(communicationExamples);
+for (const [kind, input] of communicationInputs) {
+    test(`communication ${kind}: exact path/source and all supplied prerequisites`, () => {
+        const before = structuredClone(input);
+        assert.equal(rules.checkCommunicationContext(input), undefined);
+        assert.deepEqual(structuredClone(input), before);
+        for (const path of input.context.mode === 'http' ? ['sse', 'post', 'response'] : ['post']) {
+            if (kind !== 'communication.unsupported' && path !== input.context.path) assert.throws(() => rules.checkCommunicationContext({...input, context: {...input.context, path}}));
+        }
+        const sourceField = input.context.mode === 'http' ? 'source' : 'peer';
+        const wrongSource = input.context.mode === 'http' ? (input.context.source === 'gate' ? 'office' : 'gate') : 'office';
+        if (wrongSource !== input.context[sourceField]) fail(() => rules.checkCommunicationContext({...input,
+            context: {...input.context, [sourceField]: wrongSource}}), 'CONTEXT_MISMATCH');
+        // Every local prerequisite is required, including empty expected and off-wire association facts.
+        for (const name of Object.keys(input.context)) {
+            const context = {...input.context}; delete context[name];
+            assert.throws(() => rules.checkCommunicationContext({...input, context}), {code: 'INVALID_INPUT'}, `${kind}:${name}`);
+        }
+        for (const name of Object.keys(input.context.expected)) {
+            const expected = {...input.context.expected}; delete expected[name];
+            fail(() => rules.checkCommunicationContext({...input, context: {...input.context, expected}}), 'INVALID_INPUT');
+        }
+        for (const name of ['account', 'office', 'desk', 'connection', 'channel']) {
+            if (Object.hasOwn(input.message, name) && kind !== 'office.connected') fail(() => rules.checkCommunicationContext({...input,
+                message: {...input.message, [name]: ['connection', 'channel'].includes(name) ? changedDigest : changedUuid}}), 'CONTEXT_MISMATCH');
+        }
+        fail(() => rules.checkCommunicationContext({...input, context: {...input.context, expectedKind: kind === 'communication.unsupported' ? 'office.registry' : 'communication.unsupported'}}), 'CONTEXT_MISMATCH');
+    });
+}
+
+test('frame source identity, canonical origin, channel replacement, query and phase cannot be borrowed', () => {
+    for (const [, input] of communicationInputs.filter(([, x]) => x.context.mode === 'frame')) {
+        for (const update of [{source: {}}, {origin: 'https://foreign.example'}, {channel: changedDigest}, {endpoint: 'desk', peer: 'desk'}]) {
+            fail(() => rules.checkCommunicationContext({...input, context: {...input.context, ...update}}), 'CONTEXT_MISMATCH');
+        }
+        for (const origin of ['null', '*', 'http://desk.example', 'https://desk.example/', 'https://DESK.example', 'https://desk.example:443', 'https://u@desk.example', 'https://desk.example?x', 'https://desk.example#x', 'https://[::1]:99999']) {
+            fail(() => rules.checkCommunicationContext({...input, context: {...input.context, origin, expectedOrigin: origin}}), 'INVALID_INPUT');
+        }
+    }
+    const input = communicationInputs.find(([kind]) => kind === 'channel.identity')[1];
+    fail(() => rules.checkCommunicationContext({...input, message: {...input.message, query: changedDigest}}), 'CONTEXT_MISMATCH');
+    fail(() => rules.checkCommunicationContext({...input, context: {...input.context, phase: 'opening'}}), 'CONTEXT_MISMATCH');
+    const ipv6 = {...input.context, origin: 'https://[::1]:8443', expectedOrigin: 'https://[::1]:8443'};
+    assert.equal(rules.checkCommunicationContext({...input, context: ipv6}), undefined);
+});
+
+test('preparation keeps exact frozen route, Invocation, authorization and ready-response ownership', () => {
+    for (const kind of ['gate.prepare', 'office.prepared', 'gate.prepared']) {
+        const input = communicationInputs.find(([k]) => k === kind)[1];
+        for (const [name, value] of [['invocation', changedUuid], ['authorization', changedDigest], ['route', {...input.message.route, attempt: changedDigest}]]) {
+            fail(() => rules.checkCommunicationContext({...input, message: {...input.message, [name]: value}}), 'CONTEXT_MISMATCH');
+        }
+        if (kind === 'gate.prepare') for (const name of ['startMs', 'timeoutMs']) fail(() => rules.checkCommunicationContext({...input, message: {...input.message, [name]: 1}}), 'CONTEXT_MISMATCH');
+        if (kind === 'gate.prepared') fail(() => rules.checkCommunicationContext({...input, message: {...input.message, session: changedDigest}}), 'CONTEXT_MISMATCH');
+    }
+    const prepared = communicationInputs.find(([kind]) => kind === 'office.prepared')[1];
+    assert.equal(rules.checkCommunicationContext({...prepared, message: {...prepared.message, status: 'failed', session: null, reason: 'load failed'}}), undefined);
+    assert.equal(rules.checkCommunicationContext({...prepared, message: {...prepared.message, status: 'ready', session: changedDigest}}), undefined);
+    fail(() => rules.checkCommunicationContext({...prepared, message: {...prepared.message, status: 'failed', session: changedDigest, reason: 'failed'}}), 'CONTEXT_MISMATCH');
+    const response = communicationInputs.find(([kind]) => kind === 'gate.prepared')[1];
+    fail(() => rules.checkCommunicationContext({...response, context: {...response.context, path: 'sse'}}), 'CONTEXT_MISMATCH');
+    fail(() => rules.checkCommunicationContext({...response, context: {...response.context, expected: {...response.context.expected, status: 'failed'}}}), 'INVALID_INPUT');
+    fail(() => rules.checkCommunicationContext({...prepared, context: {...prepared.context, connection: null}}), 'INVALID_INPUT');
+    const initial = communicationInputs.find(([kind]) => kind === 'office.connected')[1];
+    fail(() => rules.checkCommunicationContext({...initial, context: {...initial.context, connection}}), 'CONTEXT_MISMATCH');
+});
+
+test('all admin operations bind action, endpoint, authorization and exact operation-only fields', () => {
+    for (const operation of ['remove-gate', 'reassociate', 'remove-desk', 'set-grants']) for (const evidence of [false, true]) {
+        const kind = evidence ? 'admin.evidence' : 'admin.request';
+        const original = communicationInputs.find(([k]) => k === kind)[1];
+        const deskOwner = operation === 'remove-desk' || operation === 'set-grants';
+        const message = {...original.message, operation};
+        const expected = {...original.context.expected, operation};
+        let context = {...original.context, expected};
+        if (deskOwner) {
+            const source = {};
+            context = {mode: 'frame', path: 'message', account: context.account, office: context.office, desk: context.desk,
+                endpoint: evidence ? 'office' : 'desk', peer: evidence ? 'desk' : 'office', expectedKind: kind, expected,
+                source, expectedSource: source, origin: 'https://desk.example', expectedOrigin: 'https://desk.example', channel: connection, phase: 'identified'};
+        }
+        if (evidence) message.endpoint = deskOwner ? 'desk' : 'gate';
+        if (operation === 'reassociate') {expected.targetOffice = changedUuid; if (!evidence) message.targetOffice = changedUuid;}
+        if (operation === 'set-grants') {expected.grants = ['write', 'read']; if (!evidence) message.grants = ['write', 'read'];}
+        const input = {message, context};
+        assert.equal(rules.checkCommunicationContext(input), undefined);
+        for (const name of ['action', evidence ? 'authorization' : 'expectedAuthorization']) fail(() => rules.checkCommunicationContext({...input, message: {...message, [name]: changedDigest}}), 'CONTEXT_MISMATCH');
+        if (evidence) fail(() => rules.checkCommunicationContext({...input, message: {...message, endpoint: deskOwner ? 'gate' : 'desk'}}), 'CONTEXT_MISMATCH');
+        if (!evidence && operation === 'reassociate') fail(() => rules.checkCommunicationContext({...input, message: {...message, targetOffice: context.office}}), 'CONTEXT_MISMATCH');
+        if (!evidence && operation === 'set-grants') fail(() => rules.checkCommunicationContext({...input, message: {...message, grants: ['read']}}), 'CONTEXT_MISMATCH');
+        assert.throws(() => rules.checkCommunicationContext({...input, context: {...context, endpoint: deskOwner ? 'gate' : 'desk'}}));
+    }
+});
+
+function unitDeskInput() {
+    const message = deskResultMessage(vectors);
+    return resultInput(vectors, verified({payload: message, signer: 'desk', compact: 'unit-only', sha256: connection}, vectors));
+}
+for (const [label, make] of [['desk', unitDeskInput], ['office', () => officeResultInput(vectors)]]) {
+    test(`${label} result binds the entire immutable dispatch and original authenticated association`, () => {
+        const input = make(), before = structuredClone(input);
+        const result = rules.checkResult(input);
+        assert(Object.isFrozen(result)); assert.equal(result.message, label === 'desk' ? input.result.record.message : input.result.message);
+        assert.equal(result.signer, label === 'desk' ? 'desk' : null); assert.equal(result.domain, label === 'desk' ? 'protocol' : null);
+        assert.deepEqual(structuredClone(input), before);
+        for (const name of ['invocation', 'requestHash', 'route', ...(label === 'desk' ? ['gate', 'account', 'desk', 'session', 'authorization'] : ['account', 'office', 'connection'])]) {
+            const wrong = structuredClone(input), message = label === 'desk' ? wrong.result.record.message : wrong.result.message;
+            message[name] = name === 'route' ? {...message.route, attempt: changedDigest} : ['invocation', 'account', 'desk', 'office'].includes(name) ? changedUuid : changedDigest;
+            fail(() => rules.checkResult(wrong), 'CONTEXT_MISMATCH');
+        }
+        for (const name of ['account', 'desk', 'office', 'connection']) {
+            const wrong = structuredClone(input); wrong.delivery[name] = name === 'connection' ? changedDigest : changedUuid;
+            fail(() => rules.checkResult(wrong), 'CONTEXT_MISMATCH');
+        }
+        const reconnect = structuredClone(input);
+        reconnect.delivery.connection = changedDigest;
+        reconnect.delivery.association = {kind: 'reattached', originalConnection: input.attempt.connection};
+        if (label === 'office') {reconnect.result.connection = changedDigest; reconnect.result.message.connection = changedDigest;}
+        assert.equal(rules.checkResult(reconnect).domain, label === 'desk' ? 'protocol' : null);
+        reconnect.delivery.association.originalConnection = changedDigest;
+        fail(() => rules.checkResult(reconnect), 'CONTEXT_MISMATCH');
+        const replacement = structuredClone(input); replacement.attempt.invocation = changedUuid;
+        fail(() => rules.checkResult(replacement), 'CONTEXT_MISMATCH');
+        for (const group of ['attempt', 'delivery', 'result']) for (const key of Object.keys(input[group])) {
+            const wrong = structuredClone(input); delete wrong[group][key];
+            fail(() => rules.checkResult(wrong), 'INVALID_INPUT');
+        }
+    });
+}
+
+test('Desk evidence semantics and retained session sequence do not fabricate no effects', () => {
+    const original = unitDeskInput();
+    const input = (outcome, origin, effects) => {
+        const x = structuredClone(original); Object.assign(x.result.record.message, {outcome, evidence: {origin, effects, reason: 'bounded'}}); return x;
+    };
+    for (const [outcome, origin, effects] of [['execution-success', 'desk', 'confirmed'], ['execution-error', 'resource', 'possible'],
+        ['execution-error', 'desk', 'none'], ['not-executed', 'desk', 'none'], ['unknown-outcome', 'unknown', 'unknown']]) {
+        assert.equal(rules.checkResult(input(outcome, origin, effects)).signer, 'desk');
+    }
+    for (const [outcome, origin, effects] of [['execution-success', 'gate', 'confirmed'], ['not-executed', 'office', 'none'],
+        ['not-executed', 'desk', 'possible'], ['unknown-outcome', 'desk', 'none'], ['execution-error', 'resource', 'none']]) {
+        fail(() => rules.checkResult(input(outcome, origin, effects)), 'CONTEXT_MISMATCH');
+    }
+    const noData = input('execution-success', 'desk', 'confirmed'); delete noData.result.record.message.data;
+    fail(() => rules.checkResult(noData), 'INVALID_INPUT');
+    const wrongKey = unitDeskInput(); wrongKey.result.record.signerKey = changedDigest; wrongKey.result.record.header.kid = changedDigest;
+    fail(() => rules.checkResult(wrongKey), 'CONTEXT_MISMATCH');
+    for (const sessionMode of ['new', 'continue', 'existing']) {
+        const zero = unitDeskInput(); zero.attempt.sessionMode = sessionMode; zero.result.record.message.seq = '0';
+        if (sessionMode === 'existing') assert.equal(rules.checkResult(zero).domain, 'protocol');
+        else fail(() => rules.checkResult(zero), 'CONTEXT_MISMATCH');
+    }
+    for (const seq of ['01', '-1', '18446744073709551616']) {
+        const x = unitDeskInput(); x.result.record.message.seq = seq; fail(() => rules.checkResult(x), 'MALFORMED');
+    }
+    for (const kind of ['snapshot.publish', 'invocation.request', 'trust.acceptance']) {
+        const x = unitDeskInput(); x.result.record.message.kind = kind; fail(() => rules.checkResult(x), 'CONTEXT_MISMATCH');
+    }
+});
+
+test('new Rules reject unknown versions/kinds and descriptor hazards without executing getters or hooks', () => {
+    const input = communicationInputs[0][1];
+    for (const change of [{cv: 2}, {kind: 'future'}, {kind: '__proto__'}]) fail(() => rules.checkCommunicationContext({...input, message: {...input.message, ...change}}), 'UNSUPPORTED');
+    let calls = 0;
+    const getter = {enumerable: true, configurable: true, get() {calls++; throw Error('private');}};
+    const cases = [
+        [rules.checkCommunicationContext, () => structuredClone(communicationInputs.find(([k]) => k === 'gate.prepare')[1])],
+        [rules.checkResult, unitDeskInput], [rules.checkResult, () => officeResultInput(vectors)],
+    ];
+    for (const [check, make] of cases) {
+        const clean = make();
+        const walk = (node, trail = []) => {
+            if (!node || typeof node !== 'object' || ArrayBuffer.isView(node)) return;
+            for (const key of Object.keys(node)) {
+                // Resource data/opaque bytes and unused VerifiedLogical metadata are intentionally not interpreted.
+                if (['data', 'payloadBytes', 'compact', 'messageHash', 'reason', 'gateMs'].includes(key)) continue;
+                const x = make(); let target = x; for (const step of trail) target = target[step];
+                Object.defineProperty(target, key, getter);
+                assert.throws(() => check(x));
+                assert.equal(calls, 0);
+                walk(node[key], [...trail, key]);
+            }
+        };
+        walk(clean);
+        const extra = make(); extra.toJSON = () => {calls++; return {};}; fail(() => check(extra), 'INVALID_INPUT');
+        const nullPrototype = Object.assign(Object.create(null), clean);
+        check(nullPrototype); assert.equal(calls, 0);
+    }
+});
+
+test('every request echo and trusted scalar prerequisite is exact, not optional or nullable', () => {
+    for (const [, input] of communicationInputs) {
+        for (const name of ['request', 'query', 'invocation', 'action']) if (Object.hasOwn(input.context.expected, name)) {
+            const value = name === 'invocation' ? changedUuid : changedDigest;
+            fail(() => rules.checkCommunicationContext({...input, message: {...input.message, [name]: value}}), 'CONTEXT_MISMATCH');
+        }
+        for (const name of ['account', 'office', 'desk']) fail(() => rules.checkCommunicationContext({...input,
+            context: {...input.context, [name]: null}}), 'INVALID_INPUT');
+    }
+});
+
+test('fixed routes include both identified transit directions and bounded diagnostic paths only', () => {
+    const base = communicationInputs.find(([kind]) => kind === 'channel.transit')[1];
+    assert.equal(rules.checkCommunicationContext({...base, context: {...base.context, peer: 'office', endpoint: 'desk'}}), undefined);
+    fail(() => rules.checkCommunicationContext({...base, context: {...base.context, phase: 'ready'}}), 'CONTEXT_MISMATCH');
+    const diagnostic = communicationInputs.find(([kind]) => kind === 'communication.unsupported')[1];
+    for (const [path, source, endpoint] of [['sse', 'gate', 'office'], ['response', 'gate', 'office'], ['post', 'office', 'gate']]) {
+        assert.equal(rules.checkCommunicationContext({...diagnostic, context: {...diagnostic.context, path, source, endpoint}}), undefined);
+    }
+    for (const [peer, endpoint] of [['desk', 'office'], ['office', 'desk']]) for (const phase of ['opening', 'ready', 'identified']) {
+        const context = {...base.context, peer, endpoint, phase, expectedKind: 'communication.unsupported', expected: diagnostic.context.expected};
+        assert.equal(rules.checkCommunicationContext({message: diagnostic.message, context}), undefined);
+    }
+    fail(() => rules.checkCommunicationContext({...diagnostic, message: {...diagnostic.message, layer: diagnostic.message.layer === 'logical' ? 'communication' : 'logical'}}), 'CONTEXT_MISMATCH');
+});
+
+test('original-route results reject a replacement Office even when it knows every original ID', () => {
+    const input = officeResultInput(vectors);
+    const replacement = structuredClone(input);
+    replacement.delivery.office = changedUuid; replacement.result.office = changedUuid; replacement.result.message.office = changedUuid;
+    replacement.delivery.connection = changedDigest; replacement.result.connection = changedDigest; replacement.result.message.connection = changedDigest;
+    replacement.delivery.association = {kind: 'reattached', originalConnection: input.attempt.connection};
+    fail(() => rules.checkResult(replacement), 'CONTEXT_MISMATCH');
+    for (const update of [{kind: 'office.observation'}, {kind: 'communication.unsupported'}, {cv: 2}]) {
+        const x = structuredClone(input); Object.assign(x.result.message, update);
+        fail(() => rules.checkResult(x), update.cv ? 'UNSUPPORTED' : 'CONTEXT_MISMATCH');
+    }
+    for (const group of ['attempt', 'delivery', 'result']) {
+        const x = structuredClone(input); x[group].toJSON = () => {throw Error('must not execute');};
+        fail(() => rules.checkResult(x), 'INVALID_INPUT');
+    }
 });

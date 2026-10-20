@@ -575,7 +575,7 @@ console.log(`Installed S3 derivations passed on ${process.version}; canonicalize
 
 // The installed package supplies Direct exports; no producer or collaborator lookup.
 const directRules = await container.get('Pde_Wire_Rules');
-assert.deepEqual(Object.keys(rules).sort(), ['advanceReplay', 'allocateSequence', 'checkHandshakeContext', 'checkSessionContext']);
+assert.deepEqual(Object.keys(rules).sort(), ['advanceReplay', 'allocateSequence', 'checkCommunicationContext', 'checkHandshakeContext', 'checkResult', 'checkSessionContext']);
 assert.equal(directRules, rules);
 assert.equal(await container.get('Pde_Wire_Rules__advanceReplay'), rules.advanceReplay);
 assert.equal(await container.get('Pde_Wire_Rules__allocateSequence'), rules.allocateSequence);
@@ -638,4 +638,39 @@ for (const [, message, signer] of sessionCases(frozenVectors)) {
     }
 }
 console.log(`Installed S5.1 context checks passed on ${process.version}`);
+}
+
+{
+const {communicationCases, resultInput, officeResultInput, deskResultMessage, changedDigest, changedUuid} = await import('./EvidenceFixtures.mjs');
+assert.equal(await container.get('Pde_Wire_Rules__checkCommunicationContext'), rules.checkCommunicationContext);
+assert.equal(await container.get('Pde_Wire_Rules__checkResult'), rules.checkResult);
+const samples = JSON.parse(await fs.readFile(new URL('./examples.json', import.meta.url), 'utf8'));
+for (const [kind, input] of communicationCases(samples)) {
+    const bytes = new TextEncoder().encode(JSON.stringify(input.message));
+    const message = decode({bytes, limits: securityLimits});
+    assert.equal(rules.checkCommunicationContext({message, context: input.context}), undefined);
+    assert.throws(() => rules.checkCommunicationContext({message, context: {...input.context,
+        expectedKind: kind === 'communication.unsupported' ? 'office.registry' : 'communication.unsupported'}}), {code: 'CONTEXT_MISMATCH'});
+    assert.throws(() => rules.checkCommunicationContext({message, context: {...input.context, expected: null}}), {code: 'INVALID_INPUT'});
+}
+const key = await crypto.subtle.importKey('jwk', {...frozenVectors.keys.desk.jwk,
+    d: Buffer.from(frozenVectors.keys.desk.seedHex, 'hex').toString('base64url')}, 'Ed25519', false, ['sign']);
+const compact = await security.signLogical({message: deskResultMessage(frozenVectors), key, publicJwk: frozenVectors.keys.desk.jwk, limits: securityLimits});
+const record = await security.verifySignature({compact, publicJwk: frozenVectors.keys.desk.jwk, limits: securityLimits});
+const desk = resultInput(frozenVectors, record);
+assert.equal(rules.checkResult(desk).domain, 'protocol');
+assert.equal(rules.checkResult(desk).message, record.message);
+assert.throws(() => rules.checkResult({...desk, attempt: {...desk.attempt, requestHash: changedDigest}}), {code: 'CONTEXT_MISMATCH'});
+assert.throws(() => rules.checkResult({...desk, attempt: {...desk.attempt, invocation: changedUuid}}), {code: 'CONTEXT_MISMATCH'});
+const office = officeResultInput(frozenVectors);
+office.result.message = decode({bytes: new TextEncoder().encode(JSON.stringify(office.result.message)), limits: securityLimits});
+assert.deepEqual(rules.checkResult(office), {message: office.result.message, signer: null, domain: null});
+assert.throws(() => rules.checkResult({...office, delivery: {...office.delivery, office: changedUuid}}), {code: 'CONTEXT_MISMATCH'});
+const reconnect = structuredClone(office);
+reconnect.delivery.connection = changedDigest; reconnect.delivery.association = {kind: 'reattached', originalConnection: office.attempt.connection};
+reconnect.result.connection = changedDigest; reconnect.result.message.connection = changedDigest;
+assert.equal(rules.checkResult(reconnect).domain, null);
+reconnect.delivery.association = {kind: 'original'};
+assert.throws(() => rules.checkResult(reconnect), {code: 'CONTEXT_MISMATCH'});
+console.log(`Installed S5.2 context evidence passed on ${process.version}`);
 }

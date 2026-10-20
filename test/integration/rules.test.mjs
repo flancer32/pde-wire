@@ -198,3 +198,107 @@ test('genuinely signed foreign Desk tuple, wrong role and unapproved replacement
     await assert.rejects(receive(original, replacement.privateKey, jwk), {code: 'CONTEXT_MISMATCH'});
     assert.equal(replayCalls, 0);
 });
+
+import fs from 'node:fs/promises';
+import {communicationCases, resultInput, officeResultInput, deskResultMessage, changedDigest, changedUuid} from '../EvidenceFixtures.mjs';
+const communicationExamples = JSON.parse(await fs.readFile(new URL('../fixtures/wire-v1/examples.json', import.meta.url), 'utf8'));
+for (const [kind, input] of communicationCases(communicationExamples)) test(`Communication bytes -> real Codec -> Context: ${kind}`, async () => {
+    const container = await compose();
+    const decode = await container.get('Pde_Wire_Codec__decodeCommunication$');
+    const check = await container.get('Pde_Wire_Rules__checkCommunicationContext');
+    let reached = 0;
+    const receive = bytes => {const message = decode({bytes, limits}); reached++; return check({message, context: input.context});};
+    const bytes = value => new TextEncoder().encode(JSON.stringify(value));
+    assert.equal(receive(bytes(input.message)), undefined);
+    assert.equal(reached, 1);
+    for (const [value, code] of [[{...input.message, cv: 2}, 'UNSUPPORTED'], [{...input.message, extra: true}, 'MALFORMED']]) {
+        assert.throws(() => receive(bytes(value)), {code}); assert.equal(reached, 1);
+    }
+    assert.throws(() => receive(new TextEncoder().encode('{"cv":1,"cv":1}')), {code: 'MALFORMED'});
+    assert.equal(reached, 1);
+    assert.throws(() => check({message: decode({bytes: bytes(input.message), limits}),
+        context: {...input.context, expectedKind: kind === 'communication.unsupported' ? 'office.registry' : 'communication.unsupported'}}), {code: 'CONTEXT_MISMATCH'});
+});
+
+test('real original signed request -> retained attempt -> signed result -> original replay only', async () => {
+    const {security, rules} = await contextServices();
+    const original = vectors.records.find(item => item.name === 'request');
+    const requestRecord = await security.verifySignature({compact: original.compact, publicJwk: publicJwk('gate'), limits});
+    const requestHash = await security.compactHash({compact: original.compact, limits});
+    const baseline = resultInput(vectors, undefined);
+    baseline.attempt = Object.freeze({...baseline.attempt, requestHash,
+        route: Object.freeze({...requestRecord.message.route})});
+    const before = structuredClone(baseline.attempt);
+    const retainedWindow = {top: -1n, bitmap: 0n};
+    const generalWindow = {top: 100n, bitmap: 1n};
+    let resultChecks = 0, replayCalls = 0;
+    // Host retained original result-only records; current Mount is absent/reassociated.
+    // Account existence, deadline and contradictory evidence are separate actual-host gates.
+    const receive = async (compact, jwk = publicJwk('desk')) => {
+        const record = await security.verifySignature({compact, publicJwk: jwk, limits});
+        resultChecks++;
+        const evidence = rules.checkResult({...baseline, result: {kind: 'desk', record}});
+        replayCalls++;
+        const proposal = rules.advanceReplay({state: retainedWindow, sequence: evidence.message.seq});
+        return {evidence, proposal};
+    };
+    const signed = async (message, signer = 'desk') => security.signLogical({message, key: await signingKey(signer), publicJwk: publicJwk(signer), limits});
+    const message = deskResultMessage(vectors), valid = await signed(message);
+    const broken = valid.split('.'); broken[2] = (broken[2][0] === 'A' ? 'B' : 'A') + broken[2].slice(1);
+    await assert.rejects(receive(broken.join('.')), {code: 'SIGNATURE_INVALID'});
+    assert.equal(resultChecks, 0); assert.equal(replayCalls, 0);
+    for (const change of [{invocation: changedUuid}, {requestHash: changedDigest}, {authorization: changedDigest},
+        {session: changedDigest}, {route: {...message.route, office: changedUuid}}, {route: {...message.route, attempt: changedDigest}},
+        {outcome: 'execution-success', evidence: {origin: 'gate', effects: 'none', reason: 'not Desk-owned'}}]) {
+        await assert.rejects(receive(await signed({...message, ...change})), {code: 'CONTEXT_MISMATCH'});
+        assert.equal(replayCalls, 0);
+    }
+    await assert.rejects(receive(await signed(message, 'gate'), publicJwk('gate')), {code: 'CONTEXT_MISMATCH'});
+    const replacement = await crypto.subtle.generateKey('Ed25519', false, ['sign', 'verify']);
+    const exported = await crypto.subtle.exportKey('jwk', replacement.publicKey), jwk = {kty: 'OKP', crv: 'Ed25519', x: exported.x};
+    const otherKey = await security.signLogical({message, key: replacement.privateKey, publicJwk: jwk, limits});
+    await assert.rejects(receive(otherKey, jwk), {code: 'CONTEXT_MISMATCH'}); assert.equal(replayCalls, 0);
+    const result = await receive(valid);
+    assert.equal(result.evidence.domain, 'protocol'); assert.equal(result.evidence.signer, 'desk');
+    assert.deepEqual(structuredClone(result.evidence.message.data), message.data);
+    assert.equal(result.proposal.top, BigInt(message.seq));
+    assert.deepEqual(retainedWindow, {top: -1n, bitmap: 0n}); assert.deepEqual(generalWindow, {top: 100n, bitmap: 1n});
+    assert.deepEqual(structuredClone(baseline.attempt), before);
+    // Retained Result success cannot restore a general session or accept Snapshot/Request/Acceptance.
+    for (const name of ['snapshot', 'request', 'acceptance']) {
+        const source = vectors.records.find(item => item.name === name);
+        const record = await security.verifySignature({compact: source.compact, publicJwk: publicJwk(source.signer), limits});
+        assert.throws(() => rules.checkResult({...baseline, result: {kind: 'desk', record}}), {code: 'CONTEXT_MISMATCH'});
+    }
+});
+
+test('Office source assertion through real Codec supports same-instance reconnect with zero endpoint replay', async () => {
+    const container = await compose();
+    const decode = await container.get('Pde_Wire_Codec__decodeCommunication$');
+    const rules = await container.get('Pde_Wire_Rules');
+    const input = officeResultInput(vectors);
+    const decodeMessage = message => decode({bytes: new TextEncoder().encode(JSON.stringify(message)), limits});
+    input.result.message = decodeMessage(input.result.message);
+    const accepted = rules.checkResult(input);
+    assert.equal(accepted.message, input.result.message); assert.equal(accepted.domain, null); assert.equal(accepted.signer, null);
+    // No Security or endpoint replay is called for this source-owned Office assertion.
+    const reattached = structuredClone(input); reattached.delivery.connection = changedDigest;
+    reattached.delivery.association = {kind: 'reattached', originalConnection: input.attempt.connection};
+    reattached.result.connection = changedDigest;
+    reattached.result.message = decodeMessage({...reattached.result.message, connection: changedDigest});
+    assert.equal(rules.checkResult(reattached).domain, null);
+    for (const wrong of [
+        {...reattached, delivery: {...reattached.delivery, association: {kind: 'original'}}},
+        {...reattached, delivery: {...reattached.delivery, office: changedUuid}},
+        {...reattached, result: {...reattached.result, office: changedUuid}},
+        {...reattached, result: {...reattached.result, message: decodeMessage({...reattached.result.message, requestHash: changedDigest})}},
+    ]) assert.throws(() => rules.checkResult(wrong), {code: 'CONTEXT_MISMATCH'});
+    // Test-only host policy keeps trusted contradiction/unknown forwarding separate from correlation.
+    const hostDecision = (candidate, {dispatched, trustedOffice, terminalSerialized, conflictingEvidence}) => {
+        const evidence = rules.checkResult(candidate);
+        return dispatched && trustedOffice && terminalSerialized && !conflictingEvidence ? {nonforwardEvidence: evidence} : {uncertain: true};
+    };
+    assert.deepEqual(hostDecision(input, {dispatched: true, trustedOffice: true, terminalSerialized: true, conflictingEvidence: true}), {uncertain: true});
+    assert.deepEqual(hostDecision(input, {dispatched: true, trustedOffice: false, terminalSerialized: true, conflictingEvidence: false}), {uncertain: true});
+    assert.deepEqual(hostDecision(input, {dispatched: false, trustedOffice: true, terminalSerialized: false, conflictingEvidence: false}), {uncertain: true});
+});

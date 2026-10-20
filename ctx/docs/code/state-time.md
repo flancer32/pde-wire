@@ -3,7 +3,7 @@
 - Path: `ctx/docs/code/state-time.md`
 - Changed: `20261020`
 
-**S4 implemented:** advanceReplay and allocateSequence. **S5.1 implemented:** checkHandshakeContext and checkSessionContext. Remaining communication/result context, Snapshot and time functions are **PROPOSED / UNIMPLEMENTED**. These synchronous Rules calculations refine [state ownership](../architecture/structure.md), using the value/error policy in [contracts](contracts.md). They perform no reads, writes, locking, clock sampling, timers or execution. All local state is host-owned, including its serialization format.
+**S4 implemented:** advanceReplay and allocateSequence. **S5.1 implemented:** checkHandshakeContext and checkSessionContext. **S5.2 implemented:** checkCommunicationContext/checkResult; Snapshot/time functions remain **PROPOSED / UNIMPLEMENTED**. These synchronous Rules calculations refine [state ownership](../architecture/structure.md), using the value/error policy in [contracts](contracts.md). They perform no reads, writes, locking, clock sampling, timers or execution. All local state is host-owned, including its serialization format.
 
 ## Replay and Sequence
 
@@ -16,7 +16,7 @@ allocateSequence({state}); // -> {sequence:string, state:SequenceState}
 
 `ReplayState = {top:bigint, bitmap:bigint}`: initial `{top:-1n, bitmap:0n}`; thereafter top is uint64, bitmap is a nonnegative 256-bit integer, bit zero represents top and must be set. Reject malformed state, bits representing negative sequences, or out-of-range values. `sequence` is a canonical uint64 decimal string in [0,18446744073709551615]. No Number conversion. top is in [-1,2^64−1] and bitmap in [0,2^256−1]; top=-1 requires bitmap=0. For 0<=top<255, bitmap must be smaller than 2^(top+1).
 If sequence exceeds top, shift toward older bits by min(delta,256), mask to 256 bits, update top, set bit zero. Otherwise reject distance >=256 or an already set bit; set the unseen in-window bit. Gaps and out-of-order messages are legal. A delta >=256 immediately discards history; all actual transition shifts are below 256 bits. A large jump does not allocate unbounded memory. Every result is fresh and frozen; the supplied state is never changed. Exact errors and descriptor validation are specified in [contracts](contracts.md#implemented-s4-rules-boundary).
-The API cannot select a window/domain by itself: host keys state by exact `(session, signer-direction, inferred domain)` selected by the host (S5.1 handshake/session comparisons are implemented; S5.2 result checks remain unimplemented). Protocol and observation windows are independent. Only gate.observation and desk.observation select observation; other applicable session Logical messages use protocol. Authenticated type and trusted context fix signer direction; S4 accepts none of these selectors. No lane field from untrusted data selects the domain.
+The API cannot select a window/domain by itself: host keys state by exact `(session, signer-direction, inferred domain)` selected by the host (S5.1 handshake/session comparisons are implemented; S5.2 original-result comparisons are implemented). Protocol and observation windows are independent. Only gate.observation and desk.observation select observation; other applicable session Logical messages use protocol. Authenticated type and trusted context fix signer direction; S4 accepts none of these selectors. No lane field from untrusted data selects the domain.
 
 `SequenceState = {next:bigint|null}`: initialize under the authenticated session mode: existing-mode directions start at 0n; Gate starts at 0n; a new/continued Desk emits trust.acceptance at protocol sequence 0 and subsequent Desk messages start at 1n (including its separate observation allocator). Null means exhausted. Return next as canonical string and new state with next+1, or null after maximum uint64. A further allocation rejects SEQUENCE_EXHAUSTED; host retires session, never wraps. Failed signing/sending can burn a value; it cannot be reused. Fresh existing-mode directional domains start at zero under upstream rules.
 
@@ -120,3 +120,13 @@ Security now derives matching authenticated transcripts, approval fingerprints a
 canonical Snapshot bytes/hash. These immutable derivation records do not activate a
 session, prove a retained approval, compare revisions, reserve replay state or apply
 Permissions. The implemented S4 arithmetic and unimplemented remaining Rules/atomic host procedures above remain separate.
+
+## S5.2 Original Result Window Selection
+
+checkResult compares the frozen original dispatch, not a current Mount. Its Desk
+return selects protocol only; the host retains/reserves that original Desk window.
+Office assertions return null domain and consume no endpoint replay. Authenticated
+reattachment may change the transient connection while preserving the original
+Office/account and frozen route. See [exact delivery facts](context/communication-result.md).
+Account deletion, deadline/window loss, actual prior dispatch, trustworthy source and
+contradiction/forward guards remain host checks; success creates no authority.

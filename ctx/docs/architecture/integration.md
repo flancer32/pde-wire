@@ -9,7 +9,7 @@
 
 1. Host selects expected relationship or live pending establishment from authenticated delivery context, without trusting payload key selectors.
 2. Security checks strict Compact segments, header/payload JSON bytes, schema and profile, then signature with an explicit pinned/proposed key. An initial proposed key establishes possession only; Person approval remains independent.
-3. Rules uses checkHandshakeContext for establishment, checkSessionContext for active non-result traffic, or future S5.2 checkResult for original-attempt results/Office assertions. These compare fixed roles/versions, tuple, authorization/session and actual delivery against explicit owner records. checkResult combines original-request correlation with evidence cross-fields before any applicable reservation. Gate Acceptance additionally recomputes stable approval/session derivations before owner commitment.
+3. Rules uses checkHandshakeContext for establishment, checkSessionContext for active non-result traffic, or S5.2 checkResult for original-attempt results/Office assertions. These compare fixed roles/versions, tuple, authorization/session and actual delivery against explicit owner records. checkResult combines original-request correlation with evidence cross-fields before any applicable reservation. Gate Acceptance additionally recomputes stable approval/session derivations before owner commitment.
 4. In the owner's serialized section, revalidate current applicability/invalidation and recalculate context checks as needed; reserve the correct replay window and hand off at most once to logical handling. Cryptographic work can precede this section using detached input, but its context snapshot cannot replace current checks.
 5. Host evaluates Operation availability, current Grants and Desk Admission after valid sequence reservation. A valid but refused logical message consumes its sequence. Invalid bytes/signature/version/context consume none. For Desk time-dependent work, capture/check time at the serialized Admission boundary, not before asynchronous verification.
 
@@ -57,5 +57,21 @@ validity, Person approval and authority, then serialize replay reservation and
 logical handoff against invalidation. Context comparison neither performs nor proves
 those effects. New Challenge key possession does not approve a key, Acceptance does
 not activate a session or authorize execution, and unchanged old context snapshots
-cannot establish continuity after deletion or loss. Result-only handling, transport
-context checks, Snapshot ordering and time calculations remain deferred.
+cannot establish continuity after deletion or loss. S5.2 supplied transport/original-result comparisons are implemented; actual result-only
+lifecycle, transport authentication, Snapshot ordering and time calculations remain deferred.
+
+## S5.2 Communication and Original-Result Boundary
+
+Actual Codec qualification precedes checkCommunicationContext; transport-authenticated
+source, path and live association come from the host, never inbound labels. Fixed
+22-kind direction/path restrictions and exact pending correlation are documented in
+[Communication/Result contracts](../code/context/communication-result.md). No readiness,
+Person approval or authority follows from an undefined success return.
+
+Desk results follow Security → checkResult → original protocol replay reservation.
+Office not-forwarded follows Codec → authenticated source/continuity comparison →
+host evidence policy, with no endpoint signer/window. Original dispatch and current
+delivery are separate records; host-proven reattachment of the same original Office
+can use a new connection label. Reassociation cannot transfer the result to a new
+Office. Account/deadline/retained-window and contradictions are Gate-owned gates.
+Neither variant computes Outcome or restores general-session authority.

@@ -13,7 +13,7 @@
 | A4 | Invocation budget starts at normalized Gate Core entry before Core checks/async work; pre-entry external authentication/parsing excluded. All later Core work/Timeout determination/preparation counts. This is already accepted upstream, not awaiting approval. |
 | A5 | No automatic Invocation retry/alternate route/queue; current Desk authority survives neither revocation nor deletion merely because Admission occurred. Timely admitted continuation and bounded original-result exceptions remain required. Account deletion blocks Gate results. |
 | A6 | TeqFW first-party modular monoliths with native ESM, explicit injection, application-owned Composition Roots; independent implementations interoperate through Wire, without npm/TeqFW adoption. Correctness/security → simplicity → rapid evolution → availability. |
-| A7 | Strict Raw, all twenty-two Communication and twelve Logical structures, Definition qualification, S1/S1.1 Crypto and S2/S3 Security are implemented in the bounded increments below; S4 Rules replay/allocation calculations are implemented; S5.1 handshake/session comparisons are implemented pending independent audit; S5.2/S6 and remaining Rules functions remain future scope. Accepted capability architecture is distinct from implementation evidence. |
+| A7 | Strict Raw, all twenty-two Communication and twelve Logical structures, Definition qualification, S1/S1.1 Crypto and S2/S3 Security are implemented in the bounded increments below; S4 Rules replay/allocation calculations are implemented; S5.1 handshake/session comparisons are implemented pending independent audit; S5.2 communication/result comparisons are implemented pending audit; Snapshot/S6 remain future scope. Accepted capability architecture is distinct from implementation evidence. |
 | A8 | Node >=24.0.0, stable native APIs, ESM and Web Crypto; no obsolete-runtime compatibility pipeline/fallback. Development Node declarations use major 24. |
 | A9 | All ordinary first-party modules use TeqFW DI for internal, npm and provider dependencies; static imports only at application Composition Roots. No second dependency mechanism. |
 | A10 | Pure utility named exports have no redundant default-object duplicates. Dependency-bearing functions use supported injected producers, not classes solely for DI. |
@@ -324,5 +324,23 @@ supplied trusted host snapshot. Only Gate/Desk establish actual currency, consum
 nonces, reserve replay atomically and decide admission under current authority.
 No successful library return spans these three distinct guarantees. Type declarations
 cannot confer current authority or prove a JavaScript record originated in Security.
-S5.1 awaits independent audit; checkCommunicationContext/checkResult/compareSnapshot
-and deskTime/officeTime remain unimplemented. S1.2/S2/S3/S4 behavior remains preserved.
+S5.1 was the supplied S5.2 baseline. S5.2 implements checkCommunicationContext/checkResult below; compareSnapshot and deskTime/officeTime remain unimplemented. S1.2/S2/S3/S4 behavior remains preserved.
+
+## Implemented Decision: S5.2 Communication and Result Evidence
+
+The explicit S5.2 task authorizes two more synchronous Direct exports in Rules, for
+exactly six named exports. No previous algorithm, production dependency or owner is
+changed. [Exact contracts](../code/context/communication-result.md) refine the draft:
+HTTP gains explicit source/receiver and required intended Desk; frame gains explicit
+peer/path/phase with query in kind-specific expected. Bootstrap only permits null
+connection for office.connected. Existing identity fields are intended scope before
+association, never proof that attachment/identity checks already succeeded.
+
+Result delivery adds a discriminated original/reattached association, distinguishing
+immutable dispatch labels from current authenticated delivery and host-proven same-
+Office continuity. This admits legal reconnect without enabling replacement Office
+or recreating lost result state. Signed Resource-origin success is Desk-attributed
+evidence; Gate/Office-origin success does not satisfy Desk-owned success semantics.
+All current authority, source policy, deadlines, replay reservation and terminal
+forwarding guards remain host-owned. S5.2 is not self-accepted; independent audit and
+actual Gate/Desk/Office runtime conformance remain necessary.

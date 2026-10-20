@@ -13,7 +13,7 @@ Namespace matching uses the longest prefix, converts remaining underscore-separa
 
 ## Implemented and Proposed Tokens and Exports
 
-The selected prefix is `Pde_Wire_`. Installed metadata uses `teqfw.fw.di.namespaces:[{prefix:'Pde_Wire_',path:'src',ext:'.mjs'}]` for Raw, Codec, Communication, Logical, Json, Definition, Schema, Runtime/WebCrypto, Security and Rules. The Codec slice adds the public codec subpath; root remains type-only; /crypto/webcrypto and /security are implemented; S4 and S5.1 Rules are implemented with Direct exports.
+The selected prefix is `Pde_Wire_`. Installed metadata uses `teqfw.fw.di.namespaces:[{prefix:'Pde_Wire_',path:'src',ext:'.mjs'}]` for Raw, Codec, Communication, Logical, Json, Definition, Schema, Runtime/WebCrypto, Security and Rules. The Codec slice adds the public codec subpath; root remains type-only; /crypto/webcrypto and /security are implemented; S4/S5.1/S5.2 Rules are implemented with Direct exports.
 
 | Identifier | Resolution and use |
 | --- | --- |
@@ -22,6 +22,8 @@ The selected prefix is `Pde_Wire_`. Installed metadata uses `teqfw.fw.di.namespa
 | `Pde_Wire_Rules__allocateSequence` | Implemented Direct named function; no invocation during injection. |
 | `Pde_Wire_Rules__checkHandshakeContext` | Implemented synchronous S5.1 Direct function; no producer invocation. |
 | `Pde_Wire_Rules__checkSessionContext` | Implemented synchronous S5.1 Direct function; no producer invocation. |
+| `Pde_Wire_Rules__checkCommunicationContext` | Implemented synchronous S5.2 Direct comparison. |
+| `Pde_Wire_Rules__checkResult` | Implemented synchronous S5.2 original-attempt evidence comparison. |
 | `Pde_Wire_Codec__decodeCommunication$` | Implemented named producer returning the synchronous twenty-two-kind decode function with Raw/Communication injected. |
 | `Pde_Wire_Codec__encodeCommunication$` | Implemented named producer returning the synchronous twenty-two-kind encode function with Communication injected. |
 | `Pde_Wire_Codec__decodeLogical$` | Implemented named producer returning the synchronous twelve-kind unsigned payload decoder, with Raw$/Internal_Logical$ injected. |
@@ -199,7 +201,7 @@ Root types distinguish SecurityProducer/SecurityDependencies from the Security p
 Pde_Wire_Security is the product alias and Pde_Wire_Security__Producer is the producer.
 The sole Composition Root resolves real collaborators for integration and installed
 consumers, and registers explicit collaborator substitutions for Security unit tests.
-S3 implements the six derivations on the same product; S4 and S5.1 Rules are implemented with Direct exports.
+S3 implements the six derivations on the same product; S4/S5.1/S5.2 Rules are implemented with Direct exports.
 Internal/Logical exposes private validateSnapshot and validateAuthorization methods.
 Snapshot shares Definition qualification with publication; authorization reuses the
 existing scalar/Code checks. No new public subpath or generic validation service exists.
@@ -207,12 +209,16 @@ existing scalar/Code checks. No new public subpath or generic validation service
 
 ## S4 Rules Direct Resolution
 
-Pde_Wire_Rules returns the actual ESM namespace, whose four exports are advanceReplay,
-allocateSequence, checkHandshakeContext and checkSessionContext. Pde_Wire_Rules__advanceReplay and
+Pde_Wire_Rules returns the actual ESM namespace, whose six exports are advanceReplay,
+allocateSequence, checkHandshakeContext, checkSessionContext, checkCommunicationContext and checkResult. Pde_Wire_Rules__advanceReplay and
 Pde_Wire_Rules__allocateSequence return those same functions unchanged. Use no `$`:
 these functions perform a synchronous calculation when the host explicitly calls
 them, rather than producing another injected function. No __deps__ metadata exists.
 The /rules import selects that same module through the public package export;
 there is no runtime root aggregator. No new Container policy or dependency is needed.
-The existing single Composition Root verifies the namespace and all four named Direct identities locally
+The existing single Composition Root verifies the namespace and all six named Direct identities locally
 and from the independently installed npm artifact.
+
+S5.2 also resolves Pde_Wire_Rules__checkCommunicationContext and Pde_Wire_Rules__checkResult
+Direct, without `$` or metadata, identical to /rules named exports. Context acquisition
+and result-only state remain consumer responsibilities; no new DI collaborators exist.

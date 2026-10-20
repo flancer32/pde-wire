@@ -66,7 +66,7 @@ new runtime dependency, registry or authority-bearing output is introduced.
 
 src/Runtime/WebCrypto.mjs implements the default four-operation producer via injected
 Web Crypto and jose 6.2.13; /crypto/webcrypto and crypto-webcrypto.d.mts are public.
-S2/S3 Security, JCS derivations and S4 Rules replay/allocation are implemented; S5.1 context comparisons are implemented; S5.2 remains future work. Earlier scope descriptions
+S2/S3 Security, JCS derivations and S4 Rules replay/allocation are implemented; S5.1 context comparisons are implemented; S5.2 communication/result comparisons are implemented. Earlier scope descriptions
 above are historical for the Codec increments. S1.1 historically preserved JOSE 6.2.12 uncertainty with VERIFICATION_FAILED;
 S1.2 on 6.2.13 distinguishes SIGNATURE_INVALID, provider failure and local key mismatch;
 see [the actual failure contract](contracts.md#s1-crypto-adapter-limits-and-failure-contract).
@@ -92,7 +92,7 @@ snapshotDigest and nonce to the preserved S2 methods. Exact canonicalize 5.1.0 i
 injected for qualified RFC 8785 data; existing Logical validation is reused privately.
 Hashes identify cryptographic inputs only. Session activation, approval records,
 current Grants, replay, persistence, transport and execution remain host-owned.
-The explicit S4 task accepts S3 and previous increments; S4 is accepted following independent audit; S5.1 is implemented pending independent audit; S5.2 remains unimplemented.
+The explicit S4 task accepts S3 and previous increments; S4 is accepted following independent audit; S5.1 is implemented pending independent audit; S5.2 is implemented pending audit.
 
 
 ## S4 Rules Sequence and Replay
@@ -106,16 +106,21 @@ frozen replacements without retaining input or selecting a scope. No runtime
 imports, dependencies, storage, clock, locking or ingress coordinator are added.
 [Contracts](contracts.md#implemented-s4-rules-boundary) defines safe error classes;
 [state/time](state-time.md) separates arithmetic from host atomic reservation and
-invalidation/handoff. S5.1 adds handshake/session comparisons; remaining communication/result context, Snapshot and time functions are unimplemented.
+invalidation/handoff. S5.1 adds handshake/session comparisons; S5.2 communication/result context is implemented; Snapshot/time functions remain unimplemented.
 
 
 ## S5.1 Handshake and Session Context
 
-Rules now has four synchronous named Direct exports. checkHandshakeContext compares
+The S5.1 increment introduced four synchronous named Direct exports; S5.2 extends them to six. checkHandshakeContext compares
 one phase against explicit pending/approval/transcript data; checkSessionContext
 compares supported non-result established messages against a trusted session snapshot
 and authenticated delivery. Exact readonly unions and key pins live in types.d.ts;
 /rules declarations expose the functions without source analysis or transpilation.
 Successful checks return frozen signer/domain only and do not confer current authority,
 consume nonces, activate a session or reserve replay. S5.1 awaits independent audit;
-S5.2 communication/result/Snapshot checks and S6 time arithmetic remain unimplemented.
+S5.2 communication/result comparisons are implemented; Snapshot comparison and S6 time arithmetic remain unimplemented.
+
+S5.2 adds checkCommunicationContext/checkResult in the same source module, declarations
+and mirrored Rules unit test. [Detailed DTOs and the complete fixed route matrix](context/communication-result.md)
+separate original dispatch, live delivery and same-Office reattachment. No transport
+manager, result manager, authority transition or new production dependency is added.

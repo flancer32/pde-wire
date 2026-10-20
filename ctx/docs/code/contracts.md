@@ -3,7 +3,7 @@
 - Path: `ctx/docs/code/contracts.md`
 - Changed: `20261020`
 
-**Accepted capability architecture:** Codec, Security, Rules and a replaceable Crypto provider. **S1 Crypto:** the WebCrypto producer applies the S1.2 classification below. **S2/S3 Security:** `/security` implements JWS signing/verification and six deterministic derivations. The explicit S4 task accepts S3, S2, S1/S1.1 and the complete structural Codec. **Remaining detailed executable proposals:** future signatures, provider requirements, exports and dependency details below retain their own approval gates; see [A12](../architecture/decisions.md). The [Raw contract](raw.md), [Definition contract](definition.md) and [structural Codec contract](codec.md) are implemented, including their types and INVALID_INPUT/MALFORMED/UNSUPPORTED/LIMIT_EXCEEDED codes. The complete twelve-kind SupportedLogicalMessage union is implemented; S4 replay/allocation calculations are implemented; S5.1 handshake/session comparisons are implemented; remaining Rules functions are proposed; S2 VerifiedLogical and the S3 derivations are implemented. Read [architecture](../architecture/structure.md) and [state/time contracts](state-time.md) together. Wire shapes remain upstream-owned.
+**Accepted capability architecture:** Codec, Security, Rules and a replaceable Crypto provider. **S1 Crypto:** the WebCrypto producer applies the S1.2 classification below. **S2/S3 Security:** `/security` implements JWS signing/verification and six deterministic derivations. The explicit S4 task accepts S3, S2, S1/S1.1 and the complete structural Codec. **Remaining detailed executable proposals:** future signatures, provider requirements, exports and dependency details below retain their own approval gates; see [A12](../architecture/decisions.md). The [Raw contract](raw.md), [Definition contract](definition.md) and [structural Codec contract](codec.md) are implemented, including their types and INVALID_INPUT/MALFORMED/UNSUPPORTED/LIMIT_EXCEEDED codes. The complete twelve-kind SupportedLogicalMessage union is implemented; S4 replay/allocation calculations are implemented; S5.1 handshake/session and S5.2 communication/result comparisons are implemented; Snapshot/time functions remain proposed; S2 VerifiedLogical and the S3 derivations are implemented. Read [architecture](../architecture/structure.md) and [state/time contracts](state-time.md) together. Wire shapes remain upstream-owned.
 
 ## Validation Boundaries
 
@@ -17,11 +17,11 @@ Do not apply those closed protocol schemas to arbitrary trusted internal JavaScr
 | --- | --- |
 | `@flancer32/pde-wire/codec` | Implemented named DI producers `decodeCommunication`, `encodeCommunication` for twenty-two communication kinds; implemented `checkDefinition`; `decodeLogical`/`encodeLogical` for all twelve logical kinds; no default export. |
 | `@flancer32/pde-wire/security` | Implemented default DI producer `Security`; its frozen product implements exactly the eight operations below. |
-| `@flancer32/pde-wire/rules` | Implemented named synchronous Direct functions advanceReplay and allocateSequence; remaining [state/time](state-time.md) and context/evidence functions are proposed. No default export. |
+| `@flancer32/pde-wire/rules` | Implemented six named synchronous Direct functions: advanceReplay, allocateSequence, checkHandshakeContext, checkSessionContext, checkCommunicationContext and checkResult. Snapshot/time functions remain proposed. No default export. |
 | `@flancer32/pde-wire/crypto/webcrypto` | Implemented default DI producer `WebCrypto`; S1.2 distinguishes completed negative verification from provider failure. |
 | `@flancer32/pde-wire` | Type-only named exports through the canonical root type map; no aggregate runtime that eagerly imports providers. |
 
-The implemented /codec path maps to `src/Codec.mjs` with `codec.d.mts` declarations. Security maps to src/Security.mjs with security.d.mts; WebCrypto maps to src/Runtime/WebCrypto.mjs with crypto-webcrypto.d.mts. Rules maps to src/Rules.mjs with rules.d.mts and exactly two named functions. Do not publish wildcard internal paths. Future subpaths must verify usable declaration resolution, while keeping root `types.d.ts` canonical; do not point every differently shaped subpath at an unrelated shared declaration merely to suppress checker errors.
+The implemented /codec path maps to `src/Codec.mjs` with `codec.d.mts` declarations. Security maps to src/Security.mjs with security.d.mts; WebCrypto maps to src/Runtime/WebCrypto.mjs with crypto-webcrypto.d.mts. Rules maps to src/Rules.mjs with rules.d.mts and exactly six named functions. Do not publish wildcard internal paths. Future subpaths must verify usable declaration resolution, while keeping root `types.d.ts` canonical; do not point every differently shaped subpath at an unrelated shared declaration merely to suppress checker errors.
 Types will include `JsonValue`, `LogicalMessage`, `CommunicationMessage`, `VerifiedLogical`, `PublicJwk`, `Limits`, `WireFailure`, `Crypto`, context/state/time DTOs and service aliases. Message unions mirror the pinned schemas without recreating a normative schema language. types.d.ts implements JsonValue, Limits, WireFailure, exact four-kind ChannelCommunicationMessage, seven-kind OfficeCommunicationMessage,
 twenty-two-kind SupportedCommunicationMessage, twelve-kind SupportedLogicalMessage, SessionHello/SessionChallenge/SessionConfirm/TrustAcceptance, PublicJwk, Counter, MountView, Code/Origin and distinct Codec producer/product types. SupportedCommunicationMessage covers the complete normative communication union; LogicalMessage and future capability types are not exported as placeholders.
 DecodeCommunication now returns SupportedCommunicationMessage; consumers previously
@@ -149,12 +149,11 @@ crypto.randomBytes({length}); // Uint8Array; nonce caller requests exactly 32
 JOSE provider binds exact `algorithms:['Ed25519']`, uses explicit key imports, no arbitrary resolver, returns raw verified payload. Security owns strict profile checks independently. Provider key import may be internally cached only by exact full immutable public key and provider instance, never by unverified kid/account; private handles have no global cache. No app/session authority is stored in provider caches.
 WebCrypto producer inputs are `{webCrypto, jose}`: the host supplies a qualified Crypto object and the selected JOSE module namespace. Security sees only the injected Crypto contract. The first-party JOSE adapter specifically requires webCrypto to be the current globalThis.crypto object: reviewed jose 6.2.13 uses the runtime global crypto.subtle and offers no arbitrary SubtleCrypto injection parameter. Reject a mismatch with UNSUPPORTED; never replace globals or claim JOSE is using a supplied independent provider. Custom hardware/alternate crypto uses a different Crypto implementation. Source modules perform no capability capture at import time. SHA-256 uses subtle.digest, Ed25519 through JOSE, randomness through getRandomValues. No custom primitive/ECDH/encryption/key derivation/rotation. Constructing a provider is no clock qualification.
 
-## Rules: Implemented S5.1 Context and Proposed S5.2 Evidence
+## Rules: Implemented S5.1 and S5.2 Context and Evidence
 
 ```js
 checkHandshakeContext({record, pending, delivery}); // -> {signer, domain:null|'protocol'}
 checkSessionContext({record, session, delivery}); // -> {signer, domain:'protocol'|'observation'}
-// S5.2 remains proposed / unimplemented:
 checkCommunicationContext({message, context}); // -> undefined, or reject
 checkResult({result, attempt, delivery}); // -> {message, signer:'desk'|null, domain:'protocol'|null}
 ```
@@ -169,12 +168,12 @@ The three logical checks have disjoint responsibilities and narrower owner input
 
 For handshake `transcript`, Hello has no prior hashes; Challenge requires helloHash; Confirm requires helloHash/challengeHash; Acceptance requires helloHash/challengeHash/confirmHash and derived session. Readings remain S3/time evidence; S5.1 does not inspect clocks or duplicate S3 timestamp checks. `approval` for new mode carries the live pending establishment and expected keys, with final initialGrants/authorizationNonce/approvalHash/authorization required at Acceptance; continue carries retained establishment and approval evidence (priorAuthorization may be null under T09); existing requires retained authorization and valid local relationship continuity. Newly presented key possession never supplies missing owner approval. This is the implemented phase-specific S5.1 input contract, not permissive optional-field matching or new wire fields. The host distinguishes unsolicited queries from correlated responses through its owning handler, not a fabricated wire discriminator.
 
-`delivery = {account, office, desk}` is actual authenticated delivery metadata, never labels copied from a DTO. Handshake matches pending.office; session checks match current office; result checks match attempt.route.office and the original authenticated association. Compare all carried inner/outer bindings. Fixed type/role checks, reserved Acceptance sequence and sessionMode constraints are shared, never duplicated independent normative tables. Results run the combined context/evidence check before replay reservation. Pending consumption, current validity and invalidation are rechecked in the host's serialized effect section.
-
-Communication context is a discriminated host input:
-
-- HTTP/SSE: `{mode:'http', path:'sse'|'post'|'response', connection,account,office, endpoint, expectedKind, expected}`. Host already authenticated Human Session/account/connection, Origin and CSRF as applicable to that path. connection/account/office are null only before the corresponding fixed exchange establishes them (e.g. first office.connected); null is never a wildcard for a field the message carries. `endpoint` is gate or desk for endpoint administration and null otherwise. `expected` is a detached record of exact pending echo/current-context values: request/action/operation/expectedAuthorization/authorization/channel/query/desk/invocation/route/session as applicable to that exchange. Match an administration request to the host current authorization and an evidence response to its exact pending action; endpoint/action constraints are fixed by the profile, never inferred from origin alone. Compare every applicable frozen member; missing expected correlation rejects. Ready success response must be path response for that exact POST. Host verifies live connection registration again at effect.
-- Frame: `{mode:'frame', origin,expectedOrigin,source,expectedSource,channel,query,desk,account,office,endpoint,expectedKind,expected}` with null query/desk/account/office only before that field exists in the channel phase; endpoint/expected follow the same administration and pending-correlation rules as HTTP. Source values are actual Window identity references; compare strict identity, exact canonical HTTPS origins, live channel/query, expected installed Desk and scoped labels. Host invalidates on navigation/channel replacement; identifier equality alone proves no trust.
+`delivery = {account,office,desk}` applies only to handshake/session checks.
+Result delivery additionally requires current connection and explicit original/reattached
+association. Exact Communication/Result DTOs, all 22 fixed routes, prerequisites and
+original-route semantics are specified in [S5.2 contracts](context/communication-result.md).
+Http/frame variants have no shared nullable evidence bag. These requirements supersede
+the earlier broad sketch; canonical readonly types encode the handler discriminants.
 
 These transport facts are acquired by the host, not copied from the received DTO. Rules knows fixed legal path/kind/direction relations; origin/source checks alone do not prove cryptographic applicability.
 
@@ -303,8 +302,7 @@ Trusted local callers must not supply hostile Proxies, as at other Wire boundari
 These calculations select no session, role or domain and establish no authenticity,
 current applicability, replay reservation or effective state change. Hosts preserve,
 select, serialize and commit the correct state; reusing an old supplied state can
-repeat a proposal. S5.1 context comparisons are implemented below; S5.2 communication/result checks,
-Snapshot comparison and S6 time calculations remain proposed and absent from runtime.
+repeat a proposal. S5.1 context comparisons are implemented below; S5.2 communication/result comparisons are implemented; Snapshot comparison and S6 time calculations remain proposed and absent from runtime.
 
 
 ## S5.1 Exact Local Context DTOs
@@ -368,7 +366,7 @@ be checked. allowedKinds is a unique array that only narrows this normative tabl
 Every message matches tuple, signer pin, authorization, session and delivery.
 Invocation route.office must equal the current Office. Revision requires an explicit
 host-held check; its returned revision/hash is not assumed known in advance.
-Revision comparison, Snapshot digest/application and result correlation remain S5.2.
+Snapshot digest is S3; revision comparison/application remain deferred. S5.2 implements original-result correlation.
 An accepted Snapshot acknowledgment requires the exact expected revision/hash pair.
 Empty expected is legal only for the uncorrelated kinds shown. No requestId is added.
 New/continue Desk protocol and observation seq zero reject; Gate and existing-mode
@@ -384,4 +382,4 @@ unchanged. All errors are ordinary Error with only own code and fixed safe
 Neither successful comparison claims current pending/session/Person approval,
 Grants, Permissions, replay reservation, activation or execution authority. Hosts
 revalidate those facts and serialize effects against invalidation. S5.1 awaits
-independent audit; S5.2 and S6 remain unimplemented.
+independent audit; S5.2 comparisons are implemented pending independent audit; Snapshot comparison and S6 remain unimplemented.

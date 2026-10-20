@@ -374,4 +374,33 @@ ContextFixtures is copied only into the temporary test host and never packaged.
 Both actual Node 24.0.0 and current 24.x remain mandatory, preserving PDE_WIRE_MIN_NODE.
 These are supplied-context library observations; actual owner currency, Person
 approval, multiworker reservation, invalidation, browser/transport and execution
-conformance remain outside their proof scope. S5.2 is not implemented by this slice.
+conformance remain outside their proof scope. This earlier slice did not implement S5.2; the following allocation extends it.
+
+
+## S5.2 Communication and Result Qualification
+
+Rules unit tests exercise each of 22 kinds against its fixed legal path/source,
+required context/expected fields and changed association/echo values. Additional
+matrices cover frame identity/origin/channel/query, bootstrap null vs live connection,
+preparation frozen values and direct ready response, all four administrative operations
+in both directions, exact optional-operation fields, safe descriptors and errors.
+Desk/Office result tests bind frozen original key/tuple/session/route/hash/Invocation,
+sequence and evidence cross-fields, original versus authenticated reattachment, new
+Office rejection, absent prerequisites and no input mutation/getter/toJSON execution.
+
+Real Codec/DI integration runs every Communication kind from bytes and counts that
+bad bytes/version stop before Context. Real Security signs/verifies original requests
+and Desk results; wrong signatures stop before Result, signed mismatches before replay.
+The test host selects only the retained original Desk protocol window without current
+Mount dependence; non-result traffic cannot enter that result path. Office assertions
+use Codec and explicit delivery continuity without endpoint signatures/replay. Test
+policy demonstrates that contradictory/untrusted/nonserialized Office evidence remains
+uncertain; it is not proof of a real forwarding guard or transport authentication.
+
+Independent installed consumers resolve all six Direct exports, run every Communication
+kind plus Desk/Office result and reconnect negatives, preserve S1–S5.1 regressions and
+compile readonly/discriminated declarations under both strict NodeNext optional modes.
+EvidenceFixtures and ContextFixtures are copied only into the temporary host, excluded
+from the packed artifact. PDE_WIRE_MIN_NODE still executes the identical consumer on
+actual Node 24.0.0; full checks must also run under that runtime and current Node 24.
+Actual run counts/SHAs are agent report evidence, not acceptance or runtime conformance.

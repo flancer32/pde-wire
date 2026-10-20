@@ -460,8 +460,6 @@ allocated.state.next = 0n;
 allocated.sequence = '0';
 // @ts-expect-error Rules is synchronous, never a Promise.
 const promise: Promise<ReplayState> = replayState;
-// @ts-expect-error S5.2 is not exported.
-rules.checkResult;
 // @ts-expect-error S6 is not exported.
 rules.deskTime;
 // @ts-expect-error No default runtime aggregator.
@@ -500,3 +498,56 @@ const invalidPending: HandshakeContext = {...pendingContext, phase: 'acceptance'
 // @ts-expect-error Session context needs explicit pinned keys.
 const incompleteSession: EstablishedSessionContext = {signer: 'desk', gate: '', account: '', desk: '', authorization: '', session: '', sessionMode: 'new', office: '', allowedKinds: [], expected: {}};
 void [handshakeResult, sessionResult, directHandshake, directSession, contextPromise, invalidPending, incompleteSession];
+
+import type {CommunicationContext, HttpCommunicationContext, FrameCommunicationContext, CheckCommunicationContext,
+    OriginalDispatchAttempt, AuthenticatedResultDelivery, DeskResultInput, OfficeResultInput, CheckResult, ResultEvidence} from '@flancer32/pde-wire';
+const communicationCheck: CheckCommunicationContext = rules.checkCommunicationContext;
+const resultCheck: CheckResult = rules.checkResult;
+declare const communicationContext: CommunicationContext;
+declare const communicationMessage: import('@flancer32/pde-wire').SupportedCommunicationMessage;
+declare const originalAttempt: OriginalDispatchAttempt;
+declare const resultDelivery: AuthenticatedResultDelivery;
+const deskSource: DeskResultInput = {kind: 'desk', record};
+declare const officeSource: OfficeResultInput;
+const checkedEvidence: ResultEvidence = resultCheck({result: deskSource, attempt: originalAttempt, delivery: resultDelivery});
+resultCheck({result: officeSource, attempt: originalAttempt, delivery: resultDelivery});
+const communicationReturn: undefined = communicationCheck({message: communicationMessage, context: communicationContext});
+const aliasCommunication: Pde_Wire_Rules__checkCommunicationContext = communicationCheck;
+const aliasResult: Pde_Wire_Rules__checkResult = resultCheck;
+if (communicationContext.mode === 'frame') {
+    const windowSource: object = communicationContext.expectedSource;
+    const phase: 'opening' | 'ready' | 'identified' = communicationContext.phase;
+    void [windowSource, phase];
+}
+if (communicationContext.expectedKind === 'gate.prepared') {
+    const post: 'office.prepared' = communicationContext.expected.post;
+    const ready: 'ready' = communicationContext.expected.status;
+    const session: string = communicationContext.expected.session;
+    void [post, ready, session];
+}
+if (checkedEvidence.signer === 'desk') {
+    const kind: 'invocation.result' = checkedEvidence.message.kind;
+    const domain: 'protocol' = checkedEvidence.domain;
+    void [kind, domain];
+} else {
+    const kind: 'office.not-forwarded' = checkedEvidence.message.kind;
+    const domain: null = checkedEvidence.domain;
+    void [kind, domain];
+}
+// @ts-expect-error The original attempt cannot be rebound.
+originalAttempt.route.office = '';
+// @ts-expect-error Delivery facts are immutable.
+resultDelivery.connection = '';
+// @ts-expect-error Result is synchronous.
+const resultPromise: Promise<ResultEvidence> = checkedEvidence;
+// @ts-expect-error HTTP path and operation must agree; gate.prepared is a direct response.
+const wrongResponse: HttpCommunicationContext = {mode: 'http', path: 'sse', source: 'gate', endpoint: 'office', connection: '', account: '', office: '', desk: '', expectedKind: 'gate.prepared', expected: {invocation: '', route: {office: '', attempt: ''}, authorization: '', startMs: 0, timeoutMs: 0, post: 'office.prepared', status: 'ready', session: ''}};
+// @ts-expect-error Frame facts cannot be replaced by HTTP connection evidence.
+const wrongFrame: FrameCommunicationContext = {mode: 'frame', path: 'message', connection: '', account: '', office: '', desk: '', endpoint: 'office', peer: 'desk', phase: 'opening', expectedKind: 'channel.ready', expected: {}};
+// @ts-expect-error Reconnect must name original connection.
+const missingContinuity: AuthenticatedResultDelivery = {account: '', office: '', desk: '', connection: '', association: {kind: 'reattached'}};
+// @ts-expect-error Office is not a VerifiedLogical source.
+const fakeDesk: DeskResultInput = officeSource;
+// @ts-expect-error No Snapshot comparison is exported in S5.2.
+rules.compareSnapshot;
+void [communicationReturn, aliasCommunication, aliasResult, resultPromise, wrongResponse, wrongFrame, missingContinuity, fakeDesk];

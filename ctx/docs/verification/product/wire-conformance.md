@@ -217,7 +217,7 @@ Run evidence belongs in the S3 agent report; actual H/X/R remains deferred.
 ## S4 Sequence and Replay Evidence Allocation
 
 S4 is accepted after independent audit, as confirmed by the S1.2 instruction.
-S5.1 supplied-context comparisons are implemented below; S5.2 and host lifecycle/atomicity evidence stay deferred.
+S5.1 supplied-context comparisons are implemented below; S5.2 supplied Communication/Result comparisons are implemented below; host lifecycle/atomicity stays deferred.
 
 | Obligation | Library arithmetic / bounded U/K evidence | Remaining authenticated selection and H/X/R work |
 | --- | --- | --- |
@@ -231,9 +231,8 @@ Three distinct levels must remain visible: (1) S4 library arithmetic, (2) authen
 and context-correct selection through Security/S5 and the host, (3) actual atomic
 commit and handoff in Gate/Desk integration. A pure replay transition is not a replay
 reservation. Test-local fake state/order cannot prove concurrency, session lifecycle,
-absence of races or at-most-once execution. Only advanceReplay/allocateSequence are
-implemented Rules functions; all context, Snapshot comparison and time work remains
-unimplemented. Installed artifact tests qualify Direct exports and declarations,
+absence of races or at-most-once execution. At the S4 baseline only advanceReplay/allocateSequence were implemented. S5.1/S5.2
+now add supplied-context comparisons; Snapshot comparison/time remain unimplemented. Installed artifact tests qualify Direct exports and declarations,
 not full Wire v1 conformance. Actual run outcomes belong in ctx/agent.
 
 
@@ -258,5 +257,27 @@ establishment continuity, nonce consumption, atomic replay reservation and hando
 delete/reassociate/session-replacement races, current Grants/Permissions and execution.
 Rules sees a supplied snapshot and cannot determine whether the owner has invalidated
 it. Successful Acceptance creates neither a Session nor execution permission.
-S5.1 requires independent audit; S5.2 result/communication/Snapshot and S6 timing
-remain unimplemented. Run-specific evidence belongs in the S5.1 agent report.
+S5.1 requires independent audit; S5.2 result/communication comparisons are implemented below; Snapshot comparison and S6 timing remain unimplemented. Run-specific evidence belongs in the S5.1 agent report.
+
+
+## S5.2 Communication and Result Evidence Allocation
+
+[Exact contracts and 22-kind matrix](../../code/context/communication-result.md) define
+the bounded verification target. U/K cover fixed transport/path/source restrictions,
+required host prerequisites, strict frame origin/source/channel/query, pending echoes,
+preparation/administration fields and no nullable wildcard. Actual Codec ingress rejects
+bad bytes/version before comparison. This is partial B01–B06/P01–P13 evidence only.
+
+Desk evidence uses actual Security verification, original signer/tuple/session/route/
+Invocation/request hash and cross-field evidence relations before test-host replay.
+Office assertions use actual Codec plus supplied original/current delivery and same-Office
+reattachment facts, with no endpoint signer/domain. Tests allow original-route results
+without a current Mount and reject substituted Office/request/source/route. These add
+partial R04/R07/I07–I09/O01 evidence, not complete scenario passes or actual lifecycle.
+
+Missing keys/window, account deletion, deadline, current source trust, contradictions,
+actual dispatch, terminal exclusive nonforward/forward guard and atomic invalidation
+remain Gate/Desk/Office H/X/R obligations. No complete R03–R08, I06–I09, B01–B06 or
+P01–P13 claim follows. Test-host policy/counters do not authenticate real HTTP/Window
+sources or prove serialization. No Outcome projection, Snapshot comparison or S6 timing
+is implemented. S5.2 awaits independent audit; run evidence belongs in its agent report.

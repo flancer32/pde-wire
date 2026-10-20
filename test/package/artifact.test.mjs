@@ -21,7 +21,7 @@ test('packed artifact works in an independent installed host with strict NodeNex
         const output = run('npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund',
             path.join(temporary, packed.filename), '@teqfw/di@2.11.0'], temporary);
         assert(output.includes('added'));
-        for (const [source, target] of [['test/Composition.mjs', 'Composition.mjs'], ['test/ContextFixtures.mjs', 'ContextFixtures.mjs'],
+        for (const [source, target] of [['test/Composition.mjs', 'Composition.mjs'], ['test/ContextFixtures.mjs', 'ContextFixtures.mjs'], ['test/EvidenceFixtures.mjs', 'EvidenceFixtures.mjs'],
             ['test/package/consumer.mjs', 'consumer.mjs'], ['test/package/consumer.mts', 'consumer.mts'],
             ['test/fixtures/wire-v1/examples.json', 'examples.json'],
             ['test/fixtures/wire-v1/vectors.json', 'vectors.json'],
@@ -40,6 +40,7 @@ test('packed artifact works in an independent installed host with strict NodeNex
         assert.match(current, /Installed S3 derivations passed/);
         assert.match(current, /Installed S4 Rules passed/);
         assert.match(current, /Installed S5.1 context checks passed/);
+        assert.match(current, /Installed S5.2 context evidence passed/);
         assert.match(current, /Installed Codec consumer passed/);
         assert.match(current, /Installed complete 22-kind communication consumer passed/);
         assert.match(current, /Installed stabilization regressions passed/);
@@ -63,6 +64,7 @@ test('packed artifact works in an independent installed host with strict NodeNex
             assert.match(minimum, /Installed S3 derivations passed on v24\.0\.0/);
             assert.match(minimum, /Installed S4 Rules passed on v24\.0\.0/);
             assert.match(minimum, /Installed S5.1 context checks passed on v24\.0\.0/);
+            assert.match(minimum, /Installed S5.2 context evidence passed on v24\.0\.0/);
             assert.match(minimum, /Installed Codec consumer passed on v24\.0\.0/);
             assert.match(minimum, /Installed complete 22-kind communication consumer passed/);
             assert.match(minimum, /Installed stabilization regressions passed/);
