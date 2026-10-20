@@ -8,6 +8,9 @@ test.before(async () => {
     rules = await container.get('Pde_Wire_Rules');
     advanceReplay = await container.get('Pde_Wire_Rules__advanceReplay');
     allocateSequence = await container.get('Pde_Wire_Rules__allocateSequence');
+    handshake = await container.get('Pde_Wire_Rules__checkHandshakeContext');
+    sessionCheck = await container.get('Pde_Wire_Rules__checkSessionContext');
+    assert.equal(handshake, rules.checkHandshakeContext); assert.equal(sessionCheck, rules.checkSessionContext);
 });
 const MAX = (1n << 64n) - 1n, MASK = (1n << 256n) - 1n;
 const empty = () => ({top: -1n, bitmap: 0n});
@@ -21,8 +24,8 @@ const fail = (fn, code) => assert.throws(fn, error => {
     return true;
 });
 
-test('Rules resolves exactly two synchronous Direct exports without metadata or producer invocation', async () => {
-    assert.deepEqual(Object.keys(rules).sort(), ['advanceReplay', 'allocateSequence']);
+test('Rules resolves exactly four synchronous Direct exports without metadata or producer invocation', async () => {
+    assert.deepEqual(Object.keys(rules).sort(), ['advanceReplay', 'allocateSequence', 'checkHandshakeContext', 'checkSessionContext']);
     assert.equal(rules.advanceReplay, advanceReplay);
     assert.equal(rules.allocateSequence, allocateSequence);
     assert.equal(await container.get('Pde_Wire_Rules__advanceReplay'), advanceReplay);
@@ -249,4 +252,219 @@ for (const seed of [1, 42, 0x12345678, 0xffffffff]) test(`independent bounded se
         trace.push(value < 0n ? 0n : value);
     }
     checkTrace(trace);
+});
+
+import {vectors} from '../CryptoFixtures.mjs';
+import {handshakeInput, sessionInput, sessionCases, otherDigest, otherUuid} from '../ContextFixtures.mjs';
+let handshake, sessionCheck;
+
+// Every positive/negative context operation verifies nonmutation, including the mutable bytes.
+function unchanged(fn, input, code) {
+    const before = structuredClone(input);
+    if (code) fail(() => fn(input), code);
+    else {const result = fn(input); assert(Object.isFrozen(result)); assert.equal(result.then, undefined);}
+    assert.deepEqual(structuredClone(input), before);
+}
+for (const source of vectors.records.filter(item => /^(?:(?:continue|existing)\.)?(?:hello|challenge|confirm|acceptance)$/.test(item.name))) {
+    test(`context handshake ${source.name}: exact retained bindings and signer`, () => {
+        const input = handshakeInput(vectors, source.name);
+        unchanged(handshake, input);
+        assert.deepEqual(handshake(input), {signer: source.signer, domain: input.pending.phase === 'acceptance' ? 'protocol' : null});
+        for (const [name, replacement] of [['gate', otherDigest], ['account', otherUuid], ['desk', otherUuid], ['attempt', otherDigest]]) {
+            if (name === 'attempt' && input.pending.phase === 'acceptance') continue;
+            const bad = structuredClone(input); bad.record.message[name] = replacement;
+            unchanged(handshake, bad, 'CONTEXT_MISMATCH');
+        }
+        for (const name of ['account', 'office', 'desk']) {
+            const bad = structuredClone(input); bad.delivery[name] = otherUuid;
+            unchanged(handshake, bad, 'CONTEXT_MISMATCH');
+        }
+        for (const name of Object.keys(input.pending.transcript)) {
+            const bad = structuredClone(input); bad.record.message[name] = otherDigest;
+            unchanged(handshake, bad, 'CONTEXT_MISMATCH');
+        }
+        const bad = structuredClone(input); bad.pending.signer = source.signer === 'gate' ? 'desk' : 'gate';
+        unchanged(handshake, bad, 'CONTEXT_MISMATCH');
+        const key = structuredClone(input); key.record.signerKey = otherDigest; key.record.header.kid = otherDigest;
+        unchanged(handshake, key, 'CONTEXT_MISMATCH');
+        const phase = structuredClone(input); phase.record.message.kind = 'session.hello' === source.payload.kind ? 'session.confirm' : 'session.hello';
+        unchanged(handshake, phase, 'CONTEXT_MISMATCH');
+    });
+}
+for (const [name, message, signer] of sessionCases(vectors)) test(`context established ${name}: role, delivery, correlation and domain`, () => {
+    const input = sessionInput(vectors, message, signer);
+    unchanged(sessionCheck, input);
+    assert.deepEqual(sessionCheck(input), {signer, domain: message.kind.endsWith('.observation') ? 'observation' : 'protocol'});
+    for (const [field, replacement] of [['gate', otherDigest], ['account', otherUuid], ['desk', otherUuid],
+        ['session', otherDigest], ['authorization', otherDigest]]) {
+        const bad = structuredClone(input); bad.record.message[field] = replacement;
+        unchanged(sessionCheck, bad, 'CONTEXT_MISMATCH');
+    }
+    for (const field of ['account', 'desk', 'office']) {
+        const bad = structuredClone(input); bad.delivery[field] = otherUuid;
+        unchanged(sessionCheck, bad, 'CONTEXT_MISMATCH');
+    }
+    const key = structuredClone(input); key.record.signerKey = otherDigest; key.record.header.kid = otherDigest;
+    unchanged(sessionCheck, key, 'CONTEXT_MISMATCH');
+    const direction = structuredClone(input); direction.session.signer = signer === 'gate' ? 'desk' : 'gate';
+    unchanged(sessionCheck, direction, 'CONTEXT_MISMATCH');
+    // Even the opposite endpoint's correctly pinned signature cannot override direction.
+    direction.record.signerKey = vectors.keys[direction.session.signer].thumbprint;
+    direction.record.header.kid = direction.record.signerKey;
+    unchanged(sessionCheck, direction, 'CONTEXT_MISMATCH');
+    const denied = structuredClone(input); denied.session.allowedKinds = [];
+    unchanged(sessionCheck, denied, 'CONTEXT_MISMATCH');
+    for (const field of Object.keys(input.session.expected)) {
+        const bad = structuredClone(input);
+        if (field === 'signer') bad.session.expected.signer = signer === 'gate' ? 'desk' : 'gate';
+        else bad.record.message[field] = field === 'revision' ? '99' : field === 'view' ? 'wrong' : vectors.derived.approvalHash;
+        unchanged(sessionCheck, bad, 'CONTEXT_MISMATCH');
+    }
+    if (Object.keys(input.session.expected).length) {
+        const missing = structuredClone(input); missing.session.expected = {};
+        unchanged(sessionCheck, missing, 'INVALID_INPUT');
+    }
+    for (const sessionMode of ['new', 'continue', 'existing']) {
+        const zero = structuredClone(input); zero.session.sessionMode = sessionMode; zero.record.message.seq = '0';
+        unchanged(sessionCheck, zero, signer === 'desk' && sessionMode !== 'existing' ? 'CONTEXT_MISMATCH' : undefined);
+    }
+});
+
+test('Hello mode prerequisites never create missing retained authority', () => {
+    for (const name of ['hello', 'continue.hello', 'existing.hello']) {
+        const input = handshakeInput(vectors, name);
+        for (const field of ['mode', 'establishment', 'priorAuthorization', 'deskKey']) {
+            const bad = structuredClone(input); bad.record.message[field] = field === 'mode' ? 'wrong' : otherDigest;
+            unchanged(handshake, bad, 'CONTEXT_MISMATCH');
+        }
+        const noPending = structuredClone(input); noPending.pending = null;
+        unchanged(handshake, noPending, 'INVALID_INPUT');
+    }
+    for (const [name, field] of [['continue.hello', 'establishment'], ['existing.hello', 'priorAuthorization']]) {
+        const bad = handshakeInput(vectors, name); bad.pending.approval[field] = null;
+        unchanged(handshake, bad, 'INVALID_INPUT');
+    }
+    const unpinned = handshakeInput(vectors, 'continue.hello'); unpinned.pending.deskKey = null;
+    unchanged(handshake, unpinned, 'INVALID_INPUT');
+    // Continue also supports an already known retained authorization, but only exact equality.
+    const known = handshakeInput(vectors, 'continue.hello');
+    known.pending.approval.priorAuthorization = vectors.derived.authorization;
+    known.record.message.priorAuthorization = vectors.derived.authorization;
+    unchanged(handshake, known);
+});
+
+test('Acceptance binds complete retained approval and cannot substitute a boolean', () => {
+    for (const name of ['acceptance', 'continue.acceptance']) {
+        const valid = handshakeInput(vectors, name);
+        for (const field of ['seq', 'establishment', 'authorizationNonce', 'approvalHash', 'authorization']) {
+            const bad = structuredClone(valid); bad.record.message[field] = field === 'seq' ? '1' : otherDigest;
+            unchanged(handshake, bad, 'CONTEXT_MISMATCH');
+        }
+        for (const field of ['gate', 'account', 'desk', 'gateKey', 'deskKey']) {
+            const bad = structuredClone(valid); bad.pending.approval[field] = ['account', 'desk'].includes(field) ? otherUuid : otherDigest;
+            unchanged(handshake, bad, 'CONTEXT_MISMATCH');
+        }
+        const grants = structuredClone(valid); grants.record.message.initialGrants = ['read'];
+        unchanged(handshake, grants, 'CONTEXT_MISMATCH');
+        for (const values of [['read', 'native_read'], ['read', 'read'], ['bad-code']]) {
+            const bad = structuredClone(valid); bad.pending.approval.initialGrants = values;
+            unchanged(handshake, bad, 'INVALID_INPUT');
+        }
+        const boolean = structuredClone(valid); boolean.pending.approval = {approved: true};
+        unchanged(handshake, boolean, 'INVALID_INPUT');
+        const existing = structuredClone(valid); existing.pending.handshakeMode = 'existing';
+        unchanged(handshake, existing, 'CONTEXT_MISMATCH');
+    }
+    const retained = handshakeInput(vectors, 'continue.acceptance');
+    retained.pending.approval.priorAuthorization = retained.pending.approval.authorization;
+    unchanged(handshake, retained);
+    retained.pending.approval.priorAuthorization = otherDigest;
+    unchanged(handshake, retained, 'CONTEXT_MISMATCH');
+});
+
+test('current Office, reserved domain, supported kind and correlation cannot be widened by local flags', () => {
+    const [,, request] = sessionCases(vectors);
+    const input = sessionInput(vectors, request[1], request[2]);
+    const wrongRoute = structuredClone(input); wrongRoute.record.message.route.office = otherUuid;
+    unchanged(sessionCheck, wrongRoute, 'CONTEXT_MISMATCH');
+    for (const kind of ['trust.acceptance', 'invocation.result', 'session.hello', 'future.kind']) {
+        const bad = structuredClone(input); bad.record.message.kind = kind;
+        unchanged(sessionCheck, bad, 'UNSUPPORTED');
+        bad.session.allowedKinds = [kind]; unchanged(sessionCheck, bad, 'INVALID_INPUT');
+    }
+    for (const [, message, signer] of sessionCases(vectors).filter(([,m]) => m.kind.endsWith('.observation'))) {
+        const bad = sessionInput(vectors, message, signer); bad.session.domain = 'protocol';
+        unchanged(sessionCheck, bad, 'INVALID_INPUT');
+        delete bad.session.domain; bad.domain = 'protocol'; unchanged(sessionCheck, bad, 'INVALID_INPUT');
+    }
+});
+
+test('every required context field and nested prerequisite rejects absence, accessors and hooks', () => {
+    let calls = 0;
+    for (const [fn, input, paths] of [
+        [handshake, handshakeInput(vectors, 'acceptance'), [[], ['pending'], ['delivery'], ['pending','transcript'], ['pending','approval'], ['record'], ['record','header']]],
+        [sessionCheck, sessionInput(vectors, ...sessionCases(vectors)[1].slice(1)), [[], ['session'], ['delivery'], ['session','expected'], ['record'], ['record','header']]],
+    ]) {
+        for (const path of paths) {
+            const target = path.reduce((value, key) => value[key], input);
+            for (const key of Object.keys(target)) {
+                for (const variant of ['missing', 'accessor', 'hidden']) {
+                    const bad = structuredClone(input), object = path.reduce((value, name) => value[name], bad);
+                    if (variant === 'missing') delete object[key];
+                    else Object.defineProperty(object, key, variant === 'accessor' ? {get() {calls++; return target[key];}} : {enumerable: false});
+                    const descriptors = Object.getOwnPropertyDescriptors(object);
+                    fail(() => fn(bad), 'INVALID_INPUT');
+                    assert.deepEqual(Object.getOwnPropertyDescriptors(object), descriptors);
+                }
+            }
+        }
+        for (const key of ['toJSON', 'extra']) {
+            const bad = structuredClone(input); bad[key] = () => {calls++;};
+            fail(() => fn(bad), 'INVALID_INPUT');
+        }
+    }
+    assert.equal(calls, 0);
+});
+
+test('context descriptor safety includes used message members, arrays, null prototypes and canonical scalar ends', () => {
+    let calls = 0;
+    for (const [fn, input] of [[handshake, handshakeInput(vectors, 'acceptance')],
+        [sessionCheck, sessionInput(vectors, ...sessionCases(vectors)[0].slice(1))]]) {
+        const plain = structuredClone(input);
+        for (const key of [fn === handshake ? 'pending' : 'session', 'delivery']) {
+            plain[key] = Object.assign(Object.create(null), plain[key]);
+        }
+        unchanged(fn, plain);
+        const name = fn === handshake ? 'helloHash' : 'authorization';
+        const bad = structuredClone(input);
+        Object.defineProperty(bad.record.message, name, {get() {calls++; return input.record.message[name];}});
+        fail(() => fn(bad), 'INVALID_INPUT');
+        for (const value of ['0\n', '01', '-1', '18446744073709551616', 0, null]) {
+            const malformed = structuredClone(input); malformed.record.message.seq = value;
+            unchanged(fn, malformed, 'MALFORMED');
+        }
+        const key = fn === handshake ? 'pending' : 'session';
+        for (const [field, value] of [['gateKey', vectors.keys.gate.thumbprint + '\n'], ['office', input[key].office + '\n']]) {
+            const malformed = structuredClone(input); malformed[key][field] = value;
+            unchanged(fn, malformed, 'INVALID_INPUT');
+        }
+    }
+    for (const field of ['allowedKinds', 'initialGrants']) {
+        const input = field === 'allowedKinds' ? sessionInput(vectors, ...sessionCases(vectors)[0].slice(1)) : handshakeInput(vectors, 'acceptance');
+        const owner = field === 'allowedKinds' ? input.session : input.pending.approval;
+        const values = owner[field];
+        for (const variant of ['hole', 'accessor', 'symbol', 'extra', 'prototype']) {
+            const changed = [...values];
+            if (variant === 'hole') delete changed[0];
+            if (variant === 'accessor') Object.defineProperty(changed, '0', {get() {calls++; return values[0];}});
+            if (variant === 'symbol') changed[Symbol('extra')] = true;
+            if (variant === 'extra') changed.toJSON = () => {calls++;};
+            if (variant === 'prototype') Object.setPrototypeOf(changed, null);
+            owner[field] = changed;
+            const descriptors = Object.getOwnPropertyDescriptors(changed);
+            fail(() => (field === 'allowedKinds' ? sessionCheck : handshake)(input), 'INVALID_INPUT');
+            assert.deepEqual(Object.getOwnPropertyDescriptors(changed), descriptors);
+        }
+    }
+    assert.equal(calls, 0);
 });

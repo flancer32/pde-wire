@@ -404,5 +404,78 @@ declare global {
     type Pde_Wire_AllocatedSequence = AllocatedSequence;
     type Pde_Wire_Rules__advanceReplay = AdvanceReplay;
     type Pde_Wire_Rules__allocateSequence = AllocateSequence;
-    type Pde_Wire_Rules = {readonly advanceReplay: AdvanceReplay; readonly allocateSequence: AllocateSequence};
+    type Pde_Wire_SignerRole = SignerRole;
+    type Pde_Wire_SessionMode = SessionMode;
+    type Pde_Wire_Internal_RulesAuthenticated = {message: any; signerKey: string};
+    type Pde_Wire_CheckHandshakeContextInput = CheckHandshakeContextInput;
+    type Pde_Wire_CheckSessionContextInput = CheckSessionContextInput;
+    type Pde_Wire_HandshakeContextResult = HandshakeContextResult;
+    type Pde_Wire_SessionContextResult = SessionContextResult;
+    type Pde_Wire_Rules__checkHandshakeContext = CheckHandshakeContext;
+    type Pde_Wire_Rules__checkSessionContext = CheckSessionContext;
+    type Pde_Wire_Rules = {readonly advanceReplay: AdvanceReplay; readonly allocateSequence: AllocateSequence;
+        readonly checkHandshakeContext: CheckHandshakeContext; readonly checkSessionContext: CheckSessionContext};
 }
+
+
+/** Caller-authenticated transport association; copied message labels are insufficient. */
+export interface AuthenticatedDelivery {readonly account: UUID; readonly office: UUID; readonly desk: UUID}
+export type SignerRole = 'gate' | 'desk';
+export type SessionMode = 'new' | 'continue' | 'existing';
+interface ContextIdentity {
+    readonly gate: Digest; readonly account: UUID; readonly desk: UUID; readonly office: UUID;
+    readonly gateKey: Digest;
+}
+export type HelloTranscript = Readonly<Record<string, never>>;
+export interface ChallengeTranscript {readonly helloHash: Digest}
+export interface ConfirmTranscript extends ChallengeTranscript {readonly challengeHash: Digest}
+export interface AcceptanceTranscript extends ConfirmTranscript {readonly confirmHash: Digest; readonly session: Digest}
+export type PendingApproval =
+    {readonly handshakeMode: 'new'; readonly approval: {readonly establishment: Digest; readonly priorAuthorization: null}} |
+    {readonly handshakeMode: 'continue'; readonly approval: {readonly establishment: Digest; readonly priorAuthorization: Digest | null}} |
+    {readonly handshakeMode: 'existing'; readonly approval: {readonly establishment: null; readonly priorAuthorization: Digest}};
+/** Trusted retained approval data and S3 derivations; no claim of current Person approval. */
+export interface ApprovalEvidence {
+    readonly establishment: Digest; readonly priorAuthorization: Digest | null;
+    readonly gate: Digest; readonly account: UUID; readonly desk: UUID;
+    readonly gateKey: Digest; readonly deskKey: Digest; readonly authorizationNonce: Digest;
+    readonly initialGrants: readonly Code[]; readonly approvalHash: Digest; readonly authorization: Digest;
+}
+interface PendingIdentity extends ContextIdentity {readonly attempt: Digest}
+/** In a new Challenge/Confirm deskKey is an explicitly expected proposal, not approval. */
+export type HandshakeContext = PendingIdentity & (
+    (PendingApproval & (
+        {readonly phase: 'hello'; readonly signer: 'gate'; readonly transcript: HelloTranscript} &
+            ({readonly handshakeMode: 'new'; readonly deskKey: null} |
+             {readonly handshakeMode: 'continue' | 'existing'; readonly deskKey: Digest}) |
+        {readonly phase: 'challenge'; readonly signer: 'desk'; readonly deskKey: Digest; readonly transcript: ChallengeTranscript} |
+        {readonly phase: 'confirm'; readonly signer: 'gate'; readonly deskKey: Digest; readonly transcript: ConfirmTranscript}
+    )) |
+    {readonly phase: 'acceptance'; readonly signer: 'desk'; readonly deskKey: Digest;
+        readonly transcript: AcceptanceTranscript} &
+        ({readonly handshakeMode: 'new'; readonly approval: ApprovalEvidence & {readonly priorAuthorization: null}} |
+         {readonly handshakeMode: 'continue'; readonly approval: ApprovalEvidence})
+);
+export interface HandshakeContextResult {readonly signer: SignerRole; readonly domain: null | 'protocol'}
+export interface SessionContextResult {readonly signer: SignerRole; readonly domain: 'protocol' | 'observation'}
+export type SessionContextKind = 'snapshot.publish' | 'snapshot.accepted' | 'invocation.request' |
+    'gate.observation' | 'desk.observation' | 'snapshot.revision' | 'relationship.status';
+interface SessionIdentity extends ContextIdentity {
+    readonly signer: SignerRole; readonly deskKey: Digest; readonly authorization: Digest; readonly session: Digest;
+    readonly sessionMode: SessionMode; readonly allowedKinds: readonly SessionContextKind[];
+}
+/** expected binds a host-selected handler; types establish neither liveness nor authority. */
+export type EstablishedSessionContext = SessionIdentity & (
+    {readonly expected: Readonly<Record<string, never>>} |
+    {readonly expected: {readonly check: Digest; readonly view: 'current' | 'accepted'}} |
+    {readonly expected: {readonly revision: string; readonly contentHash: Digest}} |
+    {readonly expected: {readonly check: Digest; readonly signer: SignerRole}}
+);
+export interface CheckHandshakeContextInput {
+    readonly record: VerifiedLogical; readonly pending: HandshakeContext; readonly delivery: AuthenticatedDelivery;
+}
+export interface CheckSessionContextInput {
+    readonly record: VerifiedLogical; readonly session: EstablishedSessionContext; readonly delivery: AuthenticatedDelivery;
+}
+export type CheckHandshakeContext = (input: CheckHandshakeContextInput) => HandshakeContextResult;
+export type CheckSessionContext = (input: CheckSessionContextInput) => SessionContextResult;

@@ -460,8 +460,8 @@ allocated.state.next = 0n;
 allocated.sequence = '0';
 // @ts-expect-error Rules is synchronous, never a Promise.
 const promise: Promise<ReplayState> = replayState;
-// @ts-expect-error S5 is not exported.
-rules.checkSessionContext;
+// @ts-expect-error S5.2 is not exported.
+rules.checkResult;
 // @ts-expect-error S6 is not exported.
 rules.deskTime;
 // @ts-expect-error No default runtime aggregator.
@@ -469,3 +469,34 @@ rules.default;
 // @ts-expect-error Pure functions have no producer metadata.
 rules.__deps__;
 void [allocated, directAdvance, directAllocate, directNamespace, replayCode, exhaustedCode, promise];
+
+
+import type {HandshakeContext, EstablishedSessionContext, AuthenticatedDelivery, ApprovalEvidence,
+    CheckHandshakeContext, CheckSessionContext, HandshakeContextResult, SessionContextResult} from '@flancer32/pde-wire';
+const checkHandshake: CheckHandshakeContext = rules.checkHandshakeContext;
+const checkSession: CheckSessionContext = rules.checkSessionContext;
+declare const pendingContext: HandshakeContext;
+declare const sessionContext: EstablishedSessionContext;
+declare const authenticatedDelivery: AuthenticatedDelivery;
+declare const approvalEvidence: ApprovalEvidence;
+const handshakeResult: HandshakeContextResult = checkHandshake({record, pending: pendingContext, delivery: authenticatedDelivery});
+const sessionResult: SessionContextResult = checkSession({record, session: sessionContext, delivery: authenticatedDelivery});
+const directHandshake: Pde_Wire_Rules__checkHandshakeContext = checkHandshake;
+const directSession: Pde_Wire_Rules__checkSessionContext = checkSession;
+// @ts-expect-error Approval evidence is readonly.
+approvalEvidence.initialGrants.push('read');
+// @ts-expect-error Context output is readonly.
+sessionResult.domain = 'protocol';
+// @ts-expect-error Pure synchronous checks never return promises.
+const contextPromise: Promise<SessionContextResult> = sessionResult;
+if (pendingContext.phase === 'acceptance') {
+    const hashes: string = pendingContext.transcript.confirmHash;
+    const mode: 'new' | 'continue' = pendingContext.handshakeMode;
+    const nonce: string = pendingContext.approval.authorizationNonce;
+    void [hashes, mode, nonce];
+}
+// @ts-expect-error Acceptance cannot use existing mode.
+const invalidPending: HandshakeContext = {...pendingContext, phase: 'acceptance', handshakeMode: 'existing'};
+// @ts-expect-error Session context needs explicit pinned keys.
+const incompleteSession: EstablishedSessionContext = {signer: 'desk', gate: '', account: '', desk: '', authorization: '', session: '', sessionMode: 'new', office: '', allowedKinds: [], expected: {}};
+void [handshakeResult, sessionResult, directHandshake, directSession, contextPromise, invalidPending, incompleteSession];

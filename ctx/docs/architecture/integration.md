@@ -1,7 +1,7 @@
 # Integration and Verification Boundaries
 
 - Path: `ctx/docs/architecture/integration.md`
-- Changed: `20261019`
+- Changed: `20261020`
 
 [Source authority](sources.md) owns citations. This design applies the Trust, Mount Lifecycle, Discovery/Exposure and Invocation contracts and their trust-establishment, reconnection/removal, Snapshot, Invocation and observation interactions. Gate API is an organization precedent, not a Wire contract owner.
 
@@ -9,7 +9,7 @@
 
 1. Host selects expected relationship or live pending establishment from authenticated delivery context, without trusting payload key selectors.
 2. Security checks strict Compact segments, header/payload JSON bytes, schema and profile, then signature with an explicit pinned/proposed key. An initial proposed key establishes possession only; Person approval remains independent.
-3. Rules uses checkHandshakeContext for establishment, checkSessionContext for active non-result traffic, or checkResult for original-attempt results/Office assertions. These compare fixed roles/versions, tuple, authorization/session and actual delivery against explicit owner records. checkResult combines original-request correlation with evidence cross-fields before any applicable reservation. Gate Acceptance additionally recomputes stable approval/session derivations before owner commitment.
+3. Rules uses checkHandshakeContext for establishment, checkSessionContext for active non-result traffic, or future S5.2 checkResult for original-attempt results/Office assertions. These compare fixed roles/versions, tuple, authorization/session and actual delivery against explicit owner records. checkResult combines original-request correlation with evidence cross-fields before any applicable reservation. Gate Acceptance additionally recomputes stable approval/session derivations before owner commitment.
 4. In the owner's serialized section, revalidate current applicability/invalidation and recalculate context checks as needed; reserve the correct replay window and hand off at most once to logical handling. Cryptographic work can precede this section using detached input, but its context snapshot cannot replace current checks.
 5. Host evaluates Operation availability, current Grants and Desk Admission after valid sequence reservation. A valid but refused logical message consumes its sequence. Invalid bytes/signature/version/context consume none. For Desk time-dependent work, capture/check time at the serialized Admission boundary, not before asynchronous verification.
 
@@ -41,3 +41,21 @@ A Desk result retains Desk outcome/effects and Resource attribution. HTTP 2xx, r
 
 The initial shared integration-test runtime is Node.js 24+. Gate Core's [package integration plan](https://github.com/flancer32/pde-gate-core/blob/main/ctx/docs/code/integration-plan.md) separates deterministic package/DI/public-contract evidence from later real Office/Desk E2E conformance. Test doubles may supply owner state and simulated delivery, but the Wire codec/security/rules exercised in a package integration claim must be actual implementations. A fake Crypto or Wire service proves only the bounded consumer test using it.
 No Gate API dependency, state manager, durable queue or recovery coordinator is added to Wire. Hosts translate public Operation names to the selected account-scoped route and Wire Code; Wire never receives public API Context or Credentials. The [Core compatibility matrix](https://github.com/flancer32/pde-gate-core/blob/main/ctx/docs/architecture/integration.md#cross-package-compatibility-baseline) records cross-package mappings without owning Wire signatures.
+
+
+## Implemented S5.1 Guarantee Boundary
+
+Security verification yields cryptographic authenticity and a structurally valid
+Logical record; it does not identify the current relationship. The synchronous
+checkHandshakeContext/checkSessionContext functions compare that record to explicit
+trusted owner snapshots and authenticated delivery metadata. They return only the
+matched signer and kind-inferred sequence domain. A valid signature with a different
+role, tuple, Office, transcript, session or authorization cannot pass that comparison.
+
+Snapshot currency is an independent host fact. Gate/Desk revalidate pending/session
+validity, Person approval and authority, then serialize replay reservation and
+logical handoff against invalidation. Context comparison neither performs nor proves
+those effects. New Challenge key possession does not approve a key, Acceptance does
+not activate a session or authorize execution, and unchanged old context snapshots
+cannot establish continuity after deletion or loss. Result-only handling, transport
+context checks, Snapshot ordering and time calculations remain deferred.

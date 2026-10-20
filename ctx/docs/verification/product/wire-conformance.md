@@ -217,7 +217,7 @@ Run evidence belongs in the S3 agent report; actual H/X/R remains deferred.
 ## S4 Sequence and Replay Evidence Allocation
 
 S4 is accepted after independent audit, as confirmed by the S1.2 instruction.
-S5 remains unimplemented; host lifecycle/atomicity evidence stays deferred.
+S5.1 supplied-context comparisons are implemented below; S5.2 and host lifecycle/atomicity evidence stay deferred.
 
 | Obligation | Library arithmetic / bounded U/K evidence | Remaining authenticated selection and H/X/R work |
 | --- | --- | --- |
@@ -235,3 +235,28 @@ absence of races or at-most-once execution. Only advanceReplay/allocateSequence 
 implemented Rules functions; all context, Snapshot comparison and time work remains
 unimplemented. Installed artifact tests qualify Direct exports and declarations,
 not full Wire v1 conformance. Actual run outcomes belong in ctx/agent.
+
+
+## S5.1 Supplied-Context Evidence Allocation
+
+Implemented checkHandshakeContext/checkSessionContext add bounded U/K evidence for
+T01–T04/T09 phase/mode/pin/transcript/approval comparisons, R04 kind-inferred domain
+separation, S03/S07/S08 check/view/acknowledgment/current-Office matching and O01/O02
+fixed observation direction/domain. They preserve all original normative obligations;
+these allocations are partial library checks, never complete scenario passes.
+
+All handshake phases and supported session directions are exercised with actual
+Security verification; Acceptance also consumes actual S3 derivations in tests.
+Invalid signatures stop before Rules; signed context mismatches stop before replay.
+A test host explicitly selects separate observation/protocol windows. Unit and
+installed-consumer negatives reject missing prerequisites, swapped tuple/key/Office,
+stale transcript, wrong authorization/session/role and missing correlation, without
+mutating inputs. The artifact retains exact public exports and strict declarations.
+
+Host H/X gates remain unproven: actual current authority/approval, retained incomplete
+establishment continuity, nonce consumption, atomic replay reservation and handoff,
+delete/reassociate/session-replacement races, current Grants/Permissions and execution.
+Rules sees a supplied snapshot and cannot determine whether the owner has invalidated
+it. Successful Acceptance creates neither a Session nor execution permission.
+S5.1 requires independent audit; S5.2 result/communication/Snapshot and S6 timing
+remain unimplemented. Run-specific evidence belongs in the S5.1 agent report.

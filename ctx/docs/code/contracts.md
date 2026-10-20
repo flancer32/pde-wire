@@ -3,7 +3,7 @@
 - Path: `ctx/docs/code/contracts.md`
 - Changed: `20261020`
 
-**Accepted capability architecture:** Codec, Security, Rules and a replaceable Crypto provider. **S1 Crypto:** the WebCrypto producer applies the S1.2 classification below. **S2/S3 Security:** `/security` implements JWS signing/verification and six deterministic derivations. The explicit S4 task accepts S3, S2, S1/S1.1 and the complete structural Codec. **Remaining detailed executable proposals:** future signatures, provider requirements, exports and dependency details below retain their own approval gates; see [A12](../architecture/decisions.md). The [Raw contract](raw.md), [Definition contract](definition.md) and [structural Codec contract](codec.md) are implemented, including their types and INVALID_INPUT/MALFORMED/UNSUPPORTED/LIMIT_EXCEEDED codes. The complete twelve-kind SupportedLogicalMessage union is implemented; S4 replay/allocation calculations are implemented; remaining Rules functions are proposed; S2 VerifiedLogical and the S3 derivations are implemented. Read [architecture](../architecture/structure.md) and [state/time contracts](state-time.md) together. Wire shapes remain upstream-owned.
+**Accepted capability architecture:** Codec, Security, Rules and a replaceable Crypto provider. **S1 Crypto:** the WebCrypto producer applies the S1.2 classification below. **S2/S3 Security:** `/security` implements JWS signing/verification and six deterministic derivations. The explicit S4 task accepts S3, S2, S1/S1.1 and the complete structural Codec. **Remaining detailed executable proposals:** future signatures, provider requirements, exports and dependency details below retain their own approval gates; see [A12](../architecture/decisions.md). The [Raw contract](raw.md), [Definition contract](definition.md) and [structural Codec contract](codec.md) are implemented, including their types and INVALID_INPUT/MALFORMED/UNSUPPORTED/LIMIT_EXCEEDED codes. The complete twelve-kind SupportedLogicalMessage union is implemented; S4 replay/allocation calculations are implemented; S5.1 handshake/session comparisons are implemented; remaining Rules functions are proposed; S2 VerifiedLogical and the S3 derivations are implemented. Read [architecture](../architecture/structure.md) and [state/time contracts](state-time.md) together. Wire shapes remain upstream-owned.
 
 ## Validation Boundaries
 
@@ -149,11 +149,12 @@ crypto.randomBytes({length}); // Uint8Array; nonce caller requests exactly 32
 JOSE provider binds exact `algorithms:['Ed25519']`, uses explicit key imports, no arbitrary resolver, returns raw verified payload. Security owns strict profile checks independently. Provider key import may be internally cached only by exact full immutable public key and provider instance, never by unverified kid/account; private handles have no global cache. No app/session authority is stored in provider caches.
 WebCrypto producer inputs are `{webCrypto, jose}`: the host supplies a qualified Crypto object and the selected JOSE module namespace. Security sees only the injected Crypto contract. The first-party JOSE adapter specifically requires webCrypto to be the current globalThis.crypto object: reviewed jose 6.2.13 uses the runtime global crypto.subtle and offers no arbitrary SubtleCrypto injection parameter. Reject a mismatch with UNSUPPORTED; never replace globals or claim JOSE is using a supplied independent provider. Custom hardware/alternate crypto uses a different Crypto implementation. Source modules perform no capability capture at import time. SHA-256 uses subtle.digest, Ed25519 through JOSE, randomness through getRandomValues. No custom primitive/ECDH/encryption/key derivation/rotation. Constructing a provider is no clock qualification.
 
-## Rules: Proposed Context and Evidence (S5, Unimplemented)
+## Rules: Implemented S5.1 Context and Proposed S5.2 Evidence
 
 ```js
 checkHandshakeContext({record, pending, delivery}); // -> {signer, domain:null|'protocol'}
 checkSessionContext({record, session, delivery}); // -> {signer, domain:'protocol'|'observation'}
+// S5.2 remains proposed / unimplemented:
 checkCommunicationContext({message, context}); // -> undefined, or reject
 checkResult({result, attempt, delivery}); // -> {message, signer:'desk'|null, domain:'protocol'|null}
 ```
@@ -162,11 +163,11 @@ These are synchronous comparisons, not signature checks or state changes. They r
 
 The three logical checks have disjoint responsibilities and narrower owner inputs. This replaces one broad lifecycle union plus a separately callable evidence checker. A single additional public entry removes nullable cross-lifecycle state and makes result correlation/evidence inseparable. No function per message or generic validation framework is introduced; common tuple/direction/scalar comparisons remain private shared helpers.
 
-- `checkHandshakeContext`: only Hello, Challenge, Confirm and trust.acceptance. `pending = {phase, handshakeMode, signer, gate,account,desk,office,gateKey,deskKey,attempt,transcript,approval}`. phase is hello/challenge/confirm/acceptance; handshakeMode is new/continue/existing. transcript contains exactly the already authenticated prior hashes/readings/derived session required at that phase; absent future values are omitted, never null wildcards. approval is the profile-specific retained establishment/key/fingerprint/initialGrants/nonce/approvalHash evidence, with priorAuthorization nullable only where normative continuation permits it. Match every applicable tuple/key pin, attempt, exact prior hash and derivation. Acceptance requires complete verified session/approval derivations. Context keys are thumbprints; sorted Grant Codes retain upstream meaning. Reject missing phase prerequisites. Host owns live nonce/pending validity and Person approval; no wire boolean establishes them.
-- `checkSessionContext`: established messages other than trust.acceptance and invocation.result. `session = {signer,gate,account,desk,authorization,session,sessionMode,office,allowedKinds,expected}` with every field required. sessionMode is new/continue/existing. Host supplies a currently valid accepted relationship. Match signed tuple/fingerprint/session, fixed direction/kind/domain, current Office and expected pending correlation. expected is empty only for uncorrelated incoming request/publication/observation; snapshot.revision/relationship.status responses require the live check and expected view/direction, snapshot.accepted requires revision/contentHash. allowedKinds only narrows the fixed profile. Missing/inapplicable fields reject; no null wildcard or message-controlled lane.
+- `checkHandshakeContext`: only Hello, Challenge, Confirm and trust.acceptance. `pending = {phase, handshakeMode, signer, gate,account,desk,office,gateKey,deskKey,attempt,transcript,approval}`. phase is hello/challenge/confirm/acceptance; handshakeMode is new/continue/existing. transcript contains exactly the already authenticated prior hashes/derived session required at that phase; absent future values are omitted, never null wildcards. approval is the profile-specific retained establishment/key/fingerprint/initialGrants/nonce/approvalHash evidence, with priorAuthorization nullable only where normative continuation permits it. Match every applicable tuple/key pin, attempt, exact prior hash and derivation. Acceptance requires complete verified session/approval derivations. Context keys are thumbprints; sorted Grant Codes retain upstream meaning. Reject missing phase prerequisites. Host owns live nonce/pending validity and Person approval; no wire boolean establishes them.
+- `checkSessionContext`: established messages other than trust.acceptance and invocation.result. `session = {signer,gate,account,desk,gateKey,deskKey,authorization,session,sessionMode,office,allowedKinds,expected}` with every field required. sessionMode is new/continue/existing. Host supplies a currently valid accepted relationship. Match signed tuple/fingerprint/session, fixed direction/kind/domain, current Office and expected pending correlation. expected is empty only for uncorrelated incoming request/publication/observation; snapshot.revision/relationship.status responses require the live check and expected view/direction, snapshot.accepted requires revision/contentHash. allowedKinds only narrows the fixed profile. Missing/inapplicable fields reject; no null wildcard or message-controlled lane.
 - `checkResult`: only invocation.result or an authenticated Office terminal-nonforward assertion. `result` is `{kind:'desk', record:VerifiedLogical}` or `{kind:'office', message, connection,office}`. `attempt = {gate,account,desk,authorization,session,sessionMode,deskKey,invocation,route,requestHash,connection}` is the frozen original dispatch record; connection is the authenticated original Office association. A Desk result requires record.signerKey equal to attempt.deskKey (the original public-key thumbprint), its explicit original Desk key/signature record and original receive-window scope. Office assertions have no endpoint signer/replay domain. Match all original bindings and evidence cross-fields in one check, before any applicable replay reservation. The same result path handles active or retained original attempts without a general-session capability; it cannot validate requests/Snapshot/administration. Host independently proves prior dispatch, account alive, original budget, retained keys/window/communication validity, terminal Office guard and absence of contradictory reliable evidence.
 
-For handshake `transcript`, Hello has no prior hashes; Challenge requires helloHash; Confirm requires helloHash/challengeHash; Acceptance requires helloHash/challengeHash/confirmHash and derived session. Readings are the authenticated values available at that phase. `approval` for new mode carries the live pending establishment and expected keys, with final initialGrants/authorizationNonce/approvalHash/authorization required at Acceptance; continue carries retained establishment and approval evidence (priorAuthorization may be null under T09); existing requires retained authorization and valid local relationship continuity. Newly presented key possession never supplies missing owner approval. This is a phase-specific proposed input contract, not permissive optional-field matching or new wire fields. The host distinguishes unsolicited queries from correlated responses through its owning handler, not a fabricated wire discriminator.
+For handshake `transcript`, Hello has no prior hashes; Challenge requires helloHash; Confirm requires helloHash/challengeHash; Acceptance requires helloHash/challengeHash/confirmHash and derived session. Readings remain S3/time evidence; S5.1 does not inspect clocks or duplicate S3 timestamp checks. `approval` for new mode carries the live pending establishment and expected keys, with final initialGrants/authorizationNonce/approvalHash/authorization required at Acceptance; continue carries retained establishment and approval evidence (priorAuthorization may be null under T09); existing requires retained authorization and valid local relationship continuity. Newly presented key possession never supplies missing owner approval. This is the implemented phase-specific S5.1 input contract, not permissive optional-field matching or new wire fields. The host distinguishes unsolicited queries from correlated responses through its owning handler, not a fabricated wire discriminator.
 
 `delivery = {account, office, desk}` is actual authenticated delivery metadata, never labels copied from a DTO. Handshake matches pending.office; session checks match current office; result checks match attempt.route.office and the original authenticated association. Compare all carried inner/outer bindings. Fixed type/role checks, reserved Acceptance sequence and sessionMode constraints are shared, never duplicated independent normative tables. Results run the combined context/evidence check before replay reservation. Pending consumption, current validity and invalidation are rechecked in the host's serialized effect section.
 
@@ -281,8 +282,8 @@ nonshared/nonresizable byte result; it stores no nonce history or fallback entro
 
 ## Implemented S4 Rules Boundary
 
-`/rules` exports exactly synchronous `advanceReplay({state,sequence})` and
-`allocateSequence({state})`; no default, factory, producer metadata or collaborators.
+`/rules` exports synchronous `advanceReplay({state,sequence})`,
+`allocateSequence({state})`, `checkHandshakeContext` and `checkSessionContext`; no default, factory, producer metadata or collaborators.
 Root types define ReplayState, SequenceState, AllocatedSequence, both input records
 and callable types. [State/time](state-time.md#replay-and-sequence) owns the exact
 bitmap/uint64 invariants and host obligations. Both methods return fresh frozen
@@ -302,5 +303,85 @@ Trusted local callers must not supply hostile Proxies, as at other Wire boundari
 These calculations select no session, role or domain and establish no authenticity,
 current applicability, replay reservation or effective state change. Hosts preserve,
 select, serialize and commit the correct state; reusing an old supplied state can
-repeat a proposal. S5 context/evidence, Snapshot comparison and S6 time calculations
-remain proposed and absent from the runtime.
+repeat a proposal. S5.1 context comparisons are implemented below; S5.2 communication/result checks,
+Snapshot comparison and S6 time calculations remain proposed and absent from runtime.
+
+
+## S5.1 Exact Local Context DTOs
+
+All check wrappers, contexts, delivery, transcripts, approval evidence and expected
+records are closed plain/null-prototype own enumerable data records. Missing,
+extra, hidden, symbol, accessor or custom-prototype properties fail INVALID_INPUT
+without executing getters, toJSON or coercion. The VerifiedLogical envelope/header
+are closed; only required authenticated message members are inspected. Resource
+content is not traversed or schema-validated again. As at other boundaries, hostile
+Proxies are outside the trusted local input contract. JavaScript shape cannot prove
+Security provenance: the caller must supply an actual verified record.
+
+`HandshakeContext` is a readonly phase/mode union. Its required common fields are
+phase, handshakeMode, signer, gate/account/desk/office, gateKey/deskKey thumbprints,
+attempt, transcript and approval. gate must equal gateKey. Delivery is exactly
+`{account,office,desk}` obtained from authenticated host transport state.
+
+| Phase | Kind / signer | Exact transcript |
+| --- | --- | --- |
+| hello | session.hello / gate | `{}` |
+| challenge | session.challenge / desk | `{helloHash}` |
+| confirm | session.confirm / gate | `{helloHash,challengeHash}` |
+| acceptance | trust.acceptance / desk | `{helloHash,challengeHash,confirmHash,session}` |
+
+Every phase matches tuple, delivery, signer pin and applicable attempt/hashes.
+Mode is bound directly by Hello and by the retained expected Hello hash thereafter.
+For new Hello deskKey is null; for new Challenge/Confirm it is the explicitly
+host-selected proposed Desk thumbprint, with no approval claim. Continue/existing
+always require a retained Desk thumbprint. No payload key updates the context.
+`approval` before Acceptance is exactly `{establishment,priorAuthorization}`:
+new requires non-null establishment/null priorAuthorization; continue requires the
+retained non-null establishment and exact nullable priorAuthorization; existing
+requires null establishment/non-null retained authorization. These are owner-supplied
+prerequisites, not records reconstructed from a received Hello.
+
+Acceptance allows only new/continue and requires seq "0". Its approval is exactly
+`{establishment,priorAuthorization,gate,account,desk,gateKey,deskKey,authorizationNonce,
+initialGrants,approvalHash,authorization}`. All identity/key pins match the parent
+context; every signed binding and sorted unique Grant Code matches the retained
+evidence. Non-null retained priorAuthorization must equal authorization. S3 supplies
+trusted hashes/session and approval/authorization derivations; Rules computes none.
+A boolean approved flag cannot substitute for this evidence. The frozen return is
+only `{signer,domain:null}` or Acceptance `{signer:'desk',domain:'protocol'}`.
+
+`EstablishedSessionContext` requires signer, gate/account/desk/office,
+gateKey/deskKey thumbprints, authorization, session, sessionMode, allowedKinds and
+expected. Explicit key pins refine the earlier sketch so both signer directions can
+be checked. allowedKinds is a unique array that only narrows this normative table:
+
+| Kind | Signer | Exact expected | Domain |
+| --- | --- | --- | --- |
+| snapshot.publish | desk | `{}` | protocol |
+| snapshot.accepted | gate | `{revision,contentHash}` | protocol |
+| invocation.request | gate | `{}` | protocol |
+| gate.observation | gate | `{}` | observation |
+| desk.observation | desk | `{}` | observation |
+| snapshot.revision | desk for current; gate for accepted | `{check,view}` | protocol |
+| relationship.status | expected direction | `{check,signer}` | protocol |
+
+Every message matches tuple, signer pin, authorization, session and delivery.
+Invocation route.office must equal the current Office. Revision requires an explicit
+host-held check; its returned revision/hash is not assumed known in advance.
+Revision comparison, Snapshot digest/application and result correlation remain S5.2.
+An accepted Snapshot acknowledgment requires the exact expected revision/hash pair.
+Empty expected is legal only for the uncorrelated kinds shown. No requestId is added.
+New/continue Desk protocol and observation seq zero reject; Gate and existing-mode
+directions permit zero. Replay checks remain separate host-selected S4 calls.
+The frozen return has only signer and kind-inferred domain; no lane override exists.
+
+Context inequality fails CONTEXT_MISMATCH; invalid/missing local prerequisites fail
+INVALID_INPUT; malformed canonical sequence text fails MALFORMED; unsupported lv or
+non-session kind in the session checker fails UNSUPPORTED. Existing S4 errors are
+unchanged. All errors are ordinary Error with only own code and fixed safe
+`Wire rules: <code>` message, without input/cause or partial result.
+
+Neither successful comparison claims current pending/session/Person approval,
+Grants, Permissions, replay reservation, activation or execution authority. Hosts
+revalidate those facts and serialize effects against invalidation. S5.1 awaits
+independent audit; S5.2 and S6 remain unimplemented.

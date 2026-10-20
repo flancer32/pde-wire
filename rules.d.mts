@@ -1,4 +1,8 @@
-import type {AdvanceReplay, AllocateSequence} from './types.js';
+import type {AdvanceReplay, AllocateSequence, CheckHandshakeContext, CheckSessionContext} from './types.js';
 /** Pure proposals only; the host selects, preserves, serializes and commits state. */
 export declare const advanceReplay: AdvanceReplay;
 export declare const allocateSequence: AllocateSequence;
+
+/** Applicability to supplied trusted context only; no current authority or state effects. */
+export declare const checkHandshakeContext: CheckHandshakeContext;
+export declare const checkSessionContext: CheckSessionContext;

@@ -13,7 +13,7 @@
 | A4 | Invocation budget starts at normalized Gate Core entry before Core checks/async work; pre-entry external authentication/parsing excluded. All later Core work/Timeout determination/preparation counts. This is already accepted upstream, not awaiting approval. |
 | A5 | No automatic Invocation retry/alternate route/queue; current Desk authority survives neither revocation nor deletion merely because Admission occurred. Timely admitted continuation and bounded original-result exceptions remain required. Account deletion blocks Gate results. |
 | A6 | TeqFW first-party modular monoliths with native ESM, explicit injection, application-owned Composition Roots; independent implementations interoperate through Wire, without npm/TeqFW adoption. Correctness/security → simplicity → rapid evolution → availability. |
-| A7 | Strict Raw, all twenty-two Communication and twelve Logical structures, Definition qualification, S1/S1.1 Crypto and S2/S3 Security are implemented in the bounded increments below; S4 Rules replay/allocation calculations are implemented; S5/S6 and remaining Rules functions remain future scope. Accepted capability architecture is distinct from implementation evidence. |
+| A7 | Strict Raw, all twenty-two Communication and twelve Logical structures, Definition qualification, S1/S1.1 Crypto and S2/S3 Security are implemented in the bounded increments below; S4 Rules replay/allocation calculations are implemented; S5.1 handshake/session comparisons are implemented pending independent audit; S5.2/S6 and remaining Rules functions remain future scope. Accepted capability architecture is distinct from implementation evidence. |
 | A8 | Node >=24.0.0, stable native APIs, ESM and Web Crypto; no obsolete-runtime compatibility pipeline/fallback. Development Node declarations use major 24. |
 | A9 | All ordinary first-party modules use TeqFW DI for internal, npm and provider dependencies; static imports only at application Composition Roots. No second dependency mechanism. |
 | A10 | Pure utility named exports have no redundant default-object duplicates. Dependency-bearing functions use supported injected producers, not classes solely for DI. |
@@ -305,5 +305,24 @@ reconnect cannot reset counters. Independent worker locks are insufficient for
 shared state; retained result-only contexts reuse their original receive windows.
 Library arithmetic tests, authenticated/context-correct selection and real atomic
 commit/handoff are separate evidence levels. No R03 or host lifecycle conformance
-follows from deterministic math or test-local ordering. S5/S6 remain unimplemented.
-The S1.2 instruction confirms S4 acceptance after independent audit. S5 is not implemented.
+follows from deterministic math or test-local ordering. At the S4/S1.2 baseline, S5/S6 remained unimplemented.
+The S1.2 instruction confirms S4 acceptance after independent audit; S5.1 is implemented below.
+
+
+## Implemented Decision: S5.1 Handshake and Session Context
+
+The explicit S5.1 task authorizes two synchronous Direct exports in existing Rules,
+without collaborators, new runtime dependencies, state, cryptography or a policy
+engine. The [exact contracts](../code/contracts.md)
+refine the proposed phase-specific inputs: session context adds the explicit
+Gate/Desk thumbprint pins needed for signer comparison; Acceptance evidence carries
+the complete approved identity/key tuple and S3 derivations. New-handshake Desk key
+proposal comparison remains distinct from owner key/Mount approval.
+
+Security establishes cryptographic authenticity/structure. Rules compares to the
+supplied trusted host snapshot. Only Gate/Desk establish actual currency, consume
+nonces, reserve replay atomically and decide admission under current authority.
+No successful library return spans these three distinct guarantees. Type declarations
+cannot confer current authority or prove a JavaScript record originated in Security.
+S5.1 awaits independent audit; checkCommunicationContext/checkResult/compareSnapshot
+and deskTime/officeTime remain unimplemented. S1.2/S2/S3/S4 behavior remains preserved.

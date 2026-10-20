@@ -320,7 +320,7 @@ Nonce sampling checks allocations/representation, never certifies deployment ent
 
 src/Rules.mjs maps to test/unit/Rules.test.mjs with no exclusions. Tests resolve
 Pde_Wire_Rules and both named functions through the existing Composition Root,
-asserting exact namespace identity and absence of default/__deps__/future exports.
+asserting exact namespace identity and absence of default/__deps__/unimplemented exports.
 R01 and R02 assert every bitmap bit, duplicates, distance 255/256 and untouched
 inputs. Boundaries cover shifts 1/255/256/257, 0-to-MAX, full-window masking,
 all historical top<255 ranges, invalid descriptor/prototype/type/state cases,
@@ -348,3 +348,30 @@ Crypto and Security checks remain. Both actual Node 24.0.0 and current Node 24.x
 must execute the package consumer; no checkout links or sibling dependencies qualify.
 Run evidence belongs in the S4 agent report. R03 atomic reservations and R05–R08
 lifecycle guarantees require actual Gate/Desk integration; S4 arithmetic cannot pass them.
+
+
+## S5.1 Context Qualification
+
+Rules unit tests cover all four phases in new/continue and all three existing
+handshake phases, every supported session kind/direction and Gate empty accepted
+Snapshot view. Each context operation asserts nonmutation and frozen synchronous
+results. Negative matrices swap roles, keys, tuple, delivery/Office, attempt,
+transcript/session/authorization, approval/Grant bindings, mode prerequisites,
+phase, reserved Desk zero, check/view, accepted pair and allowedKinds. Required
+local fields, data descriptors and safe errors are checked without hooks.
+
+Real integration verifies all eleven normative handshake tokens through S1.2/S2,
+and signs every supported session direction with actual keys. Acceptance uses real
+S3 derivations. A test-only host counts context/replay calls: invalid signatures
+reach neither; correctly signed context mismatches reach no replay; observation
+jumps leave the protocol window intact. Acceptance returns no execution/admission
+capability and changes no pending/window state. No production coordinator exists.
+
+The independently installed tarball imports /rules and resolves both new Direct
+identities, runs real signed phase/session positives and context negatives, retains
+S1–S4 consumer checks and compiles strict NodeNext in both optional-property modes.
+ContextFixtures is copied only into the temporary test host and never packaged.
+Both actual Node 24.0.0 and current 24.x remain mandatory, preserving PDE_WIRE_MIN_NODE.
+These are supplied-context library observations; actual owner currency, Person
+approval, multiworker reservation, invalidation, browser/transport and execution
+conformance remain outside their proof scope. S5.2 is not implemented by this slice.

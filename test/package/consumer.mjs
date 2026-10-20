@@ -575,7 +575,7 @@ console.log(`Installed S3 derivations passed on ${process.version}; canonicalize
 
 // The installed package supplies Direct exports; no producer or collaborator lookup.
 const directRules = await container.get('Pde_Wire_Rules');
-assert.deepEqual(Object.keys(rules).sort(), ['advanceReplay', 'allocateSequence']);
+assert.deepEqual(Object.keys(rules).sort(), ['advanceReplay', 'allocateSequence', 'checkHandshakeContext', 'checkSessionContext']);
 assert.equal(directRules, rules);
 assert.equal(await container.get('Pde_Wire_Rules__advanceReplay'), rules.advanceReplay);
 assert.equal(await container.get('Pde_Wire_Rules__allocateSequence'), rules.allocateSequence);
@@ -607,3 +607,35 @@ assert.deepEqual(last.state, {next: null});
 assert.deepEqual(rules.advanceReplay({state: {top: 0n, bitmap: 1n}, sequence: maxCounter.toString()}),
     {top: maxCounter, bitmap: 1n});
 console.log(`Installed S4 Rules passed on ${process.version}`);
+
+
+{
+// Installed-package context checks; fixtures and host snapshots live only in this consumer.
+const {handshakeInput, sessionInput, sessionCases, otherDigest, otherUuid} = await import('./ContextFixtures.mjs');
+assert.equal(await container.get('Pde_Wire_Rules__checkHandshakeContext'), rules.checkHandshakeContext);
+assert.equal(await container.get('Pde_Wire_Rules__checkSessionContext'), rules.checkSessionContext);
+for (const source of frozenVectors.records.filter(item => /^(?:(?:continue|existing)\.)?(?:hello|challenge|confirm|acceptance)$/.test(item.name))) {
+    const record = await security.verifySignature({compact: source.compact, publicJwk: frozenVectors.keys[source.signer].jwk, limits: securityLimits});
+    const input = handshakeInput(frozenVectors, source.name, record), before = structuredClone(input);
+    const result = rules.checkHandshakeContext(input);
+    assert.deepEqual(result, {signer: source.signer, domain: input.pending.phase === 'acceptance' ? 'protocol' : null});
+    assert(Object.isFrozen(result)); assert.deepEqual(structuredClone(input), before);
+    assert.throws(() => rules.checkHandshakeContext({...input, delivery: {...input.delivery, office: otherUuid}}), {code: 'CONTEXT_MISMATCH'});
+    assert.throws(() => rules.checkHandshakeContext({...input, pending: null}), {code: 'INVALID_INPUT'});
+}
+for (const [, message, signer] of sessionCases(frozenVectors)) {
+    const key = await crypto.subtle.importKey('jwk', {...frozenVectors.keys[signer].jwk,
+        d: Buffer.from(frozenVectors.keys[signer].seedHex, 'hex').toString('base64url')}, 'Ed25519', false, ['sign']);
+    const compact = await security.signLogical({message, key, publicJwk: frozenVectors.keys[signer].jwk, limits: securityLimits});
+    const record = await security.verifySignature({compact, publicJwk: frozenVectors.keys[signer].jwk, limits: securityLimits});
+    const input = sessionInput(frozenVectors, message, signer, record), before = structuredClone(input);
+    const result = rules.checkSessionContext(input);
+    assert.deepEqual(result, {signer, domain: message.kind.endsWith('.observation') ? 'observation' : 'protocol'});
+    assert(Object.isFrozen(result)); assert.deepEqual(structuredClone(input), before);
+    assert.throws(() => rules.checkSessionContext({...input, session: {...input.session, session: otherDigest}}), {code: 'CONTEXT_MISMATCH'});
+    if (Object.keys(input.session.expected).length) {
+        assert.throws(() => rules.checkSessionContext({...input, session: {...input.session, expected: {}}}), {code: 'INVALID_INPUT'});
+    }
+}
+console.log(`Installed S5.1 context checks passed on ${process.version}`);
+}
