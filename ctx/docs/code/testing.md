@@ -222,3 +222,31 @@ values and conditional Snapshot/Invocation declarations under both optional-prop
 modes. Current Node 24 and explicit actual 24.0.0 runs qualify the installed artifact;
 run outcomes and inventory belong in ctx/agent reports. No source/private import,
 sibling checkout, browser/crypto/owner effect or authenticated conformance is implied.
+
+## S1 Crypto Verification
+
+Runtime/WebCrypto.mjs maps to unit/Runtime/WebCrypto.test.mjs, with no exclusions.
+The same Composition Root resolves the actual producer with explicit collaborator
+substitutions in unit tests and ordinary host preprocessor policy in integration.
+Real Web Crypto/JOSE integration covers all fourteen exact signed fixtures, original
+payload bytes, Compact hashes, deterministic signatures with nonextractable fixture
+handles, fresh real keys, wrong keys, byte mutations and signing/public-key mismatch.
+Known-answer SHA-256 and CSPRNG length/quota/input checks are independent operations.
+
+The exact vectors.json copy and crypto-source.json manifest pin source SHA/path/hash;
+CryptoFixtures.mjs imports public deterministic fixture seeds only in tests. The
+npm artifact excludes all fixtures and test code. Negative allocation is explicit:
+deprecated algorithm rejects, invalid signature fails closed with the blocking
+PROVIDER_UNAVAILABLE classification, and the other six validly signed malformed
+logical/header/context records return original payload bytes for future S2 validation.
+RFC 8032 noncanonical S+L and an invalid point are bounded provider rejection cases,
+not a complete Ed25519 edge corpus or independent interoperability qualification.
+
+Injected digest/sign/CSPRNG failures are sanitized; an OperationError from verify
+and a false result demonstrate JOSE's identical errors. Tests prove that limitation,
+not that the signature/provider classification requirement passes. After approved
+correction, both original classification expectations must be verified separately.
+The independent tarball consumer imports the public default producer, resolves
+actual provider and abstract capability through ordinary policy, performs real
+sign/verify/hash/randomness and compiles strict NodeNext in both optional-property
+modes. PDE_WIRE_MIN_NODE additionally runs that consumer on actual Node 24.0.0.

@@ -361,3 +361,22 @@ const wrongSnapshotCounter: SnapshotAccepted = {...acceptedSnapshot, revision: 1
 const wrongOperator: OperatorMetadata = {id: hello.account, name: null};
 void [wrongRevision, wrongHashPair, missingSuccessData, wrongNotExecuted, wrongUnknown, wrongError,
     wrongRecognition, wrongSnapshotCounter, wrongOperator];
+
+import WebCrypto from '@flancer32/pde-wire/crypto/webcrypto';
+import type {Crypto, WebCryptoProducer, WebCryptoDependencies, SigningKey} from '@flancer32/pde-wire';
+import * as jose from 'jose';
+const cryptoProducer: WebCryptoProducer = WebCrypto;
+const dependencies: WebCryptoDependencies = {webCrypto: globalThis.crypto, jose};
+const cryptoCapability: Crypto = cryptoProducer(dependencies);
+declare const signingHandle: CryptoKey;
+const opaqueHandle: SigningKey = signingHandle;
+declare const publicKey: PublicJwk;
+const signed: Promise<string> = cryptoCapability.signCompact({payloadBytes: new Uint8Array([0, 255]),
+    protectedHeader: {alg: 'Ed25519', typ: 'pde+jws'}, key: signingHandle, publicJwk: publicKey});
+const verified: Promise<Uint8Array> = cryptoCapability.verifyCompact({compact: 'a.b.c', publicJwk: publicKey});
+const hashed: Promise<Uint8Array> = cryptoCapability.sha256({bytes: new Uint8Array()});
+const random: Uint8Array = cryptoCapability.randomBytes({length: 32});
+// @ts-expect-error A string is not an opaque key handle.
+cryptoCapability.signCompact({payloadBytes: new Uint8Array(), protectedHeader: {alg: 'Ed25519'}, key: "private-key-text", publicJwk: publicKey});
+const cryptoCodes: WireFailureCode[] = ['SIGNATURE_INVALID', 'PROVIDER_UNAVAILABLE'];
+void [signed, verified, hashed, random, cryptoCodes];

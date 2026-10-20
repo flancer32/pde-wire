@@ -61,3 +61,12 @@ Raw adds a narrow nested Operation Timeout lexical selector without narrowing Re
 numbers. [Codec](codec.md#complete-logical-structural-coverage) owns exact fields,
 conditions, limits, types and evidence boundaries. No Security/Rules implementation,
 new runtime dependency, registry or authority-bearing output is introduced.
+
+## S1 Crypto Increment
+
+src/Runtime/WebCrypto.mjs implements the default four-operation producer via injected
+Web Crypto and jose 6.2.12; /crypto/webcrypto and crypto-webcrypto.d.mts are public.
+Security, Rules and JCS remain future work. Earlier future-provider descriptions
+above are historical for the Codec increments. The mandatory distinction between
+invalid signatures and primitive verification outages remains BLOCKED by JOSE;
+see [the actual failure contract](contracts.md#s1-crypto-adapter-limits-and-failure-contract).

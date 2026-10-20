@@ -6,7 +6,7 @@ export interface Limits {
     readonly maxDepth: number;
     readonly maxTokens: number;
 }
-export type WireFailureCode = 'INVALID_INPUT' | 'MALFORMED' | 'UNSUPPORTED' | 'LIMIT_EXCEEDED';
+export type WireFailureCode = 'INVALID_INPUT' | 'MALFORMED' | 'UNSUPPORTED' | 'LIMIT_EXCEEDED' | 'SIGNATURE_INVALID' | 'PROVIDER_UNAVAILABLE';
 /** Ordinary Error carrying a fixed code and bounded message. */
 export interface WireFailure extends Error {readonly code: WireFailureCode}
 /** Canonical scalar strings are checked at runtime; types do not confer authority. */
@@ -289,4 +289,27 @@ declare global {
     type Pde_Wire_Codec__encodeCommunication = EncodeCommunicationProducer;
     type Pde_Wire_Internal_Raw = RawBoundary;
     type Pde_Wire_Internal_Communication = CommunicationValidator;
+}
+
+/** A key capability held by the host, never a Wire private JWK. This adapter accepts private Ed25519 CryptoKeys only. */
+export type SigningKey = object;
+export interface Crypto {
+    sha256(input: {bytes: Uint8Array}): Promise<Uint8Array>;
+    signCompact(input: {payloadBytes: Uint8Array; protectedHeader: Readonly<import('jose').CompactJWSHeaderParameters>;
+        key: SigningKey; publicJwk: PublicJwk}): Promise<string>;
+    verifyCompact(input: {compact: string; publicJwk: PublicJwk}): Promise<Uint8Array>;
+    /** Integer length in [0, 16777216]; larger supported requests are split into <=65536-byte CSPRNG calls. */
+    randomBytes(input: {length: number}): Uint8Array;
+}
+export interface WebCryptoDependencies {
+    readonly webCrypto: globalThis.Crypto;
+    readonly jose: typeof import('jose');
+}
+export type WebCryptoProducer = (dependencies: WebCryptoDependencies) => Crypto;
+declare global {
+    type Pde_Wire_Api_WebCrypto = globalThis.Crypto;
+    type Pde_Wire_Crypto = Crypto;
+    type Pde_Wire_PublicJwk = PublicJwk;
+    type Pde_Wire_Runtime_WebCrypto = Crypto;
+    type Pde_Wire_Runtime_WebCrypto__Producer = WebCryptoProducer;
 }

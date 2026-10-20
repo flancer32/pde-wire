@@ -15,8 +15,8 @@ test('packed artifact works in an independent installed host with strict NodeNex
     try {
         const [packed] = JSON.parse(run('npm', ['pack', '--json', '--ignore-scripts', '--pack-destination', temporary], repo));
         assert.deepEqual(packed.files.map(file => file.path).sort(),
-            ['CHANGELOG.md', 'LICENSE', 'README.md', 'codec.d.mts', 'package.json', 'resources/json-schema-2020-12/LICENSE', 'resources/json-schema-2020-12/source.json', 'src/Codec.mjs',
-                'src/Internal/Communication.mjs', 'src/Internal/Definition.mjs', 'src/Internal/Json.mjs', 'src/Internal/Logical.mjs', 'src/Internal/Raw.mjs', 'src/Internal/Schema.mjs', 'types.d.ts']);
+            ['CHANGELOG.md', 'LICENSE', 'README.md', 'codec.d.mts', 'crypto-webcrypto.d.mts', 'package.json', 'resources/json-schema-2020-12/LICENSE', 'resources/json-schema-2020-12/source.json', 'src/Codec.mjs', 'src/Runtime/WebCrypto.mjs',
+                'src/Internal/Communication.mjs', 'src/Internal/Definition.mjs', 'src/Internal/Json.mjs', 'src/Internal/Logical.mjs', 'src/Internal/Raw.mjs', 'src/Internal/Schema.mjs', 'types.d.ts'].sort());
         await fs.writeFile(path.join(temporary, 'package.json'), JSON.stringify({name: 'pde-wire-independent-consumer', version: '1.0.0', private: true, type: 'module'}));
         const output = run('npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund',
             path.join(temporary, packed.filename), '@teqfw/di@2.11.0'], temporary);
@@ -32,6 +32,7 @@ test('packed artifact works in an independent installed host with strict NodeNex
         assert.equal(lock.packages['node_modules/@teqfw/di'].version, '2.11.0');
         const current = run(process.execPath, ['consumer.mjs'], temporary);
         assert.match(current, /Installed Raw consumer passed/);
+        assert.match(current, /Installed Crypto consumer passed/);
         assert.match(current, /Installed Codec consumer passed/);
         assert.match(current, /Installed complete 22-kind communication consumer passed/);
         assert.match(current, /Installed stabilization regressions passed/);
@@ -50,6 +51,7 @@ test('packed artifact works in an independent installed host with strict NodeNex
         if (process.env.PDE_WIRE_MIN_NODE) {
             const minimum = run(process.env.PDE_WIRE_MIN_NODE, ['consumer.mjs'], temporary);
             assert.match(minimum, /Installed Raw consumer passed on v24\.0\.0/);
+            assert.match(minimum, /Installed Crypto consumer passed on v24\.0\.0/);
             assert.match(minimum, /Installed Codec consumer passed on v24\.0\.0/);
             assert.match(minimum, /Installed complete 22-kind communication consumer passed/);
             assert.match(minimum, /Installed stabilization regressions passed/);

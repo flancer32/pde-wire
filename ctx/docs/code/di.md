@@ -13,7 +13,7 @@ Namespace matching uses the longest prefix, converts remaining underscore-separa
 
 ## Implemented and Proposed Tokens and Exports
 
-The selected prefix is `Pde_Wire_`. Installed metadata uses `teqfw.fw.di.namespaces:[{prefix:'Pde_Wire_',path:'src',ext:'.mjs'}]` for the actual Raw, Codec, Communication, Logical, Json, Definition and Schema modules. The Codec slice adds the public codec subpath; root remains type-only and other proposed capability subpaths remain absent.
+The selected prefix is `Pde_Wire_`. Installed metadata uses `teqfw.fw.di.namespaces:[{prefix:'Pde_Wire_',path:'src',ext:'.mjs'}]` for Raw, Codec, Communication, Logical, Json, Definition, Schema and Runtime/WebCrypto. The Codec slice adds the public codec subpath; root remains type-only; /crypto/webcrypto is implemented, Security/Rules remain absent.
 
 | Identifier | Resolution and use |
 | --- | --- |
@@ -74,7 +74,7 @@ export const __deps__ = {
 ```
 
 ```js
-// Proposed src/Runtime/WebCrypto.mjs (not implemented)
+// Implemented src/Runtime/WebCrypto.mjs (both metadata objects frozen)
 export const __deps__ = {
     default: {webCrypto: 'Pde_Wire_Api_WebCrypto', jose: 'npm:jose'},
 };
@@ -100,7 +100,7 @@ Wire creates no Container, registry, service locator, global bindings or runtime
 ## Types and Verification
 
 Canonical aliases live in root types.d.ts; `$` never appears in static aliases. Named export aliases follow `Namespace_Module__Export`; a producer type and its returned callable type must be distinguished. Public package imports must provide standard NodeNext declarations without source-analysis configuration. Internal JSDoc programs include the type maps/referenced sources they actually use; namespace registration does not configure TypeScript.
-Accepted test design: one configurable Composition Root under `test/` discovers the real package namespace and creates a fresh Container for each independent scenario. Resolve the actual production subject by its dependency identifier; isolate collaborators with `enableTestMode()` and `register()` before the first `get()`. Never replace the subject or manually reproduce its graph. Contract/integration tests resolve real collaborating components; real host Preprocessors separately verify Crypto/abstract bindings. Verify namespace/named Direct, named/default producers, Singleton/Transient lifetimes, npm ESM dependencies, independent scopes and fail-closed missing bindings. The Gate Core factory is an established model, not a new Wire runtime service. This infrastructure exists in test/Composition.mjs for Raw, Codec and the shared Communication validator; no abstract mapping or preprocessor is needed.
+Accepted test design: one configurable Composition Root under `test/` discovers the real package namespace and creates a fresh Container for each independent scenario. Resolve the actual production subject by its dependency identifier; isolate collaborators with `enableTestMode()` and `register()` before the first `get()`. Never replace the subject or manually reproduce its graph. Contract/integration tests resolve real collaborating components; real host Preprocessors separately verify Crypto/abstract bindings. Verify namespace/named Direct, named/default producers, Singleton/Transient lifetimes, npm ESM dependencies, independent scopes and fail-closed missing bindings. The Gate Core factory is an established model, not a new Wire runtime service. This infrastructure exists in test/Composition.mjs for Raw, Codec and the shared Communication validator; its optional cryptoProvider mode now exercises ordinary host policy producers.
 The installed DI 2.11.0 accepts parsed-identifier policy callbacks, but its skill describes the carrier fields as package-internal. Keep any callback adapter version-scoped and regression-tested for address kind, export/lifestyle/wrapper preservation and registration canonicalization; do not claim an evergreen public DTO schema from a working example.
 
 
@@ -164,3 +164,19 @@ serialization of trusted graphs; qualifier never duplicates that graph. Public C
 producer identities and synchronous callable arguments remain unchanged. The internal
 Logical token changed from Direct namespace to a producer product because it now has
 real collaborators. No second Composition Root, npm subpath or manual graph exists.
+
+## S1 Crypto Host Selection
+
+The default product is Pde_Wire_Runtime_WebCrypto$. Its injected identities are
+Pde_Wire_Api_WebCrypto (the actual host Crypto object) and npm:jose (namespace).
+Host policy maps Pde_Wire_Api_Crypto$ to that product, or to an alternative adapter.
+The sole test/Composition.mjs demonstrates production-style declarative preprocessors:
+Pde_Test_Composition__cryptoPolicy$ selects Runtime_WebCrypto while preserving the
+requested export/lifestyle/wrappers; WebCrypto resolves to the named host capability
+producer. No test mode/registration is involved in integration or installed consumers.
+The version-scoped callback checks addressKind='teq'; host named producer uses
+exportName='webCrypto', lifestyle='S'. These carrier fields are checked against
+installed DI 2.11.0, not promised as an independent stable DTO API. The installed
+consumer copies this Composition Root and resolves real package namespace metadata.
+The default public producer and returned Crypto capability remain distinct types.
+Error-classification acceptance is BLOCKED as described in contracts.md.

@@ -5,7 +5,7 @@
 
 ## Status
 
-The implemented Raw boundary has no runtime npm dependencies. Development uses @teqfw/di 2.11.0, TypeScript ^5.9.3 and @types/node ^24.19.2 with committed lockfile integrities. Momoa was installed for source review and removed; Definition qualification selects Ajv 8.20.0 and ajv-formats 3.0.1 as runtime dependencies. JOSE and canonicalize remain preferred candidates for the later Security increment; exact versions and runtime qualification require executable evidence. Node 24 remains the minimum. The [decision register](../architecture/decisions.md) separates accepted boundaries, implementation direction and evidence gates.
+The implemented Raw boundary has no runtime npm dependencies. Development uses @teqfw/di 2.11.0, TypeScript ^5.9.3 and @types/node ^24.19.2 with committed lockfile integrities. Momoa was installed for source review and removed; Definition qualification selects Ajv 8.20.0 and ajv-formats 3.0.1 as runtime dependencies. S1 installs exact jose 6.2.12; canonicalize remains deferred to S3. The JOSE error-classification gate remains BLOCKED. Node 24 remains the minimum. The [decision register](../architecture/decisions.md) separates accepted boundaries, implementation direction and evidence gates.
 
 Registry metadata reviewed on 2026-10-19 (Momoa subsequently installed for source inspection and removed): Momoa 3.3.13 declares Apache-2.0, Node >=18 and no runtime dependencies; Ajv 8.20.0 declares MIT and four direct dependencies. These observations describe candidates, not approved versions or runtime compatibility.
 
@@ -39,9 +39,9 @@ Normative Draft 2020-12 schemas remain the format contract. Resource arguments/r
 
 Prefer fixed checks for the finite communication surface if the constraint inventory is shorter and fully testable; assess optional precompilation for embedded Draft 2020-12 meta-validation because an incomplete handwritten subset cannot establish schema validity. Until exact generation/support evidence exists, unsupported required Definition semantics fail explicitly; they are never silently accepted, stripped or claimed as supported. Actual Resource argument validation remains Desk-owned.
 
-## Later Crypto/JCS Qualification
+## Crypto/JCS Qualification
 
-Preferred candidates remain [jose](https://github.com/panva/jose) for exact Ed25519 Compact JWS and [canonicalize](https://github.com/erdtman/canonicalize) for the specified RFC 8785 derivation domains. No runtime dependency is added now. Verify exact `alg: Ed25519`, reject EdDSA, use the explicit expected signer, preserve received segments, prohibit remote key discovery/fallback and qualify native Node/Web Crypto failure behavior against deterministic and adversarial vectors. Never reserialize signed payloads to accommodate a library. The reviewed JOSE global-crypto constraint in the future adapter draft must be rechecked against the selected version; it is not a portable arbitrary-provider guarantee.
+Preferred candidates remain [jose](https://github.com/panva/jose) for exact Ed25519 Compact JWS and [canonicalize](https://github.com/erdtman/canonicalize) for the specified RFC 8785 derivation domains. S1 adds only jose 6.2.12; canonicalize is not installed. Verify exact `alg: Ed25519`, reject EdDSA, use the explicit expected signer, preserve received segments, prohibit remote key discovery/fallback and qualify native Node/Web Crypto failure behavior against deterministic and adversarial vectors. Never reserialize signed payloads to accommodate a library. The reviewed JOSE global-crypto constraint in the future adapter draft must be rechecked against the selected version; it is not a portable arbitrary-provider guarantee.
 
 ## Development Dependency Policy
 
@@ -82,3 +82,21 @@ without matching arbitrary Resource instances. Meta-validator errors are cleared
 and never exposed. This path requires dynamic code generation for fixed schemas at
 initialization; browser/CSP without unsafe-eval is not qualified. Hosts requiring
 that environment need a separately reviewed precompiled implementation.
+
+## S1 JOSE Selection and Blocking Finding
+
+Exact runtime pin jose 6.2.12 (MIT, no runtime dependencies) was approved for maintained
+Compact JWS, exact Ed25519 support and Web Crypto primitives. Installed
+lib/jws_algorithms.js contains Ed25519 and lib/jws_verify.js verifies exact received
+segments with crypto.subtle.verify. JOSE uses runtime-global Web Crypto; the adapter
+requires injected webCrypto === globalThis.crypto and never replaces that global.
+
+The installed verifySignature implementation catches all primitive verification
+exceptions and converts both exceptions and false into JWSSignatureVerificationFailed.
+An injected OperationError and false produce indistinguishable public errors. This
+blocks correct peer/provider failure classification. The adapter conservatively
+returns PROVIDER_UNAVAILABLE for both, never claiming a provider outage is peer fault.
+An approved upstream correction or API preserving verification exceptions is needed
+before S1 acceptance. SHA-256/signing/CSPRNG and positive Compact operations remain
+independently executable. No alternative library, patched dependency, primitive
+verification path, key registry or JCS dependency is introduced. Ajv pins are unchanged.

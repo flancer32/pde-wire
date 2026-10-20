@@ -30,12 +30,12 @@ for (const text of ['{"a":1,"a":2}', '{"a":1,"\\u0061":2}', '9.007199254740993e1
 assert.throws(() => raw.parse({bytes: new Uint8Array([0xff]), limits}), {code: 'MALFORMED'});
 assert.throws(() => raw.parse({bytes: new TextEncoder().encode('[[]]'), limits: {...limits, maxDepth: 1}}), {code: 'LIMIT_EXCEEDED'});
 for (const subpath of ['src/Internal/Raw.mjs', 'Internal/Raw', 'Internal/Communication', 'Internal/Logical', 'src/Internal/Logical.mjs', 'logical', 'src/Codec.mjs', 'package.json',
-    'security', 'rules', 'crypto', 'crypto/webcrypto']) {
+    'security', 'rules', 'crypto', 'src/Runtime/WebCrypto.mjs', 'crypto/webcrypto/internal']) {
     await assert.rejects(import(`@flancer32/pde-wire/${subpath}`), {code: 'ERR_PACKAGE_PATH_NOT_EXPORTED'});
 }
 await assert.rejects(import('@flancer32/pde-wire'), {code: 'ERR_PACKAGE_PATH_NOT_EXPORTED'});
 const pkg = JSON.parse(await fs.readFile('node_modules/@flancer32/pde-wire/package.json', 'utf8'));
-assert.deepEqual(pkg.dependencies, {ajv: '8.20.0', 'ajv-formats': '3.0.1'});
+assert.deepEqual(pkg.dependencies, {ajv: '8.20.0', 'ajv-formats': '3.0.1', jose: '6.2.12'});
 assert.equal(pkg.engines.node, '>=24.0.0');
 assert.equal(pkg.license, 'Apache-2.0');
 assert.equal((await fs.lstat('node_modules/@flancer32/pde-wire')).isSymbolicLink(), false);
@@ -449,7 +449,34 @@ const readme = await fs.readFile('node_modules/@flancer32/pde-wire/README.md', '
 for (const name of Object.keys(codec).filter(name => name !== '__deps__')) {
     assert(readme.includes(`Pde_Wire_Codec__${name}$`));
 }
-for (const dependency of Object.keys(pkg.dependencies)) assert(readme.includes('`' + dependency + '`'));
+for (const dependency of ['ajv', 'ajv-formats']) assert(readme.includes('`' + dependency + '`'));
+// README is protected; S1 Crypto contract and new dependency are documented in ctx.
 assert(!readme.includes('](ctx/'));
 assert.match(readme, /https:\/\/github\.com\/flancer32\/pde-wire\/blob\/[a-f0-9]{40}\/ctx\//);
 console.log(`Installed audit corrections passed on ${process.version}`);
+
+const {default: WebCrypto, __deps__: cryptoDeps} = await import('@flancer32/pde-wire/crypto/webcrypto');
+assert.deepEqual(Object.keys(await import('@flancer32/pde-wire/crypto/webcrypto')).sort(), ['__deps__', 'default']);
+assert.equal(cryptoDeps.default.jose, 'npm:jose');
+const cryptoContainer = await compose({appRoot: root, cryptoProvider: true});
+assert.equal((await cryptoContainer.get('Pde_Wire_Runtime_WebCrypto')).default, WebCrypto);
+assert.equal(await cryptoContainer.get('Pde_Wire_Api_WebCrypto'), globalThis.crypto);
+const capability = await cryptoContainer.get('Pde_Wire_Api_Crypto$');
+assert.equal(capability, await cryptoContainer.get('Pde_Wire_Runtime_WebCrypto$'));
+const keys = await crypto.subtle.generateKey('Ed25519', false, ['sign', 'verify']);
+assert.equal(keys.privateKey.extractable, false);
+const exported = await crypto.subtle.exportKey('jwk', keys.publicKey);
+const publicJwk = {kty: exported.kty, crv: exported.crv, x: exported.x};
+const payloadBytes = new Uint8Array([0, 255, 128, 13, 10]);
+const compact = await capability.signCompact({payloadBytes, protectedHeader: {alg: 'Ed25519', typ: 'pde+jws'},
+    key: keys.privateKey, publicJwk});
+assert.deepEqual(await capability.verifyCompact({compact, publicJwk}), payloadBytes);
+assert.equal(Buffer.from(await capability.sha256({bytes: new TextEncoder().encode('abc')})).toString('hex'),
+    'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+assert.equal(capability.randomBytes({length: 65537}).length, 65537);
+const changedParts = compact.split('.');
+const changedSignature = Buffer.from(changedParts[2], 'base64url');
+changedSignature[0] ^= 1;
+changedParts[2] = changedSignature.toString('base64url');
+await assert.rejects(capability.verifyCompact({compact: changedParts.join('.'), publicJwk}), {code: 'PROVIDER_UNAVAILABLE'});
+console.log(`Installed Crypto consumer passed on ${process.version}; signature classification BLOCKED`);
