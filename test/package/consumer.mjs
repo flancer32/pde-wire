@@ -30,7 +30,7 @@ for (const text of ['{"a":1,"a":2}', '{"a":1,"\\u0061":2}', '9.007199254740993e1
 assert.throws(() => raw.parse({bytes: new Uint8Array([0xff]), limits}), {code: 'MALFORMED'});
 assert.throws(() => raw.parse({bytes: new TextEncoder().encode('[[]]'), limits: {...limits, maxDepth: 1}}), {code: 'LIMIT_EXCEEDED'});
 for (const subpath of ['src/Internal/Raw.mjs', 'Internal/Raw', 'Internal/Communication', 'Internal/Logical', 'src/Internal/Logical.mjs', 'logical', 'src/Codec.mjs', 'package.json',
-    'security', 'rules', 'crypto', 'src/Runtime/WebCrypto.mjs', 'crypto/webcrypto/internal']) {
+    'security/internal', 'src/Security.mjs', 'rules', 'crypto', 'src/Runtime/WebCrypto.mjs', 'crypto/webcrypto/internal']) {
     await assert.rejects(import(`@flancer32/pde-wire/${subpath}`), {code: 'ERR_PACKAGE_PATH_NOT_EXPORTED'});
 }
 await assert.rejects(import('@flancer32/pde-wire'), {code: 'ERR_PACKAGE_PATH_NOT_EXPORTED'});
@@ -480,3 +480,42 @@ changedSignature[0] ^= 1;
 changedParts[2] = changedSignature.toString('base64url');
 await assert.rejects(capability.verifyCompact({compact: changedParts.join('.'), publicJwk}), {code: 'VERIFICATION_FAILED'});
 console.log(`Installed Crypto consumer passed on ${process.version}; indeterminate verification rejection verified`);
+
+
+const {default: Security} = await import('@flancer32/pde-wire/security');
+assert.deepEqual(Object.keys(await import('@flancer32/pde-wire/security')).sort(), ['__deps__', 'default']);
+assert.equal((await cryptoContainer.get('Pde_Wire_Security')).default, Security);
+const security = await cryptoContainer.get('Pde_Wire_Security$');
+assert.deepEqual(Object.keys(security).sort(), ['signLogical', 'verifySignature']);
+const securityLimits = {maxBytes: 100000, maxDepth: 100, maxTokens: 10000};
+const {createHash} = await import('node:crypto');
+const compactHash = value => createHash('sha256').update(value).digest('base64url');
+const signerKey = compactHash(JSON.stringify({crv: 'Ed25519', kty: 'OKP', x: publicJwk.x}));
+const logical = {...examples['invocation.request'], gate: signerKey, arguments: {extension: [0.25, 'Ж😀', null]}};
+const securityCompact = await security.signLogical({message: logical, key: keys.privateKey, publicJwk, limits: securityLimits});
+const verifiedLogical = await security.verifySignature({compact: securityCompact, publicJwk, limits: securityLimits});
+assert.equal(verifiedLogical.compact, securityCompact);
+assert.equal(verifiedLogical.messageHash, compactHash(securityCompact));
+assert.equal(verifiedLogical.signerKey, signerKey);
+assert.deepEqual(verifiedLogical.header, {alg: 'Ed25519', typ: 'pde+jws', kid: signerKey});
+assert.deepEqual(JSON.parse(JSON.stringify(verifiedLogical.message)), logical);
+assert.deepEqual(verifiedLogical.payloadBytes, new Uint8Array(Buffer.from(securityCompact.split('.')[1], 'base64url')));
+assert(Object.isFrozen(verifiedLogical)); assert(Object.isFrozen(verifiedLogical.message.arguments.extension));
+verifiedLogical.payloadBytes.fill(0);
+assert.equal((await security.verifySignature({compact: securityCompact, publicJwk, limits: securityLimits})).messageHash, compactHash(securityCompact));
+const signedMalformed = await capability.signCompact({payloadBytes: new TextEncoder().encode('{"lv":1,"lv":1}'),
+    protectedHeader: {alg: 'Ed25519', typ: 'pde+jws', kid: signerKey}, key: keys.privateKey, publicJwk});
+await assert.rejects(security.verifySignature({compact: signedMalformed, publicJwk, limits: securityLimits}), {code: 'MALFORMED'});
+const altered = securityCompact.split('.'); const signature = Buffer.from(altered[2], 'base64url'); signature[0] ^= 1; altered[2] = signature.toString('base64url');
+await assert.rejects(security.verifySignature({compact: altered.join('.'), publicJwk, limits: securityLimits}), {code: 'VERIFICATION_FAILED'});
+const frozenVectors = JSON.parse(await fs.readFile('vectors.json', 'utf8'));
+for (const record of frozenVectors.records) {
+    const result = await security.verifySignature({compact: record.compact, publicJwk: frozenVectors.keys[record.signer].jwk, limits: securityLimits});
+    assert.equal(result.messageHash, record.sha256); assert.equal(result.signerKey, frozenVectors.keys[record.signer].thumbprint);
+    assert.deepEqual(JSON.parse(JSON.stringify(result.message)), record.payload);
+}
+for (const record of frozenVectors.negatives) {
+    const code = record.name === 'invalid-signature' ? 'VERIFICATION_FAILED' : record.name === 'deprecated-algorithm' ? 'UNSUPPORTED' : 'MALFORMED';
+    await assert.rejects(security.verifySignature({compact: record.compact, publicJwk: frozenVectors.keys.gate.jwk, limits: securityLimits}), {code});
+}
+console.log(`Installed Security consumer passed on ${process.version}; 14 frozen positives and 8 negatives checked`);

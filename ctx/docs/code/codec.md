@@ -1,7 +1,7 @@
 # Implemented Structural Codec
 
 - Path: `ctx/docs/code/codec.md`
-- Changed: `20261019`
+- Changed: `20261020`
 
 ## Capability Boundary and Public Contract
 
@@ -47,8 +47,8 @@ This completes structural validation of the normative 22-kind cv:1 Communication
 complete cv:1 interoperability for a Gate, Office or Desk. No other kind is partly
 handled, forwarded, repaired or automatically answered. Structural validation
 establishes no channel readiness, identity, trust, authorization or delivery.
-[Definition checking](definition.md) is implemented separately. Signatures, full JWS security processing, Crypto/JCS, replay/session Rules, routing,
-transport, storage and host administration effects are unimplemented.
+[Definition checking](definition.md) is implemented separately. Signature/profile processing is implemented separately by S2 Security over S1 Crypto.
+JCS, replay/session Rules, routing, transport, storage and host administration effects remain future.
 
 ## Shape, Scalars and Data
 
@@ -152,8 +152,8 @@ callable/producer types retain structural collaborator contracts. The private va
 accepts optional already-validated outbound limits; public producer DI identifiers
 and dependency metadata are unchanged. codec.d.mts describes
 only the codec runtime subpath and references root declarations; no private source
-analysis is required. Runtime exports are only codec; Raw and the validator remain
-closed npm paths, as do unimplemented Security/Rules/Crypto. Schemas/provenance and
+analysis is required. Codec, Security and WebCrypto have distinct runtime subpaths; Raw and validators remain
+closed npm paths. Rules remains unimplemented. Schemas/provenance and
 examples for Communication are authoring/test resources excluded from the tarball.
 Definition additionally ships a fixed-meta-schema provenance/license inventory and
 uses the resources installed by its declared Ajv dependency. See [tests](testing.md) for independent consumer qualification.

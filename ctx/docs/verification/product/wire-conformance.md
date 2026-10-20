@@ -1,7 +1,7 @@
 # Shared Wire Protocol Conformance Specification
 
 - Path: `ctx/docs/verification/product/wire-conformance.md`
-- Changed: `20261019`
+- Changed: `20261020`
 
 ## Target and Authority
 
@@ -173,3 +173,28 @@ classification. The same code covers hidden provider verification exceptions; ne
 peer fault nor provider unavailability is established. SIGNATURE_INVALID remains
 reserved for implementations with reliable narrower evidence. Runtime pass
 records do not imply S1 acceptance, Security, replay safety or authorization.
+
+
+## S2 Security Evidence Allocation
+
+The explicit S2 task accepts prior Codec and S1/S1.1 work. Security now implements
+signLogical and verifySignature only; future helpers/state/context remain absent.
+The earlier increment sections are historical scope boundaries. The current bounded
+verification target is [S2 contracts](../../code/contracts.md#implemented-s2-boundary).
+
+| Obligation | Implemented S2 library verification | Remaining qualification |
+| --- | --- | --- |
+| W01 | All fourteen frozen signed Logical payloads, exact headers, all twelve structural kinds through real DI. | Independent endpoints and host applicability. |
+| W02 | Closed header/payload, unsupported lv/alg/typ, explicit key/kid and determinable identities reject before any successful result. | Live host context and absence of owner effects. |
+| W03 | Validly signed duplicate payload/header and escaped duplicate fixtures reject through actual Raw/Codec. | Host ingress/effect integration. |
+| W04 | Canonical unpadded Compact/pad bits, signature length, strict UTF-8/BOM/surrogates/unsafe lexemes and configured exact ceilings. | Deployment ceilings and full runtime/browser corpus. |
+| C01 | Fourteen exact signatures/payloads/Compact hashes and both RFC 7638 thumbprints; deterministic fixture-byte signing and fresh-key round trips. | Independent implementation exchange and broader S3 derivations. |
+| C02 | Mutated signatures/payloads, wrong key/kid and post-sign key mismatch fail closed; JOSE uncertainty remains VERIFICATION_FAILED. | Host replay/authority and independently qualified provider edge behavior. |
+| C03 | Closed PDE profile, extra/remote headers, none/EdDSA, typ/curve/private JWK, detached payload, padding and encoding rejection. | Host key custody/selection and browser/provider qualification. |
+| C04 | Original received Compact is passed unchanged; reordered bytes without resigning reject, newly signed equivalent member order accepts. | Real Office/transport preservation. |
+
+Installed-package and type tests qualify the published artifact surface and host DI
+composition; successful local checks do not establish full Wire v1 conformance.
+S3 general derivations/JCS, S4 state calculations and S5 trusted context remain deferred;
+Person approval, current authority, replay reservation and effects remain host-owned.
+Run-specific outcomes and commit identities belong in ctx/agent, not this specification.

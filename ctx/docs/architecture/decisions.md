@@ -1,7 +1,7 @@
 # Decisions and Approval Register
 
 - Path: `ctx/docs/architecture/decisions.md`
-- Changed: `20261019`
+- Changed: `20261020`
 
 ## Accepted and Inherited
 
@@ -13,7 +13,7 @@
 | A4 | Invocation budget starts at normalized Gate Core entry before Core checks/async work; pre-entry external authentication/parsing excluded. All later Core work/Timeout determination/preparation counts. This is already accepted upstream, not awaiting approval. |
 | A5 | No automatic Invocation retry/alternate route/queue; current Desk authority survives neither revocation nor deletion merely because Admission occurred. Timely admitted continuation and bounded original-result exceptions remain required. Account deletion blocks Gate results. |
 | A6 | TeqFW first-party modular monoliths with native ESM, explicit injection, application-owned Composition Roots; independent implementations interoperate through Wire, without npm/TeqFW adoption. Correctness/security → simplicity → rapid evolution → availability. |
-| A7 | Strict Raw and all twenty-two structural communication Codec kinds are implemented; Definition qualification is implemented in the bounded increment below; Security/Rules/Crypto remain future scope. Accepted capability architecture is distinct from implementation evidence. |
+| A7 | Strict Raw, all twenty-two Communication and twelve Logical structures, Definition qualification, S1/S1.1 Crypto and S2 Security are implemented in the bounded increments below; Rules and S3/S4/S5 remain future scope. Accepted capability architecture is distinct from implementation evidence. |
 | A8 | Node >=24.0.0, stable native APIs, ESM and Web Crypto; no obsolete-runtime compatibility pipeline/fallback. Development Node declarations use major 24. |
 | A9 | All ordinary first-party modules use TeqFW DI for internal, npm and provider dependencies; static imports only at application Composition Roots. No second dependency mechanism. |
 | A10 | Pure utility named exports have no redundant default-object duplicates. Dependency-bearing functions use supported injected producers, not classes solely for DI. |
@@ -241,3 +241,24 @@ API. Upstream issue #908 is not claimed resolved. No alternate verification, for
 new dependency or global Crypto replacement is approved. Verified S1.1 is a candidate
 for architectural review and human acceptance, not an independent S1 acceptance or
 full Wire v1 conformance claim.
+
+
+## Implemented Decision: S2 Security JWS Profile
+
+The human architect's explicit S2 task accepts the complete structural Codec, S1
+and S1.1, and authorizes the first /security producer and its two operations.
+The existing JOSE 6.2.12 pin and accepted VERIFICATION_FAILED limitation remain.
+S2 reuses Crypto, Logical encoder/decoder and strict Raw exactly through the four
+proposed DI dependencies; no deviation or new production dependency is necessary.
+One new production module owns bounded Compact framing/canonical base64url,
+closed headers, narrow private RFC 7638 key thumbprints and output composition.
+Crypto runtime, Raw, Logical, Definition and Codec implementations are unchanged.
+
+The package-owned closed ProtectedHeader replaces the JOSE header reference in
+Crypto's declaration only. No adapter behavior changes. VerifiedLogical is real
+supported Logical data and original bytes, never approved identity or authorization.
+Determinable Gate/embedded-key checks are local; trusted role/context, relationship,
+Grants, replay, session and live authority remain with S5/hosts. Public S3 derivation
+methods, generic JCS and stateful coordination are deliberately absent.
+The implementation is a review candidate; this record does not independently
+accept S2 or claim complete Wire conformance. Run evidence is in the S2 agent report.

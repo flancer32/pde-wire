@@ -1,9 +1,9 @@
 # Implemented and Proposed JavaScript Contracts
 
 - Path: `ctx/docs/code/contracts.md`
-- Changed: `20261019`
+- Changed: `20261020`
 
-**Accepted capability architecture:** Codec, Security, Rules and a replaceable Crypto provider. **S1 Crypto:** the WebCrypto producer preserves indeterminate verification failures under the approved S1.1 decision below. **Remaining detailed executable proposals:** future signatures, provider requirements, exports and dependency details below retain their own approval gates; see [A12](../architecture/decisions.md). The [Raw contract](raw.md), [Definition contract](definition.md) and [structural Codec contract](codec.md) are implemented, including their types and INVALID_INPUT/MALFORMED/UNSUPPORTED/LIMIT_EXCEEDED codes. The complete twelve-kind SupportedLogicalMessage union is implemented; remaining Security/Rules capability exports and future DTOs below remain proposals. Read [architecture](../architecture/structure.md) and [state/time contracts](state-time.md) together. Wire shapes remain upstream-owned.
+**Accepted capability architecture:** Codec, Security, Rules and a replaceable Crypto provider. **S1 Crypto:** the WebCrypto producer preserves indeterminate verification failures under the approved S1.1 decision below. **S2 Security:** `/security` implements only `signLogical` and `verifySignature`; the explicit S2 task accepts S1/S1.1 and the complete structural Codec. **Remaining detailed executable proposals:** future signatures, provider requirements, exports and dependency details below retain their own approval gates; see [A12](../architecture/decisions.md). The [Raw contract](raw.md), [Definition contract](definition.md) and [structural Codec contract](codec.md) are implemented, including their types and INVALID_INPUT/MALFORMED/UNSUPPORTED/LIMIT_EXCEEDED codes. The complete twelve-kind SupportedLogicalMessage union is implemented; Rules and S3 derivations below remain proposals; S2 VerifiedLogical is implemented. Read [architecture](../architecture/structure.md) and [state/time contracts](state-time.md) together. Wire shapes remain upstream-owned.
 
 ## Validation Boundaries
 
@@ -16,12 +16,12 @@ Do not apply those closed protocol schemas to arbitrary trusted internal JavaScr
 | Package subpath (implemented or proposed) | Public exports |
 | --- | --- |
 | `@flancer32/pde-wire/codec` | Implemented named DI producers `decodeCommunication`, `encodeCommunication` for twenty-two communication kinds; implemented `checkDefinition`; `decodeLogical`/`encodeLogical` for all twelve logical kinds; no default export. |
-| `@flancer32/pde-wire/security` | Proposed default constructor `Security`; methods listed below. |
+| `@flancer32/pde-wire/security` | Implemented default DI producer `Security`; its product implements signLogical and verifySignature only. |
 | `@flancer32/pde-wire/rules` | Proposed named dependency-free pure functions in this document and [state/time](state-time.md); no default export. |
-| `@flancer32/pde-wire/crypto/webcrypto` | Implemented default DI producer `WebCrypto`; Ambiguous verification rejects with VERIFICATION_FAILED; acceptance requires architectural review. |
+| `@flancer32/pde-wire/crypto/webcrypto` | Implemented default DI producer `WebCrypto`; Ambiguous verification rejects with VERIFICATION_FAILED under accepted S1.1. |
 | `@flancer32/pde-wire` | Type-only named exports through the canonical root type map; no aggregate runtime that eagerly imports providers. |
 
-The implemented /codec path maps to `src/Codec.mjs` with `codec.d.mts` declarations. Future Security, Rules and WebCrypto paths would map respectively to `src/Security.mjs`, `src/Rules.mjs`, `src/Runtime/WebCrypto.mjs`; Security and Rules remain absent; WebCrypto now exists with crypto-webcrypto.d.mts declarations. Do not publish wildcard internal paths. Future subpaths must verify usable declaration resolution, while keeping root `types.d.ts` canonical; do not point every differently shaped subpath at an unrelated shared declaration merely to suppress checker errors.
+The implemented /codec path maps to `src/Codec.mjs` with `codec.d.mts` declarations. Security maps to src/Security.mjs with security.d.mts; WebCrypto maps to src/Runtime/WebCrypto.mjs with crypto-webcrypto.d.mts. Rules remains absent. Do not publish wildcard internal paths. Future subpaths must verify usable declaration resolution, while keeping root `types.d.ts` canonical; do not point every differently shaped subpath at an unrelated shared declaration merely to suppress checker errors.
 Types will include `JsonValue`, `LogicalMessage`, `CommunicationMessage`, `VerifiedLogical`, `PublicJwk`, `Limits`, `WireFailure`, `Crypto`, context/state/time DTOs and service aliases. Message unions mirror the pinned schemas without recreating a normative schema language. types.d.ts implements JsonValue, Limits, WireFailure, exact four-kind ChannelCommunicationMessage, seven-kind OfficeCommunicationMessage,
 twenty-two-kind SupportedCommunicationMessage, twelve-kind SupportedLogicalMessage, SessionHello/SessionChallenge/SessionConfirm/TrustAcceptance, PublicJwk, Counter, MountView, Code/Origin and distinct Codec producer/product types. SupportedCommunicationMessage covers the complete normative communication union; LogicalMessage and future capability types are not exported as placeholders.
 DecodeCommunication now returns SupportedCommunicationMessage; consumers previously
@@ -65,9 +65,14 @@ safe issues. No result certifies external projection or validates Resource insta
 ## Security Service
 
 ```js
-// security is a DI-injected service; its private dependency set is in di.md.
+// Implemented S2 product; its exact dependency set is in di.md.
 await security.signLogical({message, key, publicJwk, limits}); // -> compact ASCII string
 await security.verifySignature({compact, publicJwk, limits}); // -> VerifiedLogical
+```
+
+The following methods remain future S3 proposals and are absent from the runtime and declarations:
+
+```js
 await security.compactHash({compact, limits}); // -> H(ASCII(exact Compact string)); no signature claim
 await security.thumbprint({publicJwk}); // -> base64url SHA-256 thumbprint
 await security.deriveSession({hello, challenge, confirm, gateKey, deskKey, limits});
@@ -89,6 +94,45 @@ Verify checks exactly three nonempty Compact ASCII segments, strict unpadded bas
 `deriveSession` receives exact Compact Hello/Challenge/Confirm strings; verifies all three with the explicit Gate/Desk keys, roles, versions, tuple, attempt and exact transcript references, checks timestamp ordering, then computes normative D('session',...). It does not consume live nonce state, confirm current approval or make a session active; the host applies the pending-context checks below before commit. A long Person review may require a fresh transcript without new approval.
 `deriveAuthorization` validates identity/canonical scalar values including gate equal to gateKey, sorted unique initialGrants and immutable approval inputs; computes exactly the upstream approval and authorization domains. It cannot establish that approval exists. No arbitrary public hash-domain selector is offered.
 `snapshotDigest` rejects unsorted/duplicate Operations and malformed full descriptors; validates baseline embedded schema validity without requiring every external translator to exist. Preserve unknown Definition formats/extensions and internal array order. JCS only for required content derivations, with UTF-8 and the exact domain zero octet. Do not sort invalid input or normalize Unicode. Hash comparisons do not imply mathematical collision impossibility.
+
+### Implemented S2 boundary
+
+Security uses only Crypto, encodeLogical, decodeLogical and Raw. It introduces no
+additional dependencies, general canonicalizer, alternate Codec or application state.
+The sole internal thumbprint construction hashes the literal RFC 7638 required-member
+serialization for the exact OKP/Ed25519 public JWK. No public thumbprint helper exists.
+Crypto's signCompact declaration now uses package-owned ProtectedHeader instead of
+JOSE's open header type; Crypto runtime behavior and mandatory post-sign binding are unchanged.
+
+Compact validation bounds the complete string before splitting/decoding, checks the
+ASCII alphabet, nonempty three segments, impossible lengths and zero unused pad bits,
+and requires the 86-character canonical encoding of a 64-byte signature. No platform
+decoder permissiveness, normalization or member order assumption is accepted.
+Generated headers pass Raw under the same ceilings before signing. Complete output
+size is preflighted and provider output is checked for profile, kid and exact payload.
+
+Inbound order is framing, strict Raw header/profile, explicit-key thumbprint/kid,
+verification of the unchanged Compact, exact returned-payload comparison, Logical
+Codec, determinable identity checks and exact Compact SHA-256. Invalid kid is MALFORMED;
+a wrong signature with matching explicit kid retains VERIFICATION_FAILED from JOSE.
+Unexpected collaborator exceptions and invalid byte outputs are sanitized as
+PROVIDER_UNAVAILABLE. Known Wire codes, including SIGNATURE_INVALID from capable
+alternative providers, are preserved without native messages, stack or cause.
+
+Gate signer types are Hello, Confirm, snapshot.accepted, invocation.request,
+gate.observation and snapshot.revision with view=accepted: gate must equal signerKey.
+Hello gateKey and Challenge deskKey must equal the explicit JWK. view=current is the
+fixed Desk direction; other Desk messages cannot independently prove their pinned
+Desk identity without host records. relationship.status can be signed by either
+endpoint; no role is guessed from gate inequality, UUID or kid. Remaining pinned
+role/tuple/session/approval/replay checks belong to S5 and the host.
+
+Outbound Codec validation/serialization and identity scalar capture precede every
+await; JWK/limits are detached, descriptor-only snapshots. Inbound Compact is a
+primitive string; provider byte results are copied with intrinsic typed-array access,
+rejecting shared/resizable/detached buffers. Raw/Codec supply deeply frozen protocol
+data; the returned frozen record owns a fresh mutable payloadBytes copy. No global
+registry marks serialized or caller-created records as authority evidence.
 
 ## Crypto Provider Contract
 

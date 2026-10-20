@@ -1,7 +1,7 @@
 # Implementation Constraints
 
 - Path: `ctx/docs/code/overview.md`
-- Changed: `20261019`
+- Changed: `20261020`
 
 Refines [architecture](../architecture/overview.md); describes conventions for the implemented [Raw boundary](raw.md), [twenty-two-kind Codec](codec.md), [Definition qualification](definition.md) and future capability modules.
 
@@ -22,11 +22,11 @@ Use current version-matched upstream contracts before introducing actual TeqFW o
 
 Codec/Security/Rules and replaceable Crypto architecture are accepted. Raw parser selection and the twenty-two-kind Codec producers, /codec export and declarations are implemented. Remaining executable signatures, export/provider choices, optional generation and release readiness retain their evidence gates; local artifact distribution and GitHub-main development policy are selected directions.
 Read [contracts](contracts.md) for exports, raw/parsed values, Codec/Security/provider/context/evidence DTOs and failures; [state/time](state-time.md) for pure transitions, atomic-use requirements, Snapshot comparison and integer time; [DI](di.md) for TeqFW composition and explicit host capabilities.
-The proposed source map has Codec, Security, Rules and Runtime/WebCrypto public modules with private adapters and any justified generated validators. Current sources are src/Internal/Raw.mjs, src/Internal/Communication.mjs, src/Internal/Logical.mjs, src/Internal/Json.mjs, src/Internal/Definition.mjs, src/Internal/Schema.mjs and src/Codec.mjs; other modules remain future scope. [Architecture decisions](../architecture/decisions.md) gates implementation and dependency changes.
+The proposed source map has Codec, Security, Rules and Runtime/WebCrypto public modules with private adapters and any justified generated validators. The earlier structural source inventory is src/Internal/Raw.mjs, src/Internal/Communication.mjs, src/Internal/Logical.mjs, src/Internal/Json.mjs, src/Internal/Definition.mjs, src/Internal/Schema.mjs and src/Codec.mjs; Runtime/WebCrypto and Security are now implemented as described below. [Architecture decisions](../architecture/decisions.md) gates implementation and dependency changes.
 The first strict Raw increment implements native ESM, mirrored unit tests, real DI integration and packed-consumer checks. The initial four-kind slice added root vocabulary and the public codec subpath;
-the Office connection/registry/signout, transit/preparation and final diagnostic/administrative expansions bring support to twenty-two kinds; the complete twelve-kind unsigned Logical union now shares /codec. No Security capability is exported. The manifest now records accepted Node >=24.0.0, Node 24 development types and Apache-2.0; root README and other protected files remain unchanged.
+the Office connection/registry/signout, transit/preparation and final diagnostic/administrative expansions bring support to twenty-two kinds; the complete twelve-kind unsigned Logical union now shares /codec. S2 now exports the bounded Security capability described below. The manifest now records accepted Node >=24.0.0, Node 24 development types and Apache-2.0; root README and other protected files remain unchanged.
 
-## First Codec Increment
+## Historical First Codec Increment
 
 The accepted Codec foundation plan is tracked below; signed message and session processing remain subsequent work. Step 1 (strict Raw) is complete. The Codec tasks complete structural step 2 and its artifact/DI/types/tests portions of steps 4–5. Communication structural coverage is complete; step 3 Definition qualification is implemented under the explicit Definition task. Preserve full future Security/Rules/provider draft scope without eagerly implementing it.
 
@@ -39,7 +39,7 @@ The accepted Codec foundation plan is tracked below; signed message and session 
 Signed logical/header/JWS processing, cryptographic providers/JCS derivations, replay reservation, session management, Invocation, OAuth2/MCP, real Office/Desk transport, persistent storage and full conformance remain later increments. Do not grow this foundation into a generic validation/coordination framework. Exact parser/generation choices require the stated evidence; reviewed primary-source recommendations are not approvals.
 
 
-## First Logical Structural Increment
+## Historical First Logical Structural Increment
 
 The explicit Logical session/trust task adds synchronous decodeLogical/encodeLogical
 producers to /codec, a fixed Internal/Logical validator and actual readonly public
@@ -51,7 +51,7 @@ All JWS/Crypto/Security/Rules and runtime authority remain later work.
 No full LogicalMessage or VerifiedLogical type is exported.
 
 
-## Complete Logical Structural Increment
+## Historical Complete Logical Structural Increment
 
 All twelve lv:1 kinds use the same public Logical products. Snapshot qualifies each
 complete Definition through the existing private qualifier on already detached JSON;
@@ -66,7 +66,20 @@ new runtime dependency, registry or authority-bearing output is introduced.
 
 src/Runtime/WebCrypto.mjs implements the default four-operation producer via injected
 Web Crypto and jose 6.2.12; /crypto/webcrypto and crypto-webcrypto.d.mts are public.
-Security, Rules and JCS remain future work. Earlier future-provider descriptions
-above are historical for the Codec increments. The mandatory distinction between
-invalid signatures and primitive verification outages remains BLOCKED by JOSE;
+S2 Security is implemented; Rules and JCS remain future work. Earlier scope descriptions
+above are historical for the Codec increments. S1.1 preserves the accepted diagnostic
+uncertainty of JOSE with VERIFICATION_FAILED;
 see [the actual failure contract](contracts.md#s1-crypto-adapter-limits-and-failure-contract).
+
+
+## S2 Security JWS Profile
+
+The explicit S2 instruction accepts the prior Codec/S1/S1.1 work and authorizes
+src/Security.mjs, /security and security.d.mts. Only signLogical and verifySignature
+are implemented. [Contracts](contracts.md#implemented-s2-boundary) owns validation,
+identity, byte preservation and result/error semantics; [DI](di.md#s2-security-product)
+owns the exact four dependencies. The accepted Crypto/Raw/Logical implementations
+are reused unchanged. No new dependency or generic canonicalization is introduced.
+VerifiedLogical establishes signature possession and structural validity only.
+S3 derivations, S4 replay calculations and S5 context/authority checks remain future;
+hosts retain Person approval, current Grants, session and execution authority.

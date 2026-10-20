@@ -20,7 +20,8 @@
     "README.md",
     "LICENSE",
     "resources/json-schema-2020-12",
-    "crypto-webcrypto.d.mts"
+    "crypto-webcrypto.d.mts",
+    "security.d.mts"
   ],
   "engines": {
     "node": ">=24.0.0"
@@ -49,6 +50,10 @@
     "./crypto/webcrypto": {
       "types": "./crypto-webcrypto.d.mts",
       "import": "./src/Runtime/WebCrypto.mjs"
+    },
+    "./security": {
+      "types": "./security.d.mts",
+      "import": "./src/Security.mjs"
     }
   },
   "teqfw": {

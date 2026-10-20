@@ -372,7 +372,7 @@ declare const signingHandle: CryptoKey;
 const opaqueHandle: SigningKey = signingHandle;
 declare const publicKey: PublicJwk;
 const signed: Promise<string> = cryptoCapability.signCompact({payloadBytes: new Uint8Array([0, 255]),
-    protectedHeader: {alg: 'Ed25519', typ: 'pde+jws'}, key: signingHandle, publicJwk: publicKey});
+    protectedHeader: {alg: 'Ed25519', typ: 'pde+jws', kid: 'explicit-thumbprint'}, key: signingHandle, publicJwk: publicKey});
 const verified: Promise<Uint8Array> = cryptoCapability.verifyCompact({compact: 'a.b.c', publicJwk: publicKey});
 const hashed: Promise<Uint8Array> = cryptoCapability.sha256({bytes: new Uint8Array()});
 const random: Uint8Array = cryptoCapability.randomBytes({length: 32});
@@ -380,3 +380,39 @@ const random: Uint8Array = cryptoCapability.randomBytes({length: 32});
 cryptoCapability.signCompact({payloadBytes: new Uint8Array(), protectedHeader: {alg: 'Ed25519'}, key: "private-key-text", publicJwk: publicKey});
 const cryptoCodes: WireFailureCode[] = ['VERIFICATION_FAILED', 'SIGNATURE_INVALID', 'PROVIDER_UNAVAILABLE'];
 void [signed, verified, hashed, random, cryptoCodes];
+
+
+import SecurityProducerDefault, {__deps__ as securityMetadata} from '@flancer32/pde-wire/security';
+import type {Security, SecurityProducer, SecurityDependencies, ProtectedHeader, VerifiedLogical,
+    SignLogicalInput, VerifySignatureInput} from '@flancer32/pde-wire';
+const securityProducer: SecurityProducer = SecurityProducerDefault;
+declare const securityDependencies: SecurityDependencies;
+const securityService: Security = securityProducer(securityDependencies);
+const securityProduct: Pde_Wire_Security = securityService;
+const producerAlias: Pde_Wire_Security__Producer = securityProducer;
+const abstractCryptoAlias: Pde_Wire_Api_Crypto = cryptoCapability;
+const protectedHeader: ProtectedHeader = {alg: 'Ed25519', typ: 'pde+jws', kid: 'expected-thumbprint'};
+const signRequest: SignLogicalInput = {message: hello, key: opaqueHandle, publicJwk: publicKey, limits};
+const verifyRequest: VerifySignatureInput = {compact: 'received', publicJwk: publicKey, limits};
+const signedLogical: Promise<string> = securityProduct.signLogical(signRequest);
+const verifiedRecord: Promise<VerifiedLogical> = securityProduct.verifySignature(verifyRequest);
+declare const record: VerifiedLogical;
+const supportedMessage: SupportedLogicalMessage = record.message;
+const returnedPayload: Uint8Array = record.payloadBytes;
+returnedPayload[0] = 0; // Caller-owned mutable bytes; readonly applies to the property only.
+// @ts-expect-error Returned protocol data is readonly.
+record.header.kid = 'changed';
+// @ts-expect-error Returned Logical data is readonly.
+record.message.gate = 'changed';
+// @ts-expect-error S3 derivations are absent from the public S2 service.
+securityService.thumbprint({publicJwk: publicKey});
+// @ts-expect-error S3 Compact hash helper is not exported.
+securityService.compactHash({compact: 'x', limits});
+// @ts-expect-error The PDE header rejects EdDSA alias.
+const aliasHeader: ProtectedHeader = {alg: 'EdDSA', typ: 'pde+jws', kid: 'x'};
+// @ts-expect-error The abstract Crypto interface uses the closed PDE header, not JOSE's open header.
+cryptoCapability.signCompact({payloadBytes: new Uint8Array(), protectedHeader: {...protectedHeader, jku: 'https://invalid.example'}, key: opaqueHandle, publicJwk: publicKey});
+// @ts-expect-error The Security producer is not its product.
+const producerAsService: Security = SecurityProducerDefault;
+const token: 'Pde_Wire_Api_Crypto$' = securityMetadata.default.crypto;
+void [producerAlias, abstractCryptoAlias, signedLogical, verifiedRecord, supportedMessage, token, aliasHeader, producerAsService];

@@ -1,7 +1,7 @@
 # TeqFW Dependency Integration
 
 - Path: `ctx/docs/code/di.md`
-- Changed: `20261019`
+- Changed: `20261020`
 
 **ACCEPTED:** all ordinary first-party modules receive internal, npm and provider dependencies through TeqFW DI. Static imports are confined to application Composition Roots. **ACCEPTED:** `Pde_Wire_` and replaceable Crypto provider architecture. Exact identifiers/provider/export signatures below remain **PROPOSED** where not explicitly selected; see [A12](../architecture/decisions.md).
 
@@ -13,7 +13,7 @@ Namespace matching uses the longest prefix, converts remaining underscore-separa
 
 ## Implemented and Proposed Tokens and Exports
 
-The selected prefix is `Pde_Wire_`. Installed metadata uses `teqfw.fw.di.namespaces:[{prefix:'Pde_Wire_',path:'src',ext:'.mjs'}]` for Raw, Codec, Communication, Logical, Json, Definition, Schema and Runtime/WebCrypto. The Codec slice adds the public codec subpath; root remains type-only; /crypto/webcrypto is implemented, Security/Rules remain absent.
+The selected prefix is `Pde_Wire_`. Installed metadata uses `teqfw.fw.di.namespaces:[{prefix:'Pde_Wire_',path:'src',ext:'.mjs'}]` for Raw, Codec, Communication, Logical, Json, Definition, Schema, Runtime/WebCrypto and Security. The Codec slice adds the public codec subpath; root remains type-only; /crypto/webcrypto and /security are implemented; Rules remains absent.
 
 | Identifier | Resolution and use |
 | --- | --- |
@@ -24,7 +24,7 @@ The selected prefix is `Pde_Wire_`. Installed metadata uses `teqfw.fw.di.namespa
 | `Pde_Wire_Codec__decodeLogical$` | Implemented named producer returning the synchronous twelve-kind unsigned payload decoder, with Raw$/Internal_Logical$ injected. |
 | `Pde_Wire_Codec__encodeLogical$` | Implemented named producer returning the synchronous twelve-kind encoder, with Internal_Logical$/Internal_Json injected. |
 | `Pde_Wire_Codec__checkDefinition$` | Implemented named producer injecting Pde_Wire_Internal_Definition$, returning the synchronous Definition callable. |
-| `Pde_Wire_Security$` | Default constructed service with explicit Crypto, raw/schema and JCS dependencies. No key/session custody. |
+| `Pde_Wire_Security$` | Implemented default producer product with Crypto, decodeLogical, encodeLogical and Raw only. No key/session custody. |
 | `Pde_Wire_Api_Crypto$` | Contract token mapped by host preprocessor to `Pde_Wire_Runtime_WebCrypto$` or another implementation; no permissive placeholder. |
 | `Pde_Wire_Api_WebCrypto` | Explicit qualified host Crypto capability mapped to a host named export or producer product, never an unselected namespace. |
 | `npm:jose`, `npm:@humanwhocodes/momoa` | Direct npm namespaces, injected only where needed. |
@@ -62,13 +62,13 @@ export const __deps__ = {
 ```
 
 ```js
-// Proposed src/Security.mjs (not implemented)
+// Implemented src/Security.mjs (both metadata objects frozen)
 export const __deps__ = {
     default: {
         crypto: 'Pde_Wire_Api_Crypto$',
         raw: 'Pde_Wire_Internal_Raw$',
-        schemas: 'Pde_Wire_Internal_Schemas',
-        jcs: 'npm:canonicalize__default',
+        decodeLogical: 'Pde_Wire_Codec__decodeLogical$',
+        encodeLogical: 'Pde_Wire_Codec__encodeLogical$',
     },
 };
 ```
@@ -180,3 +180,16 @@ installed DI 2.11.0, not promised as an independent stable DTO API. The installe
 consumer copies this Composition Root and resolves real package namespace metadata.
 The default public producer and returned Crypto capability remain distinct types.
 Ambiguous verification rejects with VERIFICATION_FAILED under the approved S1.1 decision in contracts.md; host selection and capability injection are unchanged.
+
+
+## S2 Security Product
+
+Resolve Pde_Wire_Security$ using the same host Crypto selection. The public
+/security default export is the producer; Direct DI returns that same module export.
+Its frozen export-scoped metadata contains exactly the four identities above.
+No direct JOSE/JCS dependency, new preprocessor, Container or service locator exists.
+Root types distinguish SecurityProducer/SecurityDependencies from the Security product;
+Pde_Wire_Security is the product alias and Pde_Wire_Security__Producer is the producer.
+The sole Composition Root resolves real collaborators for integration and installed
+consumers, and registers explicit collaborator substitutions for Security unit tests.
+S3 helpers and Rules have no placeholder exports.

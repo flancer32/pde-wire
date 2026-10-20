@@ -299,7 +299,7 @@ declare global {
 export type SigningKey = object;
 export interface Crypto {
     sha256(input: {bytes: Uint8Array}): Promise<Uint8Array>;
-    signCompact(input: {payloadBytes: Uint8Array; protectedHeader: Readonly<import('jose').CompactJWSHeaderParameters>;
+    signCompact(input: {payloadBytes: Uint8Array; protectedHeader: Readonly<ProtectedHeader>;
         key: SigningKey; publicJwk: PublicJwk}): Promise<string>;
     verifyCompact(input: {compact: string; publicJwk: PublicJwk}): Promise<Uint8Array>;
     /** Integer length in [0, 16777216]; larger supported requests are split into <=65536-byte CSPRNG calls. */
@@ -316,4 +316,38 @@ declare global {
     type Pde_Wire_PublicJwk = PublicJwk;
     type Pde_Wire_Runtime_WebCrypto = Crypto;
     type Pde_Wire_Runtime_WebCrypto__Producer = WebCryptoProducer;
+}
+
+/** Closed PDE header; no JWT claims, remote key selection or profile overrides. */
+export interface ProtectedHeader {readonly alg: 'Ed25519'; readonly typ: 'pde+jws'; readonly kid: Digest}
+export interface SignLogicalInput {
+    readonly message: SupportedLogicalMessage; readonly key: SigningKey;
+    readonly publicJwk: PublicJwk; readonly limits: Limits;
+}
+export interface VerifySignatureInput {readonly compact: string; readonly publicJwk: PublicJwk; readonly limits: Limits}
+/** Signature and structural validity only. Never a transferable authorization token.
+ * Protocol objects are deeply frozen; payloadBytes is a detached caller-owned mutable copy. */
+export interface VerifiedLogical {
+    readonly compact: string; readonly header: ProtectedHeader; readonly message: SupportedLogicalMessage;
+    readonly payloadBytes: Uint8Array; readonly messageHash: Digest; readonly signerKey: Digest;
+}
+export interface Security {
+    signLogical(input: SignLogicalInput): Promise<string>;
+    verifySignature(input: VerifySignatureInput): Promise<VerifiedLogical>;
+}
+export interface SecurityDependencies {
+    readonly crypto: Crypto; readonly decodeLogical: DecodeLogical;
+    readonly encodeLogical: EncodeLogical; readonly raw: RawBoundary;
+}
+export type SecurityProducer = (dependencies: SecurityDependencies) => Security;
+declare global {
+    type Pde_Wire_Internal_SecurityCompact = {compact: string; headerBytes: Uint8Array; payloadBytes: Uint8Array};
+    type Pde_Wire_Internal_SecurityIdentity = {kind: string; gate: string; view: string | undefined; embedded: string | undefined};
+    type Pde_Wire_Api_Crypto = Crypto;
+    type Pde_Wire_Security = Security;
+    type Pde_Wire_Security__Producer = SecurityProducer;
+    type Pde_Wire_SecurityDependencies = SecurityDependencies;
+    type Pde_Wire_ProtectedHeader = ProtectedHeader;
+    type Pde_Wire_SignLogicalInput = SignLogicalInput;
+    type Pde_Wire_VerifySignatureInput = VerifySignatureInput;
 }

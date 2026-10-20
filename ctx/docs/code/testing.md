@@ -1,7 +1,7 @@
 # Package Validation
 
 - Path: `ctx/docs/code/testing.md`
-- Changed: `20261019`
+- Changed: `20261020`
 
 ## Commands
 
@@ -68,6 +68,9 @@ production compiler program. ES2024 checking and real Node 24.0.0 consumer execu
 qualify the selected language/platform APIs; no Node 26 requirement is introduced.
 
 ## Evidence Boundaries
+
+The following paragraph records the historical structural foundation scope. Current
+Crypto and signed Security coverage is specified in the S1/S2 sections below.
 
 [Raw](raw.md) implements lexical/encoding portions of W01/W03/W04 only. Unsigned
 fixtures do not establish validly signed W03 rejection. The twenty-two-kind [Codec](codec.md) adds complete selected closed shapes, independent cv dispatch, canonical Digest pad bits/UUIDs/Code/Origin, nested closed MountViews, no-accessor serialization, round trips and exact output ceilings. All 64 final Digest sextets, every schema-permitted UUID version/variant nibble and explicit v1/v4/v7 real round trips are covered. Logical schema, full Compact/binary decoding and verification, signatures, Crypto, JCS, replay and host effects remain future work. The [conformance specification](../verification/product/wire-conformance.md)
@@ -254,3 +257,37 @@ The independent tarball consumer imports the public default producer, resolves
 actual provider and abstract capability through ordinary policy, performs real
 sign/verify/hash/randomness and compiles strict NodeNext in both optional-property
 modes. PDE_WIRE_MIN_NODE additionally runs that consumer on actual Node 24.0.0.
+
+
+## S2 Security Verification
+
+src/Security.mjs maps to test/unit/Security.test.mjs, without exclusions. Unit tests
+resolve the actual producer with the four explicit collaborator substitutions;
+verify ordering, exact original Compact forwarding, single Codec calls, mismatching
+payload and malformed byte outputs, sanctioned errors, sanitization, getter-free
+inputs, preflight limits and mutation across awaits. Shared/resizable/detached
+collaborator bytes reject; intrinsic reads ignore accessor shadows.
+
+Real DI integration verifies all fourteen frozen signatures, payload bytes, headers,
+thumbprints and exact Compact hashes; fixture-byte signing reproduces every frozen
+signature. S2 signing is deterministic over the existing Codec serialization, whose
+member order may differ from the fixture, especially Acceptance seq/authorization.
+Round trips cover all twelve kinds, both relationship.status signers and revision
+views, fresh nonextractable keys, Resource preservation and independent Containers.
+All eight existing negatives reject at their responsible boundaries; signed malformed
+JSON additionally exercises header/payload duplicates, escaped duplicates, unsafe
+numbers, invalid UTF-8/BOM/surrogates and closed schema/version checks.
+Canonical alphabet/padding/pad bits, exact framing/signature length, header extras,
+algorithms/typ/kid/key constraints, mutations and exact ceilings have direct tests.
+No cryptography is mocked in integration; deterministic doubles remain unit-only.
+
+The independent tarball consumer retains Codec/Crypto checks, resolves installed
+Security through ordinary host policy, signs/verifies fresh keys, verifies all frozen
+positives/negatives, rejects a validly signed duplicate payload and changed signature,
+and compares VerifiedLogical fields/hash/detachment. Test fixtures are copied into
+the temporary host only, never published. Strict NodeNext tests cover Security
+producer/product/dependencies/input/result/header types and unavailable S3 methods,
+with exactOptionalPropertyTypes both off and on. Root remains type-only, private
+subpaths unavailable. The same host executes on the explicit minimum Node binary.
+Evidence qualifies S2 library portions of W01–W04/C01–C04; owner side effects,
+browser/provider qualification and independent implementation exchange remain unproven.
