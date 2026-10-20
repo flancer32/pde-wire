@@ -1,9 +1,9 @@
 # Functional Structure and State Ownership
 
 - Path: `ctx/docs/architecture/structure.md`
-- Changed: `20261019`
+- Changed: `20261020`
 
-Codec/Security/Rules and replaceable Crypto architecture are **accepted** under [A12](decisions.md). [Internal/Raw](../code/raw.md) and the [twenty-two-kind communication Codec](../code/codec.md) are implemented. [Definition qualification](../code/definition.md) is also implemented. Other capability modules and remaining signatures are proposed.
+Codec/Security/Rules and replaceable Crypto architecture are **accepted** under [A12](decisions.md). [Internal/Raw](../code/raw.md) and the [twenty-two-kind communication Codec](../code/codec.md) are implemented. [Definition qualification](../code/definition.md) is also implemented. All twelve Logical kinds, Runtime/WebCrypto, Security and all nine Rules signatures are implemented and independently ACCEPTED through S6.2. Host state and operational qualification remain outside library acceptance.
 
 ## Dependency Direction
 
@@ -17,10 +17,10 @@ canonical content adapter → maintained JCS implementation
 
 No dependency in either direction between Wire and Gate API is needed to share terminology. Hosts translate API contracts to Wire DTOs without passing opaque Operator Context or Credentials downstream. No sibling implementation, browser host, DB, CLI or web framework becomes a Wire production dependency.
 
-| Surface / proposed physical module | Responsibility | Private implementation concerns |
+| Surface / implemented physical module | Responsibility | Private implementation concerns |
 | --- | --- | --- |
 | internal `src/Internal/Raw.mjs` (implemented) | Strict bounded raw JSON. | Lexical guard, native materialization, immutable JSON; no schema or authority. |
-| `codec` / `src/Codec.mjs` (twenty-two-kind subset implemented) | Four channel, seven Office connection/registry/signout, three transit, three preparation and five diagnostic/administrative kinds (22/22) encode/decode; complete Definition assessment is implemented. | Injected Raw for decode; shared Internal/Communication fixed closed fields, MountView arrays/Route, Digest/UUID/Code/Origin/Millis, opaque JWS and conditional OfficePrepared checks and nested output ceilings for both communication producers; Definition/Schema qualification and safe complete-copy ceilings for checkDefinition. |
+| `codec` / `src/Codec.mjs` (twenty-two communication and twelve logical kinds implemented) | Four channel, seven Office connection/registry/signout, three transit, three preparation and five diagnostic/administrative kinds (22/22) encode/decode; complete Definition assessment is implemented. | Injected Raw for decode; shared Internal/Communication fixed closed fields, MountView arrays/Route, Digest/UUID/Code/Origin/Millis, opaque JWS and conditional OfficePrepared checks and nested output ceilings for both communication producers; Definition/Schema qualification and safe complete-copy ceilings for checkDefinition. |
 | `security` / `src/Security.mjs` | Sign/verify exact logical bytes; protocol-specific derivations and fresh nonces. | Header enforcement, JWS segment boundaries, hashing/JCS, immutable verified records. |
 | `rules` / `src/Rules.mjs` | Context and evidence checks, replay/sequence transitions, Snapshot comparison, conservative time. | Fixed type-to-role/domain rules; overflow-safe integer helpers. |
 | `crypto/webcrypto` / `src/Runtime/WebCrypto.mjs` | First-party provider implementing the Crypto contract. | JOSE and host Web Crypto handles; no private-key export or automatic key generation. |

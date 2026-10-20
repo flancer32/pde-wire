@@ -3,12 +3,12 @@
 - Path: `ctx/docs/verification/product/wire-conformance.md`
 - Changed: `20261020`
 
-Current iteration statuses are recorded in [acceptance and next implementation](../../architecture/decisions.md): S1–S5 are ACCEPTED within their bounded package scope. S6.1 Snapshot Comparison is implemented and awaiting independent audit. S6.2 Time Rules is implemented and awaiting independent audit. Host integration and full operational conformance remain unproven.
+Current iteration statuses are recorded in [acceptance and next implementation](../../architecture/decisions.md): S1–S6.2 are independently ACCEPTED within their bounded package scope, including S6.1 Snapshot Comparison and S6.2 Time Rules. Host integration and full operational conformance remain unproven.
 
 ## Target and Authority
 
-Primary target: shared Wire responsibilities/invariants in [product scope](../../product/overview.md). Secondary targets: [integration](../../architecture/integration.md), [runtime qualification](../../environment/overview.md), [proposed API](../../code/contracts.md) and [state/time](../../code/state-time.md).
-The upstream [conformance matrix](https://github.com/flancer32/pde-skill/blob/77b3e13bf7a09808996dea2cc4be447830225461/skills/pde-skill/references/protocols/wire-v1-conformance.md) owns scenario requirements; [sources](../../architecture/sources.md) pin all artifacts. This document allocates checks and evidence scope without copying or weakening that matrix. Proposed API names do not modify accepted obligations.
+Primary target: shared Wire responsibilities/invariants in [product scope](../../product/overview.md). Secondary targets: [integration](../../architecture/integration.md), [runtime qualification](../../environment/overview.md), [implemented API](../../code/contracts.md) and [state/time](../../code/state-time.md).
+The upstream [conformance matrix](https://github.com/flancer32/pde-skill/blob/77b3e13bf7a09808996dea2cc4be447830225461/skills/pde-skill/references/protocols/wire-v1-conformance.md) owns scenario requirements; [sources](../../architecture/sources.md) pin all artifacts. This document allocates checks and evidence scope without copying or weakening that matrix. Package API names do not modify accepted obligations.
 
 ## Layers and Acquisition
 
@@ -22,7 +22,7 @@ U/K are package evidence; H/X/R require responsible application/provider owners 
 
 ## Traceability and Scope Map
 
-| Upstream scenarios | Proposed reusable capability and package checks (U/K) | Owner, cross-package and runtime gates (H/X/R) |
+| Upstream scenarios | Reusable capability and package checks (U/K) | Owner, cross-package and runtime gates (H/X/R) |
 | --- | --- | --- |
 | W01–W04 | Codec/raw adapter + Security boundary: every example/positive payload exactly one concrete schema; unknown kind/version/member/type; UUID 1/4/7; Code and uint64 bounds; duplicate/escaped-equivalent names at every depth; UTF-8/BOM/surrogates; exact decimal/exponent unsafe integers, nonfinite/overflow and base64url pad bits. Test limits before materialization and no coercion/default/stripping. | Observe no owner effects or replay movement on rejection. Host ingress must preserve raw bytes; pre-parsed fixtures cannot prove this path. |
 | C01–C06 | Security/provider: fourteen exact Compact strings, decoded payload and exact hashes; deterministic signing; wrong key, kid, curve/header/algorithm, tampered segments; exact relay versus reserialization; thumbprints/domains/JCS/Definition array order; established Ed25519 malformed/small-order/noncanonical negatives. | Real supported provider/runtime agreement on edge corpus; exact bytes through actual relay; independent JOSE/Web Crypto and other implementation exchange. Fixture success alone is insufficient. |
@@ -62,7 +62,7 @@ Failures block affected claims; localize implementation/integration/stale-source
 
 ## Increment Allocation Without Premature Conformance
 
-This section and the Raw/Codec/Definition/unsigned-Logical sections below preserve historical increment allocation. Current S1–S5 package evidence is described in the later sections; historical future-work statements are not current API inventory.
+This section and the Raw/Codec/Definition/unsigned-Logical sections below preserve historical increment allocation. Current S1–S6.2 package evidence is described in the later sections; historical future-work statements are not current API inventory.
 
 **Selected bounded next increment; parser/generation choices still require evidence.** First implement strict raw UTF-8 JSON, duplicates/escaped names, Unicode and exact unsafe-number rejection, size/depth/token limits, canonical scalars, exact communication DTO encode/decode with independent cv, and Definition structure/support checks within Codec. Include actual TeqFW named-producer resolution and Node 24.0.0/current-24 plus independently qualified browser import-graph smoke checks. No Security/JWS implementation is included.
 
@@ -234,7 +234,7 @@ and context-correct selection through Security/S5 and the host, (3) actual atomi
 commit and handoff in Gate/Desk integration. A pure replay transition is not a replay
 reservation. Test-local fake state/order cannot prove concurrency, session lifecycle,
 absence of races or at-most-once execution. At the S4 baseline only advanceReplay/allocateSequence were implemented. S5.1/S5.2
-now add supplied-context comparisons; S6.1 Snapshot comparison is implemented; S6.2 time is implemented pending independent audit. Installed artifact tests qualify Direct exports and declarations,
+now add supplied-context comparisons; S6.1 Snapshot comparison is implemented; S6.2 time is independently ACCEPTED within its package scope. Installed artifact tests qualify Direct exports and declarations,
 not full Wire v1 conformance. Actual run outcomes belong in ctx/agent.
 
 
@@ -259,7 +259,7 @@ establishment continuity, nonce consumption, atomic replay reservation and hando
 delete/reassociate/session-replacement races, current Grants/Permissions and execution.
 Rules sees a supplied snapshot and cannot determine whether the owner has invalidated
 it. Successful Acceptance creates neither a Session nor execution permission.
-S5.1 is independently ACCEPTED; S5.2 result/communication comparisons are implemented below; S6.1 Snapshot comparison is implemented; S6.2 timing is implemented pending independent audit. Run-specific evidence belongs in the S5.1 agent report.
+S5.1 is independently ACCEPTED; S5.2 result/communication comparisons are implemented below; S6.1 Snapshot comparison is implemented; S6.2 timing is independently ACCEPTED within its package scope. Run-specific evidence belongs in the S5.1 agent report.
 
 
 ## S5.2 Communication and Result Evidence Allocation
@@ -300,9 +300,9 @@ sources or prove serialization. No Outcome projection is implemented; S6.2 numer
 Rules compares qualified same-Authorization state and never proves context currency,
 Signature/digest provenance, full Definition validity or actual Permission effects.
 Installed artifact/strict declarations and deterministic reference models add package
-compatibility evidence only. No complete S scenario group, Gate integration, independent
-acceptance or full operational conformance follows. S6.1 awaits independent audit;
-S6.2 Time Rules is implemented pending independent audit. Run-specific results belong in the S6.1 report.
+compatibility evidence only. No complete S scenario group, Gate integration or full
+operational conformance follows. S6.1 and S6.2 are independently ACCEPTED within their
+package scope. Run-specific results belong in their agent reports.
 
 
 ## S6.2 Time Evidence Allocation
@@ -321,4 +321,4 @@ The test-only upstream timing artifact is exact and illustrative, not a clock gu
 Package tests assert no full I/R/P pass, browser/runtime interoperability or physical
 clock qualification. H/X/R also retain live session invalidation, atomic replay,
 current authorization/Grants, failure/crash injection and deadline/reassociation races.
-S6.1 and S6.2 await independent audit; run evidence belongs in their agent reports.
+S6.1 and S6.2 are independently ACCEPTED within their package scope; run evidence belongs in their agent reports.

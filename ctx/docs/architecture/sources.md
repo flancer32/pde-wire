@@ -1,7 +1,7 @@
 # Source Authority and Provenance
 
 - Path: `ctx/docs/architecture/sources.md`
-- Changed: `20261019`
+- Changed: `20261020`
 
 ## Authority and Baseline
 
@@ -78,7 +78,7 @@ TeqFW DI upstream main was verified at [6dff7bb](https://github.com/teqfw/di/com
 
 ## Accepted Owned-Material License
 
-The owner selected Apache-2.0 for original pde-wire repository contents, including documentation and future package artifacts; root LICENSE contains the full official text and package.json declares the SPDX identifier and explicitly includes LICENSE in packaging. The pde-skill licensing-only change adds root and distributable skill LICENSE copies plus a concise scope statement, without changing protocol prose, schemas or fixtures. Apache-2.0 is accepted, while exact vendoring/export/release mechanisms remain proposed. Unrelated third-party works retain their own terms.
+The owner selected Apache-2.0 for original pde-wire repository contents, including documentation and future package artifacts; root LICENSE contains the full official text and package.json declares the SPDX identifier and explicitly includes LICENSE in packaging. The pde-skill licensing-only change adds root and distributable skill LICENSE copies plus a concise scope statement, without changing protocol prose, schemas or fixtures. Apache-2.0 is accepted, while the implemented artifact/export mechanisms are recorded below and release readiness remains a separate gate. Unrelated third-party works retain their own terms.
 
 Artifact provenance commits/hashes identify reviewed copied bytes and never replace the GitHub-main manifest policy for live first-party package dependencies. The current licensed main baseline was re-inspected at `5f7dc8d51309eee92310883ad39f1bf4b96e566d`; seven artifact hashes remain the inventory above. No complete artifacts or generated validators are added by Raw; only the test-only extracted subset below is copied.
 

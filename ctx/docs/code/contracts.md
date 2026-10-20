@@ -1,21 +1,21 @@
-# Implemented and Proposed JavaScript Contracts
+# Implemented JavaScript Contracts
 
 - Path: `ctx/docs/code/contracts.md`
 - Changed: `20261020`
 
-Current iteration statuses are recorded in [acceptance and next implementation](../architecture/decisions.md): S1–S5 are ACCEPTED within their bounded package scope. S6.1 Snapshot Comparison is implemented and awaiting independent audit. S6.2 Time Rules is implemented and awaiting independent audit. Host integration and full operational conformance remain unproven.
+Current iteration statuses are recorded in [acceptance and next implementation](../architecture/decisions.md): S1–S6.2 are independently ACCEPTED within their bounded package scope, including S6.1 Snapshot Comparison and S6.2 Time Rules. Host integration and full operational conformance remain unproven.
 
-**Accepted capability architecture:** Codec, Security, Rules and a replaceable Crypto provider. **S1 Crypto:** the WebCrypto producer applies the S1.2 classification below. **S2/S3 Security:** `/security` implements JWS signing/verification and six deterministic derivations. The explicit S4 task accepts S3, S2, S1/S1.1 and the complete structural Codec. **Remaining detailed executable proposals:** future signatures, provider requirements, exports and dependency details below retain their own approval gates; see [A12](../architecture/decisions.md). The [Raw contract](raw.md), [Definition contract](definition.md) and [structural Codec contract](codec.md) are implemented, including their types and INVALID_INPUT/MALFORMED/UNSUPPORTED/LIMIT_EXCEEDED codes. The complete twelve-kind SupportedLogicalMessage union is implemented; S4 replay/allocation calculations are implemented; S5.1 handshake/session and S5.2 communication/result comparisons are implemented; Snapshot comparison and time functions are implemented; S2 VerifiedLogical and the S3 derivations are implemented. Read [architecture](../architecture/structure.md) and [state/time contracts](state-time.md) together. Wire shapes remain upstream-owned.
+**Accepted capability architecture:** Codec, Security, Rules and a replaceable Crypto provider. **S1 Crypto:** the WebCrypto producer applies the S1.2 classification below. **S2/S3 Security:** `/security` implements JWS signing/verification and six deterministic derivations. The explicit S4 task accepts S3, S2, S1/S1.1 and the complete structural Codec. **Current executable contracts:** the surfaces below are implemented and independently ACCEPTED through S6.2; future changes retain their own evidence gates in [decisions](../architecture/decisions.md). The [Raw contract](raw.md), [Definition contract](definition.md) and [structural Codec contract](codec.md) are implemented, including their types and INVALID_INPUT/MALFORMED/UNSUPPORTED/LIMIT_EXCEEDED codes. The complete twelve-kind SupportedLogicalMessage union is implemented; S4 replay/allocation calculations are implemented; S5.1 handshake/session and S5.2 communication/result comparisons are implemented; Snapshot comparison and time functions are implemented; S2 VerifiedLogical and the S3 derivations are implemented. Read [architecture](../architecture/structure.md) and [state/time contracts](state-time.md) together. Wire shapes remain upstream-owned.
 
 ## Validation Boundaries
 
 Accepted: perform the minimum necessary checks once at each untrusted boundary and reject the first required failure. Strict raw-byte correctness, protocol shape/version/required fields, security-critical scalar encodings and configured resource ceilings are mandatory. No coercion, normalization, defaults, stripping or silent repair; avoid redundant expensive parsing/schema work on already trusted results.
 Normative control objects are closed, including signed logical messages, communication/session/authorization structures, JWS protected headers and exact public JWKs. Unknown fields there reject. Resource arguments/results, complete Definition documents, embedded Resource schemas, Resource metadata and explicitly extensible fields remain extensible under their owner's contracts. Preserve their unknown properties and internal array order. The responsible adapter fails explicitly when it cannot faithfully project relevant semantics.
-Do not apply those closed protocol schemas to arbitrary trusted internal JavaScript DTOs; extra internal properties are not inherently Wire errors. Outbound serialization still checks its actual JSON/protocol boundary. No universal validator or repeated internal method validation is required. Full future contracts below retain their scope; [first Codec increment](overview.md#historical-first-codec-increment) selects the initial subset.
+Do not apply those closed protocol schemas to arbitrary trusted internal JavaScript DTOs; extra internal properties are not inherently Wire errors. Outbound serialization still checks its actual JSON/protocol boundary. No universal validator or repeated internal method validation is required. The [first Codec increment](overview.md#historical-first-codec-increment) records the historical initial subset; the inventory below describes the completed package scope.
 
 ## Surface and Value Rules
 
-| Package subpath (implemented or proposed) | Public exports |
+| Implemented package subpath | Public exports |
 | --- | --- |
 | `@flancer32/pde-wire/codec` | Implemented named DI producers `decodeCommunication`, `encodeCommunication` for twenty-two communication kinds; implemented `checkDefinition`; `decodeLogical`/`encodeLogical` for all twelve logical kinds; no default export. |
 | `@flancer32/pde-wire/security` | Implemented default DI producer `Security`; its frozen product implements exactly the eight operations below. |
@@ -24,7 +24,7 @@ Do not apply those closed protocol schemas to arbitrary trusted internal JavaScr
 | `@flancer32/pde-wire` | Type-only named exports through the canonical root type map; no aggregate runtime that eagerly imports providers. |
 
 The implemented /codec path maps to `src/Codec.mjs` with `codec.d.mts` declarations. Security maps to src/Security.mjs with security.d.mts; WebCrypto maps to src/Runtime/WebCrypto.mjs with crypto-webcrypto.d.mts. Rules maps to src/Rules.mjs with rules.d.mts and exactly nine named functions. Do not publish wildcard internal paths. Future subpaths must verify usable declaration resolution, while keeping root `types.d.ts` canonical; do not point every differently shaped subpath at an unrelated shared declaration merely to suppress checker errors.
-Types will include `JsonValue`, `LogicalMessage`, `CommunicationMessage`, `VerifiedLogical`, `PublicJwk`, `Limits`, `WireFailure`, `Crypto`, context/state/time DTOs and service aliases. Message unions mirror the pinned schemas without recreating a normative schema language. types.d.ts implements JsonValue, Limits, WireFailure, exact four-kind ChannelCommunicationMessage, seven-kind OfficeCommunicationMessage,
+Canonical types include `JsonValue`, `SupportedLogicalMessage`, `SupportedCommunicationMessage`, `VerifiedLogical`, `PublicJwk`, `Limits`, `WireFailure`, `Crypto`, context/state/time DTOs and service aliases. Message unions mirror the pinned schemas without recreating a normative schema language. types.d.ts implements JsonValue, Limits, WireFailure, exact four-kind ChannelCommunicationMessage, seven-kind OfficeCommunicationMessage,
 twenty-two-kind SupportedCommunicationMessage, twelve-kind SupportedLogicalMessage, SessionHello/SessionChallenge/SessionConfirm/TrustAcceptance, PublicJwk, Counter, MountView, Code/Origin and distinct Codec producer/product types. SupportedCommunicationMessage covers the complete normative communication union; LogicalMessage and future capability types are not exported as placeholders.
 DecodeCommunication now returns SupportedCommunicationMessage; consumers previously
 assuming a channel-only return must narrow by kind. ChannelCommunicationMessage
@@ -383,7 +383,7 @@ unchanged. All errors are ordinary Error with only own code and fixed safe
 
 Neither successful comparison claims current pending/session/Person approval,
 Grants, Permissions, replay reservation, activation or execution authority. Hosts
-revalidate those facts and serialize effects against invalidation. S5.1 and S5.2 are independently ACCEPTED within the agreed package surface; compareSnapshot (S6.1) is implemented pending independent audit; deskTime/officeTime (S6.2) are implemented pending independent audit.
+revalidate those facts and serialize effects against invalidation. S5.1 and S5.2 are independently ACCEPTED within the agreed package surface; compareSnapshot (S6.1) and deskTime/officeTime (S6.2) are independently ACCEPTED within that same bounded scope.
 
 
 ## Implemented S6.1 Snapshot Comparison
@@ -410,7 +410,7 @@ Rules neither proves these prerequisites nor chooses any identity/context. Compl
 Definitions remain qualified by Codec/Security and uninterpreted by this comparison.
 Gate revalidates current context/revision at effect and atomically exposes content with
 required Permission deletion. Wire performs no storage, Permission effect or Accepted delivery.
-S6.1 awaits independent audit; S6.2 time calculations are implemented pending independent audit.
+S6.1 and S6.2 are independently ACCEPTED within their package scope; host effects remain unqualified.
 
 
 ## Implemented S6.2 Time Boundary

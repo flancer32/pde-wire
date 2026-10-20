@@ -3,14 +3,14 @@
 - Path: `ctx/docs/architecture/integration.md`
 - Changed: `20261020`
 
-Current iteration statuses are recorded in [acceptance and next implementation](decisions.md): S1–S5 are ACCEPTED within their bounded package scope. S6.1 Snapshot Comparison is implemented and awaiting independent audit. S6.2 Time Rules is implemented and awaiting independent audit. Host integration and full operational conformance remain unproven.
+Current iteration statuses are recorded in [acceptance and next implementation](decisions.md): S1–S6.2 are independently ACCEPTED within their bounded package scope, including S6.1 Snapshot Comparison and S6.2 Time Rules. Host integration and full operational conformance remain unproven.
 
 [Source authority](sources.md) owns citations. This design applies the Trust, Mount Lifecycle, Discovery/Exposure and Invocation contracts and their trust-establishment, reconnection/removal, Snapshot, Invocation and observation interactions. Gate API is an organization precedent, not a Wire contract owner.
 
 ## Incoming Logical Data
 
 1. Host selects expected relationship or live pending establishment from authenticated delivery context, without trusting payload key selectors.
-2. Security checks strict Compact segments, header/payload JSON bytes, schema and profile, then signature with an explicit pinned/proposed key. An initial proposed key establishes possession only; Person approval remains independent.
+2. Security checks strict Compact framing and raw protected-header/profile bytes, binds the explicit pinned/proposed key and kid, verifies the unchanged Compact and compares the authenticated payload bytes. It then applies strict Raw/Logical Codec validation and determinable signer-identity checks to that payload. An initial proposed key establishes possession only; Person approval remains independent.
 3. Rules uses checkHandshakeContext for establishment, checkSessionContext for active non-result traffic, or S5.2 checkResult for original-attempt results/Office assertions. These compare fixed roles/versions, tuple, authorization/session and actual delivery against explicit owner records. checkResult combines original-request correlation with evidence cross-fields before any applicable reservation. Gate Acceptance additionally recomputes stable approval/session derivations before owner commitment.
 4. In the owner's serialized section, revalidate current applicability/invalidation and recalculate context checks as needed; reserve the correct replay window and hand off at most once to logical handling. Cryptographic work can precede this section using detached input, but its context snapshot cannot replace current checks.
 5. Host evaluates Operation availability, current Grants and Desk Admission after valid sequence reservation. A valid but refused logical message consumes its sequence. Invalid bytes/signature/version/context consume none. For Desk time-dependent work, capture/check time at the serialized Admission boundary, not before asynchronous verification.

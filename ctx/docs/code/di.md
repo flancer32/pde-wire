@@ -3,9 +3,9 @@
 - Path: `ctx/docs/code/di.md`
 - Changed: `20261020`
 
-Current iteration statuses are recorded in [acceptance and next implementation](../architecture/decisions.md): S1–S5 are ACCEPTED within their bounded package scope. S6.1 Snapshot Comparison is implemented and awaiting independent audit. S6.2 Time Rules is implemented and awaiting independent audit. Host integration and full operational conformance remain unproven.
+Current iteration statuses are recorded in [acceptance and next implementation](../architecture/decisions.md): S1–S6.2 are independently ACCEPTED within their bounded package scope, including S6.1 Snapshot Comparison and S6.2 Time Rules. Host integration and full operational conformance remain unproven.
 
-**ACCEPTED:** all ordinary first-party modules receive internal, npm and provider dependencies through TeqFW DI. Static imports are confined to application Composition Roots. **ACCEPTED:** `Pde_Wire_` and replaceable Crypto provider architecture. Exact identifiers/provider/export signatures below remain **PROPOSED** where not explicitly selected; see [A12](../architecture/decisions.md).
+**ACCEPTED:** all ordinary first-party modules receive internal, npm and provider dependencies through TeqFW DI. Static imports are confined to application Composition Roots. **ACCEPTED:** `Pde_Wire_` and replaceable Crypto provider architecture. Current identifiers/provider/export signatures below are implemented and independently ACCEPTED through S6.2; future changes require their own evidence under [decisions](../architecture/decisions.md).
 
 ## Verified Upstream Contract
 
@@ -13,9 +13,9 @@ Reviewed published `@teqfw/di 2.11.0` skill and current upstream main [6dff7bb](
 Without export selection or a lifestyle marker, Direct returns the entire ESM namespace. `__name` selects that named value as-is; `__name$` invokes a named producer once per Container scope. `$` without export selection selects a default producer. Export-scoped `__deps__` uses that producer's export name as its outer key. DI does not infer constructor parameters.
 Namespace matching uses the longest prefix, converts remaining underscore-separated segments to the configured path and extension. npm identities are not Teq namespaces. Host policy is configured before first get; preprocessors substitute dependency identities before loading. Runtime modules never call Container.get, discover packages or perform dynamic imports themselves.
 
-## Implemented and Proposed Tokens and Exports
+## Implemented Tokens and Exports
 
-The selected prefix is `Pde_Wire_`. Installed metadata uses `teqfw.fw.di.namespaces:[{prefix:'Pde_Wire_',path:'src',ext:'.mjs'}]` for Raw, Codec, Communication, Logical, Json, Definition, Schema, Runtime/WebCrypto, Security and Rules. The Codec slice adds the public codec subpath; root remains type-only; /crypto/webcrypto and /security are implemented; S4/S5.1/S5.2 Rules are implemented with Direct exports.
+The selected prefix is `Pde_Wire_`. Installed metadata uses `teqfw.fw.di.namespaces:[{prefix:'Pde_Wire_',path:'src',ext:'.mjs'}]` for Raw, Codec, Communication, Logical, Json, Definition, Schema, Runtime/WebCrypto, Security and Rules. The Codec slice adds the public codec subpath; root remains type-only; /crypto/webcrypto and /security are implemented; S4–S6.2 Rules are implemented with all nine Direct exports.
 
 | Identifier | Resolution and use |
 | --- | --- |
@@ -37,7 +37,7 @@ The selected prefix is `Pde_Wire_`. Installed metadata uses `teqfw.fw.di.namespa
 | `Pde_Wire_Security$` | Implemented default producer product with Crypto, decodeLogical, encodeLogical, Raw, Logical and JCS. No key/session custody. |
 | `Pde_Wire_Api_Crypto$` | Contract token mapped by host preprocessor to `Pde_Wire_Runtime_WebCrypto$` or another implementation; no permissive placeholder. |
 | `Pde_Wire_Api_WebCrypto` | Explicit qualified host Crypto capability mapped to a host named export or producer product, never an unselected namespace. |
-| `npm:jose`, `npm:@humanwhocodes/momoa` | Direct npm namespaces, injected only where needed. |
+| `npm:jose` | Direct selected JOSE namespace; Momoa was evaluated and removed. |
 | `npm:canonicalize__default` | Direct default function selected explicitly, not invoked as a DI producer. |
 
 Pure Rules functions require no producer metadata. Codec's exported producer is distinct from its returned callable: consumers inject the `$` product rather than calling a namespace producer as a decoder. This avoids a default object and leaves the pure call signatures unchanged. Do not turn pure functions into classes or add duplicate convenience exports.
@@ -206,7 +206,7 @@ Root types distinguish SecurityProducer/SecurityDependencies from the Security p
 Pde_Wire_Security is the product alias and Pde_Wire_Security__Producer is the producer.
 The sole Composition Root resolves real collaborators for integration and installed
 consumers, and registers explicit collaborator substitutions for Security unit tests.
-S3 implements the six derivations on the same product; S4/S5.1/S5.2 Rules are implemented with Direct exports.
+S3 implements the six derivations on the same product; S4–S6.2 Rules are implemented with all nine Direct exports.
 Internal/Logical exposes private validateSnapshot and validateAuthorization methods.
 Snapshot shares Definition qualification with publication; authorization reuses the
 existing scalar/Code checks. No new public subpath or generic validation service exists.

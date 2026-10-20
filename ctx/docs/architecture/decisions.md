@@ -5,7 +5,7 @@
 
 ## Current Acceptance and Next Implementation
 
-The table distinguishes independently accepted bounded package iterations from implemented work awaiting audit and planned work.
+The table records independently accepted bounded package iterations. This acceptance is the supplied architectural baseline for the separate comprehensive A1 audit; it is not a claim that A1 has been independently accepted.
 
 | Iteration | Status |
 | --- | --- |
@@ -18,10 +18,10 @@ The table distinguishes independently accepted bounded package iterations from i
 | S4 Sequence & Replay | ACCEPTED |
 | S5.1 Handshake & Session Context | ACCEPTED |
 | S5.2 Communication & Result Evidence | ACCEPTED |
-| S6.1 Snapshot Comparison | IMPLEMENTED — awaiting independent audit |
-| S6.2 Time Rules | IMPLEMENTED — awaiting independent audit |
+| S6.1 Snapshot Comparison | ACCEPTED |
+| S6.2 Time Rules | ACCEPTED |
 
-S6.1 compareSnapshot is implemented and awaiting independent audit. S6.2 deskTime/officeTime is also implemented under the explicit S6.2 brief and awaits independent audit. Earlier increment descriptions below record their historical scope, not current missing functionality.
+S6.1 compareSnapshot and S6.2 deskTime/officeTime are implemented and independently ACCEPTED by the architect within their agreed package scope. Earlier increment descriptions below record their historical scope, not current missing functionality.
 
 Implementation, independent acceptance and installed npm-artifact compatibility have bounded evidence. They do not establish Gate/Desk/Office compatibility or full normative/operational Wire v1 conformance. Host-level integration, atomicity and operational safety remain unfinished. This documentation correction records the architect's acceptance; it does not accept itself.
 
@@ -35,7 +35,7 @@ Implementation, independent acceptance and installed npm-artifact compatibility 
 | A4 | Invocation budget starts at normalized Gate Core entry before Core checks/async work; pre-entry external authentication/parsing excluded. All later Core work/Timeout determination/preparation counts. This is already accepted upstream, not awaiting approval. |
 | A5 | No automatic Invocation retry/alternate route/queue; current Desk authority survives neither revocation nor deletion merely because Admission occurred. Timely admitted continuation and bounded original-result exceptions remain required. Account deletion blocks Gate results. |
 | A6 | TeqFW first-party modular monoliths with native ESM, explicit injection, application-owned Composition Roots; independent implementations interoperate through Wire, without npm/TeqFW adoption. Correctness/security → simplicity → rapid evolution → availability. |
-| A7 | Strict Raw, all twenty-two Communication and twelve Logical structures, Definition qualification, S1/S1.1 Crypto and S2/S3 Security are implemented in the bounded increments below; S4 Rules replay/allocation calculations are implemented; S5.1 handshake/session and S5.2 communication/result comparisons are implemented and independently ACCEPTED; S6.1 Snapshot Comparison is implemented pending independent audit; S6.2 Time Rules is implemented pending independent audit. Accepted capability architecture is distinct from implementation evidence. |
+| A7 | Strict Raw, all twenty-two Communication and twelve Logical structures, Definition qualification, S1/S1.1 Crypto and S2/S3 Security are implemented in the bounded increments below; S4 Rules replay/allocation calculations are implemented; S5.1 handshake/session and S5.2 communication/result comparisons are implemented and independently ACCEPTED; S6.1 Snapshot Comparison and S6.2 Time Rules are independently ACCEPTED within their package scope. Accepted capability architecture is distinct from implementation evidence. |
 | A8 | Node >=24.0.0, stable native APIs, ESM and Web Crypto; no obsolete-runtime compatibility pipeline/fallback. Development Node declarations use major 24. |
 | A9 | All ordinary first-party modules use TeqFW DI for internal, npm and provider dependencies; static imports only at application Composition Roots. No second dependency mechanism. |
 | A10 | Pure utility named exports have no redundant default-object duplicates. Dependency-bearing functions use supported injected producers, not classes solely for DI. |
@@ -67,7 +67,7 @@ Priority is correctness and security → simplicity → rapid evolution → avai
 | I1 | Unpublished first-party dependencies use GitHub `main` in manifests, or selected published npm versions. No cross-repository file/link/workspace/absolute paths or human-selected commit pins. Commit ordinary npm lockfiles; separately refresh and check actual current main. The Raw increment adds only the development host @teqfw/di; no production dependency is needed. |
 | I2 | Carry exact reviewed normative resources locally, with source revision/path, hash, destination and license/provenance under the [distribution policy](sources.md#artifact-distribution-policy). No runtime GitHub/schema fetch. Provenance revisions identify copied bytes; they are distinct from moving dependency branches. |
 | I3 | A strict bounded raw-input adapter preserves lexical evidence before ordinary JSON materialization. Compare maintained tooling and a minimal lexical guard using the [candidate assessment](../environment/dependencies.md); the Raw implementation decision below selects a lexical guard after installed-source evaluation. |
-| I4 | The [Codec foundation plan](../code/overview.md#historical-first-codec-increment) has delivered strict Raw and all twenty-two structural communication kinds, real DI and independent consumers. The bounded Definition increment below completes Definition qualification; runtime conformance obligations remain. Signed processing and Crypto remain later work. |
+| I4 | The [Codec foundation plan](../code/overview.md#historical-first-codec-increment) has delivered strict Raw and all twenty-two structural communication kinds, real DI and independent consumers. The bounded Definition increment below completes Definition qualification; runtime conformance obligations remain. Signed processing and Crypto were later work at that Codec baseline and are now implemented and accepted below. |
 
 ## Still Requiring Implementation Evidence
 
@@ -75,11 +75,11 @@ Priority is correctness and security → simplicity → rapid evolution → avai
 | --- | --- |
 | E1 | Momoa versus another maintained parser/tokenizer or a minimal lexical guard: exact duplicate, Unicode, numeric, grammar and resource-limit behavior on real negative fixtures. Satisfied for Raw by the implementation decision and tests below; future parser changes require requalification. |
 | E2 | Whether optional Ajv development-time generation saves enough complexity; exact generated module shape, helper closure, license inventory, reproducibility and TeqFW compatibility. Fixed shape checks must not claim full Draft 2020-12 validation. |
-| E3 | Preferred JOSE/canonicalize adapters: exact Ed25519/serialization/failure behavior, actual Node/Web Crypto interoperability and deterministic vectors. No library installed or runtime-qualified in this corrective task. |
-| E4 | Public decodeCommunication/encodeCommunication exports, named-producer DI and strict installed NodeNext declarations are qualified for all twenty-two structural communication kinds. Other public signatures/exports retain their implementation evidence gates. |
+| E3 | S1/S1.2 and S2/S3 now qualify the selected JOSE/canonicalize adapters within the Node package scope below. Browser/provider and physical-runtime qualification remain separate gates. |
+| E4 | Public decodeCommunication/encodeCommunication exports, named-producer DI and strict installed NodeNext declarations are qualified for all twenty-two structural communication kinds. Subsequent accepted increments below implement the remaining current public signatures/exports; future API changes require their own evidence. |
 | E5 | Production persistence, atomicity, clocks/suspension, browser/runtime qualification, independent endpoints and publication/release policy. Node 26 availability creates no qualification or new minimum. |
 
-Previous P1/P6 architecture is accepted in A12; P2's no-storage boundary remains accepted while its exact transition signatures remain future design. P3's mandatory Momoa/Ajv set is withdrawn. P5 distribution direction is selected as I2. P7 exact initial first-party manifest pins are superseded by I1; release readiness remains E5. P8 becomes I4, without authorizing executable Wire work in this corrective task.
+Previous P1/P6 architecture is accepted in A12; P2's no-storage boundary remains accepted; S4–S6.2 below now implement its bounded transition/comparison signatures. P3's mandatory Momoa/Ajv set is withdrawn. P5 distribution direction is selected as I2. P7 exact initial first-party manifest pins are superseded by I1; release readiness remains E5. P8 becomes I4, without authorizing executable Wire work in this corrective task.
 
 ## Bounded Remaining Work
 
@@ -104,7 +104,7 @@ Tests cover exact decimal/exponent classification, bounded work, malformed gramm
 Unicode, duplicates, frozen own-property materialization and installed DI consumers.
 The Raw production module is dependency-free; per TeqFW, it omits empty __deps__
 metadata rather than inventing collaborators. Platform primitives are not npm modules.
-The package has no runtime dependencies; @teqfw/di 2.11.0 is the development test host.
+At the historical Raw-only baseline, the package had no runtime dependencies; @teqfw/di 2.11.0 was the development test host. Current runtime pins are recorded in package.json and the later increments below.
 
 
 ## Historical Implemented Decision: First Communication Codec Slice
@@ -119,7 +119,7 @@ No unused parser dependency, reparse, service wrapper, new runtime dependency, A
 JCS is justified. Real Container, artifact and declaration tests qualify this choice.
 Exact reviewed schemas and examples are committed with provenance/license for audit;
 neither is runtime-required by fixed checks, so neither ships in the npm artifact.
-Full communication coverage and Definition checks remain future work.
+At that historical four-kind baseline, full communication coverage and Definition checks remained future work; both are now implemented below.
 
 
 ## Historical Implemented Decision: Office Connection and Registry Codec
@@ -160,8 +160,7 @@ and supported arrays without getters/hooks. Grants remain unique, ordered Codes;
 empty Grants are valid. Exact punctuation/token/depth/UTF-8 counts precede copying.
 No runtime dependency, DI identity, signature, state machine or host effect is added.
 Structural validity supplies no Person approval, current authorization, source
-provenance, execution evidence or operational interoperability. Definition, logical
-Codec, Security/Crypto/JCS, Rules and real host integration remain future work.
+provenance, execution evidence or operational interoperability. At that historical Communication baseline, Definition, logical Codec, Security/Crypto/JCS and Rules remained later work; subsequent increments below implement them. Real host integration remains unqualified.
 
 
 ## Implemented Decision: Bounded Definition Qualification
@@ -207,10 +206,9 @@ Public types describe the implemented partial union, not full twelve-kind lv:1.
 The [Logical contract](../code/codec.md#logical-session-and-trust-subset) preserves
 Hello nullability, strict uint64, canonical scalars and ASCII Grant ordering.
 The unchanged example's Acceptance seq:"1" is structural data; the normative
-Desk seq=0 rule belongs to future authenticated Security/Rules and owner checks.
+Desk protocol seq=0 rule belonged to subsequent authenticated Security/Rules and owner checks; those package comparisons are now implemented below.
 Neither unsigned decoding nor serialization authenticates approval, establishes
-trust, derives a session or authorizes effects. The remaining eight logical kinds
-and every cryptographic/live-state capability remain unimplemented.
+trust, derives a session or authorizes effects. At that historical four-kind Logical baseline, the other eight logical kinds and cryptographic capabilities remained unimplemented; later increments below supply them. Live authority/state effects remain host-owned.
 
 
 ## Implemented Decision: Complete Structural Logical Codec
@@ -370,7 +368,7 @@ forwarding guards remain host-owned. S5.2 is independently ACCEPTED by the archi
 The explicit S6.1 brief authorizes one seventh synchronous Direct export compareSnapshot
 in Rules, with accepted/publication/current-report DTOs and frozen action/removedCodes.
 D5 corrections and the independent acceptance of S1–S5 remain preserved. S6.1 is
-implemented for independent audit; implementation/test evidence does not accept it.
+independently ACCEPTED by the architect within its agreed package scope. Implementation/test evidence alone does not establish acceptance or operational conformance.
 
 Selected local boundary checks only descriptors, revisions, digests, required catalog
 Codes and intrinsic fixed byte storage. Full Definition/shape and digest correspondence
@@ -382,15 +380,15 @@ normative CONTENT_CONFLICT classification, manager, state or authority is introd
 Same Authorization and actual current Office/relationship are host-selected prerequisites.
 Gate alone serializes comparison/application, revalidates at effect and consistently
 exposes accepted content with Permission removals. No S06, host integration or full
-conformance is established. S6.2 Time Rules is implemented under its explicit task authorization; neither S6.1 nor S6.2 is self-accepted.
+conformance is established. S6.2 Time Rules is also independently ACCEPTED under the supplied architectural baseline; neither iteration is self-accepted by this documentation correction.
 
 
 ## Implemented Decision: S6.2 Conservative Time Rules
 
 The explicit S6.2 brief authorizes deskTime/officeTime as the eighth/ninth synchronous
 Direct Rules exports. S1–S5 acceptance, D5 corrections and S6.1 implementation remain
-preserved. S6.2 is IMPLEMENTED and awaits independent audit; no self-acceptance or full
-operational conformance follows. No dependency or previously accepted algorithm changes.
+preserved. S6.2 is independently ACCEPTED by the architect within its agreed package
+scope; no self-acceptance or full operational conformance follows. No dependency or previously accepted algorithm changes.
 
 Exact BigInt arithmetic computes conservative Gate upper bounds and the immutable
 start+timeout limit. Safe equality/expiry returns withinBudget:false; unusable time

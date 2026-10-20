@@ -153,7 +153,7 @@ accepts optional already-validated outbound limits; public producer DI identifie
 and dependency metadata are unchanged. codec.d.mts describes
 only the codec runtime subpath and references root declarations; no private source
 analysis is required. Codec, Security and WebCrypto have distinct runtime subpaths; Raw and validators remain
-closed npm paths. Rules remains unimplemented. Schemas/provenance and
+closed npm paths. Rules has its own implemented /rules subpath with nine Direct functions. Schemas/provenance and
 examples for Communication are authoring/test resources excluded from the tarball.
 Definition additionally ships a fixed-meta-schema provenance/license inventory and
 uses the resources installed by its declared Ajv dependency. See [tests](testing.md) for independent consumer qualification.
@@ -167,7 +167,7 @@ request, query registry topology or perform signout/revocation. Registry data pr
 no Person approval, Gate–Desk trust, Grants, Operator Permissions or usable Secure
 Session. Gate/Office own authenticated account-scoped discovery and current topology.
 Codec performs no CSRF, transport, persistence, allocation, retries or follow-up
-messages. checkCommunicationContext remains unimplemented.
+messages. The implemented Rules checkCommunicationContext compares supplied authenticated transport facts; acquiring and maintaining those facts remains host-owned.
 
 
 ## Transit and Structural Preparation

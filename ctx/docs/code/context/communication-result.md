@@ -188,7 +188,5 @@ serialized host handling. Office assertions bypass endpoint signatures/replay on
 never transport authentication or source policy. Invalid context consumes no replay.
 Tests use actual package Codec/Security/DI and test-host counters, not real transport.
 
-S6 timing, compareSnapshot, HTTP/CSRF/Person authentication, Window/SSE lifecycle,
-current Grants/Permissions, dispatch/forward guards, retained-state lifecycle,
-atomic replay and Outcome projection remain unimplemented host/future work. No full
+S6.1 compareSnapshot and S6.2 timing are implemented and independently ACCEPTED within their numerical/comparison scope. HTTP/CSRF/Person authentication, Window/SSE lifecycle, current Grants/Permissions, dispatch/forward guards, retained-state lifecycle, atomic replay and Outcome projection remain host integration work. No full
 R03–R08, I06–I09, B01–B06 or P01–P13 conformance follows from package tests.

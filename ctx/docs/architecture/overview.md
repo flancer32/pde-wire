@@ -1,14 +1,14 @@
 # Package Architecture
 
 - Path: `ctx/docs/architecture/overview.md`
-- Changed: `20261019`
+- Changed: `20261020`
 
 ## Accepted Direction
 
 [Product scope](../product/overview.md) selects one reusable implementation library for Gate, Desk and Office. Correctness/security → simplicity → rapid evolution → availability governs design. First-party applications use TeqFW, native ESM, explicit dependencies and runtime-specific application Composition Roots; network interoperability depends on Wire v1 alone.
 The package owns no deployment, authority service, session database or lifecycle coordinator. [Sources](sources.md) pin the normative owners; [decisions](decisions.md) distinguish inherited constraints from recommendations awaiting approval.
 
-The [Raw boundary](../code/raw.md) and [twenty-two-kind Codec](../code/codec.md) execute. Codec supports the four channel kinds, seven Office connection/registry/signout kinds, three transit, three preparation and five diagnostic/administrative kinds (22/22 normative cv:1 kinds); [Definition qualification](../code/definition.md) also executes; remaining capability descriptions are future direction.
+The [Raw boundary](../code/raw.md) and [twenty-two-kind Codec](../code/codec.md) execute. Codec supports the four channel kinds, seven Office connection/registry/signout kinds, three transit, three preparation and five diagnostic/administrative kinds (22/22 normative cv:1 kinds); [Definition qualification](../code/definition.md), all twelve Logical kinds, WebCrypto, Security and all nine Rules functions also execute and are independently ACCEPTED within their package scope. Real host integration remains the next qualification step.
 
 ## Responsibility Separation
 
@@ -24,7 +24,7 @@ The [Raw boundary](../code/raw.md) and [twenty-two-kind Codec](../code/codec.md)
 
 ## Accepted Capability Structure
 
-Codec/Security/Rules and replaceable Crypto are accepted; detailed executable signatures and library qualification remain evidence gates. Expose three coherent capability surfaces: **Codec**, **Security**, and **Rules**. Rules includes context, replay and time calculations, all with explicit state/evidence inputs. The four candidate functional areas do not justify four mutable managers or four packages.
+Codec/Security/Rules and replaceable Crypto, including the implemented signatures through S6.2, are independently ACCEPTED within their bounded package scope. Host/runtime qualification remains an evidence gate. Expose three coherent capability surfaces: **Codec**, **Security**, and **Rules**. Rules includes context, replay and time calculations, all with explicit state/evidence inputs. The four candidate functional areas do not justify four mutable managers or four packages.
 Security is a constructed service; Codec dependency-bearing named producers return pure functions using injected parser/validator components. Rules exposes dependency-free named pure functions. A replaceable WebCrypto/JOSE adapter supplies real primitives. [Structure](structure.md) allocates internals; [integration](integration.md) defines verification/effect boundaries; [code contracts](../code/contracts.md) own signatures.
 
 Pure calculations cannot authorize host actions. There is no universal message envelope, one class per message, generic protocol engine, event bus, retry coordinator or internal session registry. First-party ordinary modules receive every dependency through TeqFW DI, including internal helpers and npm libraries; only the application Composition Root may use static imports. No dynamic-import bypass, service locator or global dependency registry is permitted. Independent implementations may use suitable adapters without adopting TeqFW. Dependency-free pure utilities remain named functions without redundant default objects. Node >=24.0.0, native ESM and Apache-2.0 for owned material are accepted decisions.

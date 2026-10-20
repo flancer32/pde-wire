@@ -88,8 +88,7 @@ ceiling first. Processing is bounded by supplied limits, not a wall-time promise
 
 Codec must still check message versions/shapes/closed fields, canonical scalars and
 Definition semantics. Security must still check exact JWS segments, headers, expected
-signer and signatures. Raw does not check base64url. The twenty-two-kind Codec checks Digest/UUID/Code/Origin/Millis, opaque JWS framing, nested MountViews/Routes and preparation conditions; S2 reuses Raw for protected headers and Codec for signed payloads. JCS,
-replay, authority and host effects remain unimplemented. Tests cover raw lexical portions/preparation of W01/W03/W04 only;
+signer and signatures. Raw does not check base64url. The twenty-two-kind Codec checks Digest/UUID/Code/Origin/Millis, opaque JWS framing, nested MountViews/Routes and preparation conditions; S2 reuses Raw for protected headers and Codec for signed payloads. JCS derivations and replay calculations are implemented in Security/Rules, outside Raw; authority and host effects remain host-owned. Raw tests cover lexical portions/preparation of W01/W03/W04 only;
 there is no full Wire conformance claim.
 
 

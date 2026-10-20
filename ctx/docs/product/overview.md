@@ -1,13 +1,13 @@
 # Product Overview
 
 - Path: `ctx/docs/product/overview.md`
-- Changed: `20261019`
+- Changed: `20261020`
 
 ## Identity and Mission
 
 PDE Wire is an npm infrastructure package for Personal Digital Embassy. It gives developers of Gate, Desk and Office reusable, consistent implementations of PDE Wire v1 formats, cryptographic processing and protocol validation. It is a library, not a deployed PDE application.
 
-The human confirmed this package boundary on 2026-10-19. The root README supplies the existing scaffold identity and development baseline, but currently contains no fuller product description. [Sources](../architecture/sources.md) identify the upstream protocol authority.
+The human confirmed this package boundary on 2026-10-19. The root README supplies the public package overview and development baseline; the current bounded acceptance and API inventory live in this context. [Sources](../architecture/sources.md) identify the upstream protocol authority.
 
 ## Scope
 
@@ -16,7 +16,7 @@ The human confirmed this package boundary on 2026-10-19. The root README supplie
 - Reusable checks for versions, direction, context binding, correlation, replay, Snapshot representations and conservative time arithmetic where defined by Wire v1.
 - Contracts that allow host-supplied state and runtime capabilities without moving application authority into the library.
 
-These are accepted product responsibilities, not approved JavaScript signatures. [Design decisions](../architecture/decisions.md) recommend an implementation sequence and record approval gates; version `0.1.0` in the scaffold is not an implemented feature claim.
+These accepted responsibilities now have implemented, independently ACCEPTED JavaScript contracts through S6.2 in [decisions](../architecture/decisions.md). Version `0.1.0` alone proves neither feature coverage nor whole-network conformance. Actual host integration remains unqualified.
 
 Design priority is correctness and security → simplicity → rapid evolution → availability. Within these constraints, support independently evolving packages in application-owned modular monoliths. A shared library must reduce protocol mistakes without adding an authority service or making other PDE packages evolve in lockstep.
 

@@ -3,7 +3,7 @@
 - Path: `ctx/docs/code/overview.md`
 - Changed: `20261020`
 
-Current iteration statuses are recorded in [acceptance and next implementation](../architecture/decisions.md): S1–S5 are ACCEPTED within their bounded package scope. S6.1 Snapshot Comparison is implemented and awaiting independent audit. S6.2 Time Rules is implemented and awaiting independent audit. Host integration and full operational conformance remain unproven.
+Current iteration statuses are recorded in [acceptance and next implementation](../architecture/decisions.md): S1–S6.2 are independently ACCEPTED within their bounded package scope, including S6.1 Snapshot Comparison and S6.2 Time Rules. Host integration and full operational conformance remain unproven.
 
 Refines [architecture](../architecture/overview.md); describes conventions for the implemented [Raw boundary](raw.md), [twenty-two-kind Codec](codec.md), [Definition qualification](definition.md) and future capability modules.
 
@@ -18,19 +18,19 @@ Refines [architecture](../architecture/overview.md); describes conventions for t
 - Keep runtime effects and mutable state boundaries explicit. Never log raw invocation JWS, arguments/results, credentials or private keys as diagnostics.
 - Do not add wire defaults, acceptance coercion, silent unknown-field removal or message-controlled remote fetches.
 
-Use current version-matched upstream contracts before introducing actual TeqFW or crypto API calls. [Dependency candidates](../environment/dependencies.md) and [DI](di.md) record reviewed concrete proposals; the capability split, replaceable Crypto architecture and `Pde_Wire_` are accepted, while remaining detailed dependencies/exports/signatures retain their evidence gates; the twenty-two-kind Codec is implemented. See [testing](testing.md) and the [protocol verification specification](../verification/product/wire-conformance.md).
+Use current version-matched upstream contracts before introducing actual TeqFW or crypto API calls. [Dependencies](../environment/dependencies.md) and [DI](di.md) record the selected runtime pins and implemented bindings; the complete Codec, Crypto/Security and all nine Rules functions are independently ACCEPTED through S6.2. New changes and host/runtime qualification retain their evidence gates. See [testing](testing.md) and the [protocol verification specification](../verification/product/wire-conformance.md).
 
 ## Current Implementation Map
 
-Codec/Security/Rules and replaceable Crypto architecture are accepted. Raw parser selection and the twenty-two-kind Codec producers, /codec export and declarations are implemented. Remaining executable signatures, export/provider choices, optional generation and release readiness retain their evidence gates; local artifact distribution and GitHub-main development policy are selected directions.
+Codec/Security/Rules and replaceable Crypto architecture are accepted. Raw parser selection and the twenty-two-kind Codec producers, /codec export and declarations are implemented. Current executable signatures and export/provider choices are implemented and independently ACCEPTED through S6.2. Optional generation changes and release/runtime readiness retain their evidence gates; local artifact distribution and GitHub-main development policy are selected directions.
 Read [contracts](contracts.md) for exports, raw/parsed values, Codec/Security/provider/context/evidence DTOs and failures; [state/time](state-time.md) for pure transitions, atomic-use requirements, Snapshot comparison and integer time; [DI](di.md) for TeqFW composition and explicit host capabilities.
-The proposed source map has Codec, Security, Rules and Runtime/WebCrypto public modules with private adapters and any justified generated validators. The earlier structural source inventory is src/Internal/Raw.mjs, src/Internal/Communication.mjs, src/Internal/Logical.mjs, src/Internal/Json.mjs, src/Internal/Definition.mjs, src/Internal/Schema.mjs and src/Codec.mjs; Runtime/WebCrypto and Security are now implemented as described below. [Architecture decisions](../architecture/decisions.md) gates implementation and dependency changes.
+The implemented source map has Codec, Security, Rules and Runtime/WebCrypto public modules with private validation/JSON helpers. The earlier structural source inventory is src/Internal/Raw.mjs, src/Internal/Communication.mjs, src/Internal/Logical.mjs, src/Internal/Json.mjs, src/Internal/Definition.mjs, src/Internal/Schema.mjs and src/Codec.mjs; Runtime/WebCrypto, Security and Rules are now implemented as described below. [Architecture decisions](../architecture/decisions.md) gates implementation and dependency changes.
 The first strict Raw increment implements native ESM, mirrored unit tests, real DI integration and packed-consumer checks. The initial four-kind slice added root vocabulary and the public codec subpath;
 the Office connection/registry/signout, transit/preparation and final diagnostic/administrative expansions bring support to twenty-two kinds; the complete twelve-kind unsigned Logical union now shares /codec. S2 now exports the bounded Security capability described below. The manifest now records accepted Node >=24.0.0, Node 24 development types and Apache-2.0; root README and other protected files remain unchanged.
 
 ## Historical First Codec Increment
 
-This historical Codec foundation plan preceded the now-accepted Security and Rules increments below; signed message and session processing were subsequent work at that baseline. Step 1 (strict Raw) is complete. The Codec tasks complete structural step 2 and its artifact/DI/types/tests portions of steps 4–5. Communication structural coverage is complete; step 3 Definition qualification is implemented under the explicit Definition task. Preserve full future Security/Rules/provider draft scope without eagerly implementing it.
+This historical Codec foundation plan preceded the now-accepted Security and Rules increments below; signed message and session processing were subsequent work at that baseline. Step 1 (strict Raw) is complete. The Codec tasks complete structural step 2 and its artifact/DI/types/tests portions of steps 4–5. Communication structural coverage is complete; step 3 Definition qualification is implemented under the explicit Definition task. The later accepted Security/Rules/provider increments below supersede the historical missing-feature descriptions.
 
 1. Qualify the smallest strict Raw design from the [parser comparison](../environment/dependencies.md). Reject invalid UTF-8/BOM/JSON, duplicate decoded names, unpaired surrogates, unsafe numeric lexemes and explicit byte/depth/token/work ceilings before untrusted values reach state or execution. Preserve complete JSON and safe own-property materialization.
 2. **Completed communication structure:** all twenty-two normative cv:1 kinds with [exact fields/scalars](codec.md), synchronous encode/decode, real DI and independent consumer evidence. The final increment adds `office.not-forwarded`, `office.observation`, `communication.unsupported`, `admin.request`, `admin.evidence`, including closed conditional fields and primitive arrays. Maintain a per-kind normative constraint inventory; transit preserves opaque Compact strings byte-for-byte without verifying signatures. No transport handlers or administration effects follow from DTO support.
@@ -38,7 +38,7 @@ This historical Codec foundation plan preceded the now-accepted Security and Rul
 4. **Completed for this subset:** exact schemas.json/examples.json source snapshot, source manifest/license, implemented-only codec export/types. Carry the exact required normative resources with the reviewed manifest/license policy; no sibling source or runtime network/schema downloads. Export only implemented Codec types/functions with real `Pde_Wire_` metadata and usable public declarations; no placeholder Security/Crypto services.
 5. **Completed for Raw and twenty-two-kind Codec:** one test Composition Root, mirrored isolated unit tests, actual collaborators/producer lifetimes and installed strict NodeNext consumer. Definition coverage adds mirrored isolated tests and real meta-validator/installed-consumer checks. Use one test Composition Root and mirrored unit tests with explicit substitutions, real parser/Codec DI integration, deterministic positive/negative fixtures and ordinary strict NodeNext installed consumers. Verify actual packed namespace/artifact contents, npm addressing and missing bindings. Record only covered W01/W02/W04 and raw preparation for W03; D01/D02 retain host/projection and Snapshot obligations beyond Definition qualification, as specified under the [increment allocation](../verification/product/wire-conformance.md#increment-allocation-without-premature-conformance).
 
-At this Codec baseline, signed processing, Crypto/JCS and Rules comparisons were subsequent work; they are now implemented in S1–S5 below. Atomic replay reservation, session management, Invocation execution, OAuth2/MCP, real Office/Desk transport, persistent storage and full conformance remain host work. Do not grow this foundation into a generic validation/coordination framework. Exact parser/generation choices require the stated evidence; reviewed primary-source recommendations are not approvals.
+At this Codec baseline, signed processing, Crypto/JCS and Rules comparisons were subsequent work; they are now implemented through S6.2 below. Atomic replay reservation, session management, Invocation execution, OAuth2/MCP, real Office/Desk transport, persistent storage and full conformance remain host work. Do not grow this foundation into a generic validation/coordination framework. Exact parser/generation choices require the stated evidence; reviewed primary-source recommendations are not approvals.
 
 
 ## Historical First Logical Structural Increment
@@ -107,19 +107,19 @@ frozen replacements without retaining input or selecting a scope. No runtime
 imports, dependencies, storage, clock, locking or ingress coordinator are added.
 [Contracts](contracts.md#implemented-s4-rules-boundary) defines safe error classes;
 [state/time](state-time.md) separates arithmetic from host atomic reservation and
-invalidation/handoff. S5.1 adds handshake/session comparisons; S5.2 communication/result context is implemented; S6.1 Snapshot comparison is implemented; S6.2 time functions are implemented pending independent audit.
+invalidation/handoff. S5.1 adds handshake/session comparisons; S5.2 communication/result context is implemented; S6.1 Snapshot comparison is implemented; S6.2 time functions are independently ACCEPTED within their package scope.
 
 
 ## S5.1 Handshake and Session Context
 
-The S5.1 increment introduced four synchronous named Direct exports; S5.2 extends them to six. checkHandshakeContext compares
+The S5.1 increment brought the total to four synchronous named Direct exports; S5.2 brought it to six, and S6.1/S6.2 to nine. checkHandshakeContext compares
 one phase against explicit pending/approval/transcript data; checkSessionContext
 compares supported non-result established messages against a trusted session snapshot
 and authenticated delivery. Exact readonly unions and key pins live in types.d.ts;
 /rules declarations expose the functions without source analysis or transpilation.
 Successful checks return frozen signer/domain only and do not confer current authority,
 consume nonces, activate a session or reserve replay. S5.1 is independently ACCEPTED;
-S5.2 communication/result comparisons are implemented; S6.1 Snapshot comparison is implemented; S6.2 time arithmetic is implemented pending independent audit.
+S5.2 communication/result comparisons are implemented; S6.1 Snapshot comparison is implemented; S6.2 time arithmetic is independently ACCEPTED within its package scope.
 
 S5.2 adds checkCommunicationContext/checkResult in the same source module, declarations
 and mirrored Rules unit test. [Detailed DTOs and the complete fixed route matrix](context/communication-result.md)
@@ -129,7 +129,7 @@ manager, result manager, authority transition or new production dependency is ad
 
 ## Current Rules Surface
 
-Exactly nine synchronous named Direct exports are implemented: advanceReplay, allocateSequence, checkHandshakeContext, checkSessionContext, checkCommunicationContext, checkResult, compareSnapshot, deskTime and officeTime. The first six are independently accepted; S6.1 compareSnapshot and S6.2 deskTime/officeTime await independent audit. Their TeqFW names are Pde_Wire_Rules__ followed by the exact export name, without `$`; [DI](di.md) records each identifier. There is no default export.
+Exactly nine synchronous named Direct exports are implemented: advanceReplay, allocateSequence, checkHandshakeContext, checkSessionContext, checkCommunicationContext, checkResult, compareSnapshot, deskTime and officeTime. All nine are independently ACCEPTED within their agreed package scope. Their TeqFW names are Pde_Wire_Rules__ followed by the exact export name, without `$`; [DI](di.md) records each identifier. There is no default export.
 
 checkCommunicationContext returns undefined. checkResult returns a frozen wrapper retaining the original message: Desk evidence has signer desk/domain protocol; Office evidence has null signer/domain. This validates supplied original-attempt evidence, not a Tool Outcome or current authorization. The host guarantees VerifiedLogical provenance, authenticated transport and same-original-Office continuity across changing connection labels, then owns replay reservation and effects.
 
@@ -142,7 +142,7 @@ equal-revision publication equality alongside the hash; BigInt orders uint64 rev
 One linear merge yields sorted omitted Codes only for apply. No JCS, hashing, deep
 Definition validation, host identity choice, storage or Permission mutation is added.
 [State/time](state-time.md) specifies actions, safe DTO/storage checks and Gate atomicity.
-S6.2 deskTime/officeTime is implemented pending independent audit.
+S6.2 deskTime/officeTime is independently ACCEPTED within its package scope.
 
 
 ## S6.2 Conservative Time Rules
@@ -152,5 +152,5 @@ bounds from authenticated retained evidence and host-qualified local samples/bou
 All input millisecond values and output upper/limit values remain safe Number integers;
 rate components are bigint. Readonly declarations preserve the two-kind Office union.
 [State/time](state-time.md) owns equations and error policy.
-This completes the requested computational surface pending independent audit, with no
+This completes the requested independently ACCEPTED computational surface, with no
 host clocks, state/effects, deadline reset, time service or retry coordinator.
