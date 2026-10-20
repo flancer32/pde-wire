@@ -10,7 +10,7 @@ export interface Limits {
  * unavailability or permission to retry. SIGNATURE_INVALID requires reliable evidence
  * of a completed invalid-signature result; PROVIDER_UNAVAILABLE requires independent
  * evidence of provider failure or unavailability. */
-export type WireFailureCode = 'INVALID_INPUT' | 'MALFORMED' | 'UNSUPPORTED' | 'LIMIT_EXCEEDED' | 'VERIFICATION_FAILED' | 'SIGNATURE_INVALID' | 'PROVIDER_UNAVAILABLE' | 'CONTEXT_MISMATCH';
+export type WireFailureCode = 'INVALID_INPUT' | 'MALFORMED' | 'UNSUPPORTED' | 'LIMIT_EXCEEDED' | 'VERIFICATION_FAILED' | 'SIGNATURE_INVALID' | 'PROVIDER_UNAVAILABLE' | 'CONTEXT_MISMATCH' | 'REPLAY_REJECTED' | 'SEQUENCE_EXHAUSTED';
 /** Ordinary Error carrying a fixed code and bounded message. */
 export interface WireFailure extends Error {readonly code: WireFailureCode}
 /** Canonical scalar strings are checked at runtime; types do not confer authority. */
@@ -385,4 +385,24 @@ declare global {
     type Pde_Wire_ProtectedHeader = ProtectedHeader;
     type Pde_Wire_SignLogicalInput = SignLogicalInput;
     type Pde_Wire_VerifySignatureInput = VerifySignatureInput;
+}
+
+/** Caller-selected receive window; a computed replacement is not a replay reservation. */
+export interface ReplayState {readonly top: bigint; readonly bitmap: bigint}
+/** Caller-owned outgoing allocator. Null means exhausted; never reset under the same session. */
+export interface SequenceState {readonly next: bigint | null}
+export interface AllocatedSequence {readonly sequence: string; readonly state: SequenceState}
+export interface AdvanceReplayInput {readonly state: ReplayState; readonly sequence: string}
+export type AdvanceReplay = (input: AdvanceReplayInput) => ReplayState;
+export interface AllocateSequenceInput {readonly state: SequenceState}
+export type AllocateSequence = (input: AllocateSequenceInput) => AllocatedSequence;
+declare global {
+    type Pde_Wire_AdvanceReplayInput = AdvanceReplayInput;
+    type Pde_Wire_AllocateSequenceInput = AllocateSequenceInput;
+    type Pde_Wire_ReplayState = ReplayState;
+    type Pde_Wire_SequenceState = SequenceState;
+    type Pde_Wire_AllocatedSequence = AllocatedSequence;
+    type Pde_Wire_Rules__advanceReplay = AdvanceReplay;
+    type Pde_Wire_Rules__allocateSequence = AllocateSequence;
+    type Pde_Wire_Rules = {readonly advanceReplay: AdvanceReplay; readonly allocateSequence: AllocateSequence};
 }

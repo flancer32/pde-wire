@@ -195,7 +195,7 @@ verification target is [S2 contracts](../../code/contracts.md#implemented-s2-bou
 
 Installed-package and type tests qualify the published artifact surface and host DI
 composition; successful local checks do not establish full Wire v1 conformance.
-S3 general derivations/JCS, S4 state calculations and S5 trusted context remain deferred;
+S3 derivations/JCS and S4 state calculations are allocated below; S5 trusted context remains deferred;
 Person approval, current authority, replay reservation and effects remain host-owned.
 Run-specific outcomes and commit identities belong in ctx/agent, not this specification.
 
@@ -213,3 +213,23 @@ These are partial scenario allocations. Hashes prove matching inputs, not curren
 authority. No complete T/S/D/W/C group, entropy certification, full conformance or
 independent endpoint interoperability follows from this package's fixture results.
 Run evidence belongs in the S3 agent report; actual H/X/R remains deferred.
+
+
+## S4 Sequence and Replay Evidence Allocation
+
+| Obligation | Library arithmetic / bounded U/K evidence | Remaining authenticated selection and H/X/R work |
+| --- | --- | --- |
+| R01 | Exact 2,0,1 acceptance and duplicate rejection; independent bounded Set oracle with deterministic traces. | Actual once-only logical handling under correctly selected current state. |
+| R02 | Exact distance 255/256 and bitmap positions, bounded large jumps, 256-bit invariant and uint64 MAX. | Deployment resource policies, correct trusted scope and actual host window retention. |
+| R03 | Pure allocator boundary/uniqueness across successively returned states, MAX-once/exhaustion; inputs untouched. | DEFERRED: 64-way actual multiworker reservation, sender serialization, atomic commit and handoff against invalidation. No complete R03 claim. |
+| R04 | Real Security verifies signatures and Logical structure before the test host calls Rules; invalid MAX signature, malformed seq and unsupported lv calculate no proposal. | S5/current context/authority and actual production ingress ordering. |
+| R05–R08 | Documented state-loss, reconnect, retained original-window and epoch/continuity obligations only. | DEFERRED: actual restart/rollback/invalidation, transport reconnect, bounded result-only handling, deletion, qualified clocks and suspension. |
+
+Three distinct levels must remain visible: (1) S4 library arithmetic, (2) authenticated
+and context-correct selection through Security/S5 and the host, (3) actual atomic
+commit and handoff in Gate/Desk integration. A pure replay transition is not a replay
+reservation. Test-local fake state/order cannot prove concurrency, session lifecycle,
+absence of races or at-most-once execution. Only advanceReplay/allocateSequence are
+implemented Rules functions; all context, Snapshot comparison and time work remains
+unimplemented. Installed artifact tests qualify Direct exports and declarations,
+not full Wire v1 conformance. Actual run outcomes belong in ctx/agent.

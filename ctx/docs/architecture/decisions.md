@@ -13,7 +13,7 @@
 | A4 | Invocation budget starts at normalized Gate Core entry before Core checks/async work; pre-entry external authentication/parsing excluded. All later Core work/Timeout determination/preparation counts. This is already accepted upstream, not awaiting approval. |
 | A5 | No automatic Invocation retry/alternate route/queue; current Desk authority survives neither revocation nor deletion merely because Admission occurred. Timely admitted continuation and bounded original-result exceptions remain required. Account deletion blocks Gate results. |
 | A6 | TeqFW first-party modular monoliths with native ESM, explicit injection, application-owned Composition Roots; independent implementations interoperate through Wire, without npm/TeqFW adoption. Correctness/security → simplicity → rapid evolution → availability. |
-| A7 | Strict Raw, all twenty-two Communication and twelve Logical structures, Definition qualification, S1/S1.1 Crypto and S2/S3 Security are implemented in the bounded increments below; Rules and S4/S5 remain future scope. Accepted capability architecture is distinct from implementation evidence. |
+| A7 | Strict Raw, all twenty-two Communication and twelve Logical structures, Definition qualification, S1/S1.1 Crypto and S2/S3 Security are implemented in the bounded increments below; S4 Rules replay/allocation calculations are implemented; S5/S6 and remaining Rules functions remain future scope. Accepted capability architecture is distinct from implementation evidence. |
 | A8 | Node >=24.0.0, stable native APIs, ESM and Web Crypto; no obsolete-runtime compatibility pipeline/fallback. Development Node declarations use major 24. |
 | A9 | All ordinary first-party modules use TeqFW DI for internal, npm and provider dependencies; static imports only at application Composition Roots. No second dependency mechanism. |
 | A10 | Pure utility named exports have no redundant default-object duplicates. Dependency-bearing functions use supported injected producers, not classes solely for DI. |
@@ -288,3 +288,25 @@ Derivations acquire no authority or storage. Current pending approval/Mount/sess
 nonce consumption, replay, Grants, revision application, timers and execution stay
 with their existing owners and future increments. S3 is a review candidate, not
 independently accepted and not full PDE Wire v1 conformance.
+
+
+## Implemented Decision: S4 Rules Sequence and Replay
+
+The explicit S4 task accepts S3 and previous increments and authorizes exactly
+advanceReplay and allocateSequence in a single dependency-free src/Rules.mjs.
+They are synchronous named Direct exports through /rules and rules.d.mts, without
+factory, default collection, __deps__, new dependency or application-state owner.
+State wrappers and BigInt invariants are checked at this local API boundary;
+canonical uint64 sequence strings are parsed exactly. Large jumps evict at 256 bits.
+MAX allocation returns exhausted null state and never wraps. Safe errors add
+REPLAY_REJECTED and SEQUENCE_EXHAUSTED while preserving existing codes.
+
+Pure frozen replacements are proposals. The host selects the exact directional,
+type-inferred domain and preserves/atomically commits state against invalidation
+and logical handoff. Losing state invalidates the associated session; transport
+reconnect cannot reset counters. Independent worker locks are insufficient for
+shared state; retained result-only contexts reuse their original receive windows.
+Library arithmetic tests, authenticated/context-correct selection and real atomic
+commit/handoff are separate evidence levels. No R03 or host lifecycle conformance
+follows from deterministic math or test-local ordering. S5/S6 remain unimplemented.
+The result requires a separate architectural/code audit; S4 is not independently accepted.

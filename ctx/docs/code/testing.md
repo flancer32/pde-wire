@@ -315,3 +315,37 @@ representative negatives, while preserving all existing consumer checks. Strict
 NodeNext checks distinguish session public JWKs from authorization thumbprints.
 Both full Node 24.0.0 and current available 24.x pipelines remain required.
 Nonce sampling checks allocations/representation, never certifies deployment entropy.
+
+
+## S4 Rules Evidence
+
+src/Rules.mjs maps to test/unit/Rules.test.mjs with no exclusions. Tests resolve
+Pde_Wire_Rules and both named functions through the existing Composition Root,
+asserting exact namespace identity and absence of default/__deps__/future exports.
+R01 and R02 assert every bitmap bit, duplicates, distance 255/256 and untouched
+inputs. Boundaries cover shifts 1/255/256/257, 0-to-MAX, full-window masking,
+all historical top<255 ranges, invalid descriptor/prototype/type/state cases,
+canonical uint64 syntax, MAX-once allocation/exhaustion and successive allocations.
+Frozen records, fresh identities, safe errors, no hooks and independent caller
+scopes are checked directly on BigInt values.
+
+A separate test-only bounded Set oracle retains accepted numeric values rather
+than computing bitmap shifts. Deterministic increasing/decreasing/out-of-order,
+duplicate/eviction/large-jump/near-MAX traces and seeded mixed traces compare every
+accepted/rejected transition and exact retained set. No production fuzzing or
+history registry is involved.
+
+Integration uses actual S3 Security and real signatures before invoking Rules:
+valid authenticated seq, signed MAX jump, invalid signature, signed malformed seq
+and unsupported lv. Failed verification yields no state proposal/calculation.
+This harness demonstrates caller ordering, not current-context correctness or
+multiworker atomicity. S5 and actual host checks remain required.
+
+The installed artifact adds exactly src/Rules.mjs and rules.d.mts to its inventory.
+A fresh npm host imports /rules, resolves all three actual TeqFW Direct identities,
+runs R01/R02 and MAX allocation/exhaustion, checks frozen outputs/nonmutation and
+compiles strict NodeNext readonly/synchronous/function types. Existing Codec,
+Crypto and Security checks remain. Both actual Node 24.0.0 and current Node 24.x
+must execute the package consumer; no checkout links or sibling dependencies qualify.
+Run evidence belongs in the S4 agent report. R03 atomic reservations and R05–R08
+lifecycle guarantees require actual Gate/Desk integration; S4 arithmetic cannot pass them.

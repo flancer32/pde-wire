@@ -15,7 +15,7 @@ test('packed artifact works in an independent installed host with strict NodeNex
     try {
         const [packed] = JSON.parse(run('npm', ['pack', '--json', '--ignore-scripts', '--pack-destination', temporary], repo));
         assert.deepEqual(packed.files.map(file => file.path).sort(),
-            ['CHANGELOG.md', 'LICENSE', 'README.md', 'codec.d.mts', 'crypto-webcrypto.d.mts', 'package.json', 'resources/json-schema-2020-12/LICENSE', 'resources/json-schema-2020-12/source.json', 'src/Codec.mjs', 'src/Runtime/WebCrypto.mjs', 'src/Security.mjs', 'security.d.mts',
+            ['CHANGELOG.md', 'LICENSE', 'README.md', 'codec.d.mts', 'crypto-webcrypto.d.mts', 'package.json', 'resources/json-schema-2020-12/LICENSE', 'resources/json-schema-2020-12/source.json', 'src/Codec.mjs', 'src/Runtime/WebCrypto.mjs', 'src/Security.mjs', 'security.d.mts', 'src/Rules.mjs', 'rules.d.mts',
                 'src/Internal/Communication.mjs', 'src/Internal/Definition.mjs', 'src/Internal/Json.mjs', 'src/Internal/Logical.mjs', 'src/Internal/Raw.mjs', 'src/Internal/Schema.mjs', 'types.d.ts'].sort());
         await fs.writeFile(path.join(temporary, 'package.json'), JSON.stringify({name: 'pde-wire-independent-consumer', version: '1.0.0', private: true, type: 'module'}));
         const output = run('npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund',
@@ -37,6 +37,7 @@ test('packed artifact works in an independent installed host with strict NodeNex
         assert.match(current, /Installed Crypto consumer passed/);
         assert.match(current, /Installed Security consumer passed/);
         assert.match(current, /Installed S3 derivations passed/);
+        assert.match(current, /Installed S4 Rules passed/);
         assert.match(current, /Installed Codec consumer passed/);
         assert.match(current, /Installed complete 22-kind communication consumer passed/);
         assert.match(current, /Installed stabilization regressions passed/);
@@ -58,6 +59,7 @@ test('packed artifact works in an independent installed host with strict NodeNex
             assert.match(minimum, /Installed Crypto consumer passed on v24\.0\.0/);
             assert.match(minimum, /Installed Security consumer passed on v24\.0\.0/);
             assert.match(minimum, /Installed S3 derivations passed on v24\.0\.0/);
+            assert.match(minimum, /Installed S4 Rules passed on v24\.0\.0/);
             assert.match(minimum, /Installed Codec consumer passed on v24\.0\.0/);
             assert.match(minimum, /Installed complete 22-kind communication consumer passed/);
             assert.match(minimum, /Installed stabilization regressions passed/);

@@ -432,3 +432,40 @@ derived.readings.g1Ms = 0;
 // @ts-expect-error No generic caller-selected domain API.
 securityService.hashDomain('arbitrary', {});
 void [sessionDerivation, authorizationDerivation, snapshotDerivation, nonceValue];
+
+import type {ReplayState, SequenceState, AllocatedSequence, AdvanceReplay, AllocateSequence} from '@flancer32/pde-wire';
+import {advanceReplay, allocateSequence} from '@flancer32/pde-wire/rules';
+import * as rules from '@flancer32/pde-wire/rules';
+const advance: AdvanceReplay = advanceReplay;
+const allocate: AllocateSequence = allocateSequence;
+const replayState: ReplayState = advance({state: {top: -1n, bitmap: 0n}, sequence: '0'});
+const sequenceState: SequenceState = {next: 0n};
+const allocated: AllocatedSequence = allocate({state: sequenceState});
+const directAdvance: Pde_Wire_Rules__advanceReplay = rules.advanceReplay;
+const directAllocate: Pde_Wire_Rules__allocateSequence = rules.allocateSequence;
+const directNamespace: Pde_Wire_Rules = rules;
+const replayCode: WireFailureCode = 'REPLAY_REJECTED';
+const exhaustedCode: WireFailureCode = 'SEQUENCE_EXHAUSTED';
+// @ts-expect-error Canonical wire sequence input is a string.
+advance({state: replayState, sequence: 0n});
+// @ts-expect-error Replay fields use BigInt.
+advance({state: {top: 0, bitmap: 1n}, sequence: '0'});
+// @ts-expect-error Allocator state uses BigInt or null, never a wire string.
+allocate({state: {next: '0'}});
+// @ts-expect-error Replay state fields are readonly.
+replayState.bitmap = 0n;
+// @ts-expect-error Allocated records and their state are readonly.
+allocated.state.next = 0n;
+// @ts-expect-error Sequence is readonly.
+allocated.sequence = '0';
+// @ts-expect-error Rules is synchronous, never a Promise.
+const promise: Promise<ReplayState> = replayState;
+// @ts-expect-error S5 is not exported.
+rules.checkSessionContext;
+// @ts-expect-error S6 is not exported.
+rules.deskTime;
+// @ts-expect-error No default runtime aggregator.
+rules.default;
+// @ts-expect-error Pure functions have no producer metadata.
+rules.__deps__;
+void [allocated, directAdvance, directAllocate, directNamespace, replayCode, exhaustedCode, promise];

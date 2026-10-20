@@ -13,12 +13,13 @@ Namespace matching uses the longest prefix, converts remaining underscore-separa
 
 ## Implemented and Proposed Tokens and Exports
 
-The selected prefix is `Pde_Wire_`. Installed metadata uses `teqfw.fw.di.namespaces:[{prefix:'Pde_Wire_',path:'src',ext:'.mjs'}]` for Raw, Codec, Communication, Logical, Json, Definition, Schema, Runtime/WebCrypto and Security. The Codec slice adds the public codec subpath; root remains type-only; /crypto/webcrypto and /security are implemented; Rules remains absent.
+The selected prefix is `Pde_Wire_`. Installed metadata uses `teqfw.fw.di.namespaces:[{prefix:'Pde_Wire_',path:'src',ext:'.mjs'}]` for Raw, Codec, Communication, Logical, Json, Definition, Schema, Runtime/WebCrypto, Security and Rules. The Codec slice adds the public codec subpath; root remains type-only; /crypto/webcrypto and /security are implemented; S4 Rules is implemented with Direct exports.
 
 | Identifier | Resolution and use |
 | --- | --- |
-| `Pde_Wire_Rules` | Direct namespace of dependency-free named pure functions. No default collection. |
-| `Pde_Wire_Rules__advanceReplay` | Direct named function; no invocation during injection. |
+| `Pde_Wire_Rules` | Implemented Direct namespace of dependency-free named pure functions. No default collection. |
+| `Pde_Wire_Rules__advanceReplay` | Implemented Direct named function; no invocation during injection. |
+| `Pde_Wire_Rules__allocateSequence` | Implemented Direct named function; no invocation during injection. |
 | `Pde_Wire_Codec__decodeCommunication$` | Implemented named producer returning the synchronous twenty-two-kind decode function with Raw/Communication injected. |
 | `Pde_Wire_Codec__encodeCommunication$` | Implemented named producer returning the synchronous twenty-two-kind encode function with Communication injected. |
 | `Pde_Wire_Codec__decodeLogical$` | Implemented named producer returning the synchronous twelve-kind unsigned payload decoder, with Raw$/Internal_Logical$ injected. |
@@ -33,7 +34,7 @@ The selected prefix is `Pde_Wire_`. Installed metadata uses `teqfw.fw.di.namespa
 Pure Rules functions require no producer metadata. Codec's exported producer is distinct from its returned callable: consumers inject the `$` product rather than calling a namespace producer as a decoder. This avoids a default object and leaves the pure call signatures unchanged. Do not turn pure functions into classes or add duplicate convenience exports.
 
 ```js
-// Proposed host component using future Security/Rules; not a Composition Root.
+// Illustrative host component; Security and the two S4 Rules calculations exist.
 export const __deps__ = {
     default: {
         security: 'Pde_Wire_Security$',
@@ -69,6 +70,8 @@ export const __deps__ = {
         raw: 'Pde_Wire_Internal_Raw$',
         decodeLogical: 'Pde_Wire_Codec__decodeLogical$',
         encodeLogical: 'Pde_Wire_Codec__encodeLogical$',
+        logical: 'Pde_Wire_Internal_Logical$',
+        jcs: 'npm:canonicalize__default',
     },
 };
 ```
@@ -194,7 +197,20 @@ Root types distinguish SecurityProducer/SecurityDependencies from the Security p
 Pde_Wire_Security is the product alias and Pde_Wire_Security__Producer is the producer.
 The sole Composition Root resolves real collaborators for integration and installed
 consumers, and registers explicit collaborator substitutions for Security unit tests.
-S3 implements the six derivations on the same product; Rules remains absent.
+S3 implements the six derivations on the same product; S4 Rules is implemented with Direct exports.
 Internal/Logical exposes private validateSnapshot and validateAuthorization methods.
 Snapshot shares Definition qualification with publication; authorization reuses the
 existing scalar/Code checks. No new public subpath or generic validation service exists.
+
+
+## S4 Rules Direct Resolution
+
+Pde_Wire_Rules returns the actual ESM namespace, whose only exports are advanceReplay
+and allocateSequence. Pde_Wire_Rules__advanceReplay and
+Pde_Wire_Rules__allocateSequence return those same functions unchanged. Use no `$`:
+these functions perform a synchronous calculation when the host explicitly calls
+them, rather than producing another injected function. No __deps__ metadata exists.
+The /rules import selects that same module through the public package export;
+there is no runtime root aggregator. No new Container policy or dependency is needed.
+The existing single Composition Root verifies all three Direct identities locally
+and from the independently installed npm artifact.

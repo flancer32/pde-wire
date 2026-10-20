@@ -21,7 +21,8 @@
     "LICENSE",
     "resources/json-schema-2020-12",
     "crypto-webcrypto.d.mts",
-    "security.d.mts"
+    "security.d.mts",
+    "rules.d.mts"
   ],
   "engines": {
     "node": ">=24.0.0"
@@ -54,6 +55,10 @@
     "./security": {
       "types": "./security.d.mts",
       "import": "./src/Security.mjs"
+    },
+    "./rules": {
+      "types": "./rules.d.mts",
+      "import": "./src/Rules.mjs"
     }
   },
   "teqfw": {

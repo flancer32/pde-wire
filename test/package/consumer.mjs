@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {compose} from './Composition.mjs';
 import * as codec from '@flancer32/pde-wire/codec';
+import * as rules from '@flancer32/pde-wire/rules';
 
 const root = process.cwd();
 const container = await compose({appRoot: root});
@@ -30,7 +31,7 @@ for (const text of ['{"a":1,"a":2}', '{"a":1,"\\u0061":2}', '9.007199254740993e1
 assert.throws(() => raw.parse({bytes: new Uint8Array([0xff]), limits}), {code: 'MALFORMED'});
 assert.throws(() => raw.parse({bytes: new TextEncoder().encode('[[]]'), limits: {...limits, maxDepth: 1}}), {code: 'LIMIT_EXCEEDED'});
 for (const subpath of ['src/Internal/Raw.mjs', 'Internal/Raw', 'Internal/Communication', 'Internal/Logical', 'src/Internal/Logical.mjs', 'logical', 'src/Codec.mjs', 'package.json',
-    'security/internal', 'src/Security.mjs', 'rules', 'crypto', 'src/Runtime/WebCrypto.mjs', 'crypto/webcrypto/internal']) {
+    'security/internal', 'src/Security.mjs', 'src/Rules.mjs', 'rules/internal', 'crypto', 'src/Runtime/WebCrypto.mjs', 'crypto/webcrypto/internal']) {
     await assert.rejects(import(`@flancer32/pde-wire/${subpath}`), {code: 'ERR_PACKAGE_PATH_NOT_EXPORTED'});
 }
 await assert.rejects(import('@flancer32/pde-wire'), {code: 'ERR_PACKAGE_PATH_NOT_EXPORTED'});
@@ -550,3 +551,38 @@ await assert.rejects(security.snapshotDigest({snapshot: {...snapshotInput, extra
 const nonce1 = await security.nonce(), nonce2 = await security.nonce(); assert.notEqual(nonce1, nonce2);
 assert.equal(Buffer.from(nonce1, 'base64url').length, 32); assert.match(nonce1, /^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/);
 console.log(`Installed S3 derivations passed on ${process.version}; canonicalize 5.1.0, exact JCS/session/authorization/Snapshot fixtures`);
+
+// The installed package supplies Direct exports; no producer or collaborator lookup.
+const directRules = await container.get('Pde_Wire_Rules');
+assert.deepEqual(Object.keys(rules).sort(), ['advanceReplay', 'allocateSequence']);
+assert.equal(directRules, rules);
+assert.equal(await container.get('Pde_Wire_Rules__advanceReplay'), rules.advanceReplay);
+assert.equal(await container.get('Pde_Wire_Rules__allocateSequence'), rules.allocateSequence);
+let replay = {top: -1n, bitmap: 0n};
+for (const [sequence, bitmap] of [['2', 1n], ['0', 5n], ['1', 7n]]) {
+    const before = {...replay}, supplied = replay;
+    replay = rules.advanceReplay({state: supplied, sequence});
+    assert.deepEqual(supplied, before); assert.notEqual(replay, supplied);
+    assert(Object.isFrozen(replay)); assert.deepEqual(replay, {top: 2n, bitmap});
+}
+assert.throws(() => rules.advanceReplay({state: replay, sequence: '1'}), {code: 'REPLAY_REJECTED'});
+assert.deepEqual(replay, {top: 2n, bitmap: 7n});
+const top257 = rules.advanceReplay({state: {top: -1n, bitmap: 0n}, sequence: '257'});
+assert.deepEqual(top257, {top: 257n, bitmap: 1n});
+const boundary = rules.advanceReplay({state: top257, sequence: '2'});
+assert.deepEqual(boundary, {top: 257n, bitmap: (1n << 255n) | 1n});
+for (const sequence of ['1', '0']) assert.throws(() => rules.advanceReplay({state: boundary, sequence}), {code: 'REPLAY_REJECTED'});
+const near = rules.advanceReplay({state: boundary, sequence: '256'});
+assert.deepEqual(near, {top: 257n, bitmap: (1n << 255n) | 3n});
+assert.throws(() => rules.advanceReplay({state: near, sequence: '256'}), {code: 'REPLAY_REJECTED'});
+assert.deepEqual(top257, {top: 257n, bitmap: 1n}); assert(Object.isFrozen(boundary));
+const maxCounter = (1n << 64n) - 1n, allocator = {next: maxCounter};
+const last = rules.allocateSequence({state: allocator});
+assert.deepEqual(last, {sequence: '18446744073709551615', state: {next: null}});
+assert(Object.isFrozen(last)); assert(Object.isFrozen(last.state));
+assert.notEqual(last.state, allocator); assert.deepEqual(allocator, {next: maxCounter});
+assert.throws(() => rules.allocateSequence({state: last.state}), {code: 'SEQUENCE_EXHAUSTED'});
+assert.deepEqual(last.state, {next: null});
+assert.deepEqual(rules.advanceReplay({state: {top: 0n, bitmap: 1n}, sequence: maxCounter.toString()}),
+    {top: maxCounter, bitmap: 1n});
+console.log(`Installed S4 Rules passed on ${process.version}`);

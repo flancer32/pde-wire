@@ -78,10 +78,10 @@ The explicit S2 instruction accepts the prior Codec/S1/S1.1 work and authorizes
 src/Security.mjs, /security and security.d.mts. The S2 operations signLogical and verifySignature
 are implemented. [Contracts](contracts.md#implemented-s2-boundary) owns validation,
 identity, byte preservation and result/error semantics; [DI](di.md#s2-security-product)
-owns the exact four dependencies. The accepted Crypto/Raw/Logical implementations
+owns the current dependency set, including the two S3 additions. The accepted Crypto/Raw/Logical implementations
 are reused unchanged. No new dependency or generic canonicalization is introduced.
 VerifiedLogical establishes signature possession and structural validity only.
-S3 derivations are implemented below; S4 replay calculations and S5 context/authority checks remain future;
+S3 derivations and S4 replay/allocation calculations are implemented below; S5 context/authority checks remain future;
 hosts retain Person approval, current Grants, session and execution authority.
 
 
@@ -92,4 +92,18 @@ snapshotDigest and nonce to the preserved S2 methods. Exact canonicalize 5.1.0 i
 injected for qualified RFC 8785 data; existing Logical validation is reused privately.
 Hashes identify cryptographic inputs only. Session activation, approval records,
 current Grants, replay, persistence, transport and execution remain host-owned.
-The explicit S3 task accepts S2; S3 remains a candidate for separate architectural review.
+The explicit S4 task accepts S3 and previous increments; S4 requires separate architectural/code review.
+
+
+## S4 Rules Sequence and Replay
+
+src/Rules.mjs is one dependency-free module with exactly two synchronous named
+functions, advanceReplay and allocateSequence. /rules and rules.d.mts expose the
+same Direct functions. No other production runtime is changed in this increment.
+BigInt arithmetic validates uint64 values and the complete 256-bit bitmap invariants,
+with a bounded eviction branch for large jumps. Pure calculations return fresh
+frozen replacements without retaining input or selecting a scope. No runtime
+imports, dependencies, storage, clock, locking or ingress coordinator are added.
+[Contracts](contracts.md#implemented-s4-rules-boundary) defines safe error classes;
+[state/time](state-time.md) separates arithmetic from host atomic reservation and
+invalidation/handoff. Remaining context, Snapshot and time functions are unimplemented.

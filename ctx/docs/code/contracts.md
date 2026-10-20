@@ -3,7 +3,7 @@
 - Path: `ctx/docs/code/contracts.md`
 - Changed: `20261020`
 
-**Accepted capability architecture:** Codec, Security, Rules and a replaceable Crypto provider. **S1 Crypto:** the WebCrypto producer preserves indeterminate verification failures under the approved S1.1 decision below. **S2/S3 Security:** `/security` implements JWS signing/verification and six deterministic derivations. The explicit S3 task accepts S2, S1/S1.1 and the complete structural Codec. **Remaining detailed executable proposals:** future signatures, provider requirements, exports and dependency details below retain their own approval gates; see [A12](../architecture/decisions.md). The [Raw contract](raw.md), [Definition contract](definition.md) and [structural Codec contract](codec.md) are implemented, including their types and INVALID_INPUT/MALFORMED/UNSUPPORTED/LIMIT_EXCEEDED codes. The complete twelve-kind SupportedLogicalMessage union is implemented; Rules remains proposed; S2 VerifiedLogical and the S3 derivations are implemented. Read [architecture](../architecture/structure.md) and [state/time contracts](state-time.md) together. Wire shapes remain upstream-owned.
+**Accepted capability architecture:** Codec, Security, Rules and a replaceable Crypto provider. **S1 Crypto:** the WebCrypto producer preserves indeterminate verification failures under the approved S1.1 decision below. **S2/S3 Security:** `/security` implements JWS signing/verification and six deterministic derivations. The explicit S4 task accepts S3, S2, S1/S1.1 and the complete structural Codec. **Remaining detailed executable proposals:** future signatures, provider requirements, exports and dependency details below retain their own approval gates; see [A12](../architecture/decisions.md). The [Raw contract](raw.md), [Definition contract](definition.md) and [structural Codec contract](codec.md) are implemented, including their types and INVALID_INPUT/MALFORMED/UNSUPPORTED/LIMIT_EXCEEDED codes. The complete twelve-kind SupportedLogicalMessage union is implemented; S4 replay/allocation calculations are implemented; remaining Rules functions are proposed; S2 VerifiedLogical and the S3 derivations are implemented. Read [architecture](../architecture/structure.md) and [state/time contracts](state-time.md) together. Wire shapes remain upstream-owned.
 
 ## Validation Boundaries
 
@@ -17,11 +17,11 @@ Do not apply those closed protocol schemas to arbitrary trusted internal JavaScr
 | --- | --- |
 | `@flancer32/pde-wire/codec` | Implemented named DI producers `decodeCommunication`, `encodeCommunication` for twenty-two communication kinds; implemented `checkDefinition`; `decodeLogical`/`encodeLogical` for all twelve logical kinds; no default export. |
 | `@flancer32/pde-wire/security` | Implemented default DI producer `Security`; its frozen product implements exactly the eight operations below. |
-| `@flancer32/pde-wire/rules` | Proposed named dependency-free pure functions in this document and [state/time](state-time.md); no default export. |
+| `@flancer32/pde-wire/rules` | Implemented named synchronous Direct functions advanceReplay and allocateSequence; remaining [state/time](state-time.md) and context/evidence functions are proposed. No default export. |
 | `@flancer32/pde-wire/crypto/webcrypto` | Implemented default DI producer `WebCrypto`; Ambiguous verification rejects with VERIFICATION_FAILED under accepted S1.1. |
 | `@flancer32/pde-wire` | Type-only named exports through the canonical root type map; no aggregate runtime that eagerly imports providers. |
 
-The implemented /codec path maps to `src/Codec.mjs` with `codec.d.mts` declarations. Security maps to src/Security.mjs with security.d.mts; WebCrypto maps to src/Runtime/WebCrypto.mjs with crypto-webcrypto.d.mts. Rules remains absent. Do not publish wildcard internal paths. Future subpaths must verify usable declaration resolution, while keeping root `types.d.ts` canonical; do not point every differently shaped subpath at an unrelated shared declaration merely to suppress checker errors.
+The implemented /codec path maps to `src/Codec.mjs` with `codec.d.mts` declarations. Security maps to src/Security.mjs with security.d.mts; WebCrypto maps to src/Runtime/WebCrypto.mjs with crypto-webcrypto.d.mts. Rules maps to src/Rules.mjs with rules.d.mts and exactly two named functions. Do not publish wildcard internal paths. Future subpaths must verify usable declaration resolution, while keeping root `types.d.ts` canonical; do not point every differently shaped subpath at an unrelated shared declaration merely to suppress checker errors.
 Types will include `JsonValue`, `LogicalMessage`, `CommunicationMessage`, `VerifiedLogical`, `PublicJwk`, `Limits`, `WireFailure`, `Crypto`, context/state/time DTOs and service aliases. Message unions mirror the pinned schemas without recreating a normative schema language. types.d.ts implements JsonValue, Limits, WireFailure, exact four-kind ChannelCommunicationMessage, seven-kind OfficeCommunicationMessage,
 twenty-two-kind SupportedCommunicationMessage, twelve-kind SupportedLogicalMessage, SessionHello/SessionChallenge/SessionConfirm/TrustAcceptance, PublicJwk, Counter, MountView, Code/Origin and distinct Codec producer/product types. SupportedCommunicationMessage covers the complete normative communication union; LogicalMessage and future capability types are not exported as placeholders.
 DecodeCommunication now returns SupportedCommunicationMessage; consumers previously
@@ -149,7 +149,7 @@ crypto.randomBytes({length}); // Uint8Array; nonce caller requests exactly 32
 JOSE provider binds exact `algorithms:['Ed25519']`, uses explicit key imports, no arbitrary resolver, returns raw verified payload. Security owns strict profile checks independently. Provider key import may be internally cached only by exact full immutable public key and provider instance, never by unverified kid/account; private handles have no global cache. No app/session authority is stored in provider caches.
 WebCrypto producer inputs are `{webCrypto, jose}`: the host supplies a qualified Crypto object and the selected JOSE module namespace. Security sees only the injected Crypto contract. The first-party JOSE adapter specifically requires webCrypto to be the current globalThis.crypto object: reviewed jose 6.2.12 uses the runtime global crypto.subtle and offers no arbitrary SubtleCrypto injection parameter. Reject a mismatch with UNSUPPORTED; never replace globals or claim JOSE is using a supplied independent provider. Custom hardware/alternate crypto uses a different Crypto implementation. Source modules perform no capability capture at import time. SHA-256 uses subtle.digest, Ed25519 through JOSE, randomness through getRandomValues. No custom primitive/ECDH/encryption/key derivation/rotation. Constructing a provider is no clock qualification.
 
-## Rules: Context and Evidence
+## Rules: Proposed Context and Evidence (S5, Unimplemented)
 
 ```js
 checkHandshakeContext({record, pending, delivery}); // -> {signer, domain:null|'protocol'}
@@ -238,7 +238,7 @@ Upstream [issue #908](https://github.com/panva/jose/issues/908) is not claimed r
 Future supported JOSE behavior may improve classification without changing Crypto.
 No custom or additional verification operation diagnoses the lost distinction.
 Successful signature verification establishes no approval, trust, session, replay
-acceptance or authorization. Rules remains unimplemented; S2/S3 Security and JCS are described above.
+acceptance or authorization. S4 replay/allocation arithmetic is implemented; context checks remain unimplemented; S2/S3 Security and JCS are described above.
 
 
 ## Implemented S3 Derivation Boundary
@@ -275,3 +275,30 @@ existing Logical scalar checks, without a fabricated envelope or silent sorting.
 Approval fingerprints do not certify approval existence, validity or current Grants.
 nonce asks Crypto.randomBytes for exactly 32 bytes and validates the ordinary detached
 nonshared/nonresizable byte result; it stores no nonce history or fallback entropy.
+
+
+## Implemented S4 Rules Boundary
+
+`/rules` exports exactly synchronous `advanceReplay({state,sequence})` and
+`allocateSequence({state})`; no default, factory, producer metadata or collaborators.
+Root types define ReplayState, SequenceState, AllocatedSequence, both input records
+and callable types. [State/time](state-time.md#replay-and-sequence) owns the exact
+bitmap/uint64 invariants and host obligations. Both methods return fresh frozen
+records, including the nested allocator state, and never change supplied state.
+
+All wrappers/states must be closed plain/null-prototype records of own enumerable
+data properties; missing, extra, hidden, symbol, accessor and custom-prototype
+members fail INVALID_INPUT without invoking submitted getters or hooks. Invalid
+BigInt state types/ranges/invariants also fail INVALID_INPUT. State is validated
+before the sequence. A present sequence of any non-string type, noncanonical decimal
+or value above uint64 fails MALFORMED; missing/accessor sequence is an API descriptor
+error. Duplicate/outside-window sequences fail REPLAY_REJECTED. Null next fails
+SEQUENCE_EXHAUSTED. Errors are ordinary Error objects with a code and fixed bounded
+`Wire rules: <code>` message; no input/state/native cause is included.
+Trusted local callers must not supply hostile Proxies, as at other Wire boundaries.
+
+These calculations select no session, role or domain and establish no authenticity,
+current applicability, replay reservation or effective state change. Hosts preserve,
+select, serialize and commit the correct state; reusing an old supplied state can
+repeat a proposal. S5 context/evidence, Snapshot comparison and S6 time calculations
+remain proposed and absent from the runtime.

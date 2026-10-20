@@ -1,38 +1,58 @@
-# Proposed State and Time Calculations
+# State and Time Calculations
 
 - Path: `ctx/docs/code/state-time.md`
 - Changed: `20261020`
 
-**PROPOSED — awaiting human architectural approval.** These synchronous Rules exports refine [state ownership](../architecture/structure.md), using the value/error policy in [contracts](contracts.md). They perform no reads, writes, locking, clock sampling, timers or execution. All local state is host-owned, including its serialization format.
+**S4 implemented:** advanceReplay and allocateSequence. Remaining context, Snapshot and time functions are **PROPOSED / UNIMPLEMENTED**. These synchronous Rules calculations refine [state ownership](../architecture/structure.md), using the value/error policy in [contracts](contracts.md). They perform no reads, writes, locking, clock sampling, timers or execution. All local state is host-owned, including its serialization format.
 
 ## Replay and Sequence
+
+Implemented named Direct exports in src/Rules.mjs, published through /rules and rules.d.mts. No collaborators, default export or producer metadata.
 
 ```js
 advanceReplay({state, sequence}); // -> ReplayState, or REPLAY_REJECTED
 allocateSequence({state}); // -> {sequence:string, state:SequenceState}
 ```
 
-`ReplayState = {top:bigint, bitmap:bigint}`: initial `{top:-1n, bitmap:0n}`; thereafter top is uint64, bitmap is a nonnegative 256-bit integer, bit zero represents top and must be set. Reject malformed state, bits representing negative sequences, or out-of-range values. `sequence` is a canonical uint64 decimal string. No Number conversion.
-If sequence exceeds top, shift toward older bits by min(delta,256), mask to 256 bits, update top, set bit zero. Otherwise reject distance >=256 or an already set bit; set the unseen in-window bit. Gaps and out-of-order messages are legal. A large jump does not allocate unbounded memory.
-The API cannot select a window/domain by itself: host keys state by exact `(session, signer-direction, inferred domain)` returned by the applicable handshake/session/result check. Protocol and observation windows are independent. No lane field from untrusted data selects the domain.
+`ReplayState = {top:bigint, bitmap:bigint}`: initial `{top:-1n, bitmap:0n}`; thereafter top is uint64, bitmap is a nonnegative 256-bit integer, bit zero represents top and must be set. Reject malformed state, bits representing negative sequences, or out-of-range values. `sequence` is a canonical uint64 decimal string in [0,18446744073709551615]. No Number conversion. top is in [-1,2^64−1] and bitmap in [0,2^256−1]; top=-1 requires bitmap=0. For 0<=top<255, bitmap must be smaller than 2^(top+1).
+If sequence exceeds top, shift toward older bits by min(delta,256), mask to 256 bits, update top, set bit zero. Otherwise reject distance >=256 or an already set bit; set the unseen in-window bit. Gaps and out-of-order messages are legal. A delta >=256 immediately discards history; all actual transition shifts are below 256 bits. A large jump does not allocate unbounded memory. Every result is fresh and frozen; the supplied state is never changed. Exact errors and descriptor validation are specified in [contracts](contracts.md#implemented-s4-rules-boundary).
+The API cannot select a window/domain by itself: host keys state by exact `(session, signer-direction, inferred domain)` selected by the host (future S5 handshake/session/result checks remain unimplemented). Protocol and observation windows are independent. Only gate.observation and desk.observation select observation; other applicable session Logical messages use protocol. Authenticated type and trusted context fix signer direction; S4 accepts none of these selectors. No lane field from untrusted data selects the domain.
 
 `SequenceState = {next:bigint|null}`: initialize under the authenticated session mode: existing-mode directions start at 0n; Gate starts at 0n; a new/continued Desk emits trust.acceptance at protocol sequence 0 and subsequent Desk messages start at 1n (including its separate observation allocator). Null means exhausted. Return next as canonical string and new state with next+1, or null after maximum uint64. A further allocation rejects SEQUENCE_EXHAUSTED; host retires session, never wraps. Failed signing/sending can burn a value; it cannot be reused. Fresh existing-mode directional domains start at zero under upstream rules.
 
+The host supplies initialized state explicitly; allocateSequence never initializes
+from session mode. Representative host-selected starting states:
+
+| Selected outgoing scope | Host-supplied next |
+| --- | --- |
+| Existing-mode direction, either domain; Gate direction | 0n |
+| New/continued Desk protocol, before Trust Acceptance | 0n (reserved for Acceptance) |
+| New/continued Desk observation after applicable establishment conditions | 1n |
+
 ## Atomic Use Is a Host Contract
+
+**A pure replay transition is not a replay reservation.**
 
 Minimum receiver procedure, serialized across all workers/tabs using that state:
 
-1. Acquire immutable bytes and complete structural/signature verification with the explicitly selected key; record which trusted context version was used.
-2. Enter the owner critical section. Recheck current relationship/pending/result-only applicability and all invalidation/context preconditions; run the applicable focused context/result check against current state and actual authenticated delivery.
-3. Calculate advanceReplay from the current scoped window, commit replacement and transfer once to logical handling in the same invalidation-serialized ordering. A compare-and-swap may use an owner record version, but it must cover validity and handoff as well as the bitmap; retrying this local calculation cannot resend anything.
-4. Evaluate host logical acceptance/availability/Grants and serialized Desk Admission. Refusal at this stage consumes the authenticated message sequence. Invalid bytes/signature/version/context never reach reservation. A crash after reservation can lose a message; do not replay it to recover execution.
+1. Acquire immutable bytes and verify structure/signature using the expected public key.
+2. Validate the current authenticated context, including role/tuple/session/fingerprint and delivery; S5 and host integration own these checks.
+3. Enter the state owner's serialized section shared by every worker/tab using that state.
+4. Recheck current relationship, pending or retained-result applicability against invalidation.
+5. Calculate advanceReplay using the current selected window.
+6. Commit the replacement window and transfer the message to logical handling in the required atomic ordering against invalidation.
 
-Sender allocation, signing applicability and handoff must likewise be ordered against session invalidation. A mutex in one process is enough only if it is the sole authority for that state; multiple independent in-memory locks are not. Storage rollback/state loss invalidates the entire session. Transport reconnection preserves state only when its continuity is intact.
+Host logical acceptance, availability, current Grants and Desk Admission follow
+reservation. Refusal consumes the valid authenticated sequence. Invalid bytes,
+signature, version or context never reach reservation. A crash after reservation
+may lose a message; this is no exactly-once or recovery/retry promise.
+
+Sender allocation must be serialized against other allocations and session invalidation; signing applicability and handoff share that ordering. The library provides none of this serialization. A mutex in one process is enough only if it is the sole authority for that state; multiple independent in-memory locks are not. Losing any allocator/window or unproven continuity after rollback invalidates the associated session; the host cannot recreate initial state under the same session. Transport reconnection preserves state only when its continuity is intact.
 No universal transaction/store adapter, callbacks into arbitrary state services or mandatory persistence is proposed. Host tests prove the actual concurrency invariant. Pure transition unit tests cannot prove atomic reservation, invalidation serialization or at-most-once Resource execution.
 
 Result-only retained windows are the original receive domain state, never reset copies or merged windows. Hosts restrict them to frozen original requests until original budget/account/communication validity ends. Account deletion blocks even such results. New authorization cannot consume old state.
 
-## Snapshot Ordering
+## Snapshot Ordering — Proposed / Unimplemented
 
 ```js
 compareSnapshot({accepted, incoming}); // -> SnapshotComparison
@@ -49,7 +69,7 @@ compareSnapshot({accepted, incoming}); // -> SnapshotComparison
 
 Only a true apply proposal supplies removal effects. Revision gaps imply no historical removals; same-Code Definition updates imply none. Wire returns no storage mutation. Gate rechecks current Office/authorization/revision at effect and makes publication/Permission deletions consistently visible. Optional Accepted is generated only afterward. Desk owns monotonic revision production, initial zero and refusal on exhaustion.
 
-## Time Inputs
+## Time Inputs — Proposed / Unimplemented
 
 ```js
 deskTime({readings, bounds, sample, startMs, timeoutMs}); // -> TimeDecision
@@ -74,7 +94,7 @@ Office bounds are `{rate:{numerator,denominator}, epsilonMs:number}` for Gate re
 `TimeDecision = {withinBudget:boolean, gateUpperMs:number, gateLimitMs:number}`. withinBudget is true only for strict upper<limit; equality/expiry returns false, not TIME_UNSAFE. It means the numerical conservative test passed with supplied assumptions; deskTime does not admit and officeTime does not forward. Invalid timing evidence rejects and cannot grant a new budget.
 Gate's own waiting check remains local `now < start+timeout` under its continuous epoch; the library does not sample start, select policy Timeout or implement Gate's Invocation lifecycle. Normalized Core entry owns the start, before all Core checks; pre-entry external authentication/parsing is excluded. Later Timeout determination, preparation, signing, session changes and waiting consume it without refund.
 
-## Example Host Orchestration
+## Example Host Orchestration — Future S5 Integration
 
 ```js
 // Established invocation.request at Desk; not the handshake path.
@@ -99,4 +119,4 @@ await owner.withCurrentSession(async (current) => {
 Security now derives matching authenticated transcripts, approval fingerprints and
 canonical Snapshot bytes/hash. These immutable derivation records do not activate a
 session, prove a retained approval, compare revisions, reserve replay state or apply
-Permissions. The proposed Rules and atomic host procedures above remain separate.
+Permissions. The implemented S4 arithmetic and unimplemented remaining Rules/atomic host procedures above remain separate.
