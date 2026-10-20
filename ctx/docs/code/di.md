@@ -38,6 +38,7 @@ The selected prefix is `Pde_Wire_`. Installed metadata uses `teqfw.fw.di.namespa
 | `Pde_Wire_Api_Crypto$` | Contract token mapped by host preprocessor to `Pde_Wire_Runtime_WebCrypto$` or another implementation; no permissive placeholder. |
 | `Pde_Wire_Api_WebCrypto` | Explicit qualified host Crypto capability mapped to a host named export or producer product, never an unselected namespace. |
 | `npm:jose` | Direct selected JOSE namespace; Momoa was evaluated and removed. |
+| `npm:@noble/curves/ed25519.js__ed25519` | C1 public-point qualification only; signature operations remain native. |
 | `npm:canonicalize__default` | Direct default function selected explicitly, not invoked as a DI producer. |
 
 Pure Rules functions require no producer metadata. Codec's exported producer is distinct from its returned callable: consumers inject the `$` product rather than calling a namespace producer as a decoder. This avoids a default object and leaves the pure call signatures unchanged. Do not turn pure functions into classes or add duplicate convenience exports.
@@ -88,7 +89,8 @@ export const __deps__ = {
 ```js
 // Implemented src/Runtime/WebCrypto.mjs (both metadata objects frozen)
 export const __deps__ = {
-    default: {webCrypto: 'Pde_Wire_Api_WebCrypto', jose: 'npm:jose'},
+    default: {webCrypto: 'Pde_Wire_Api_WebCrypto', jose: 'npm:jose',
+        ed25519: 'npm:@noble/curves/ed25519.js__ed25519'},
 };
 ```
 
@@ -180,7 +182,8 @@ real collaborators. No second Composition Root, npm subpath or manual graph exis
 ## S1 Crypto Host Selection
 
 The default product is Pde_Wire_Runtime_WebCrypto$. Its injected identities are
-Pde_Wire_Api_WebCrypto (the actual host Crypto object) and npm:jose (namespace).
+Pde_Wire_Api_WebCrypto (the actual host Crypto object), npm:jose (namespace), and
+npm:@noble/curves/ed25519.js__ed25519 (public-point qualification namespace).
 Host policy maps Pde_Wire_Api_Crypto$ to that product, or to an alternative adapter.
 The sole test/Composition.mjs demonstrates production-style declarative preprocessors:
 Pde_Test_Composition__cryptoPolicy$ selects Runtime_WebCrypto while preserving the

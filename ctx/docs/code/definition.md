@@ -1,7 +1,7 @@
 # Implemented Definition Qualification
 
 - Path: `ctx/docs/code/definition.md`
-- Changed: `20261019`
+- Changed: `20261020`
 
 ## Public Contract
 
@@ -68,6 +68,13 @@ Definition returns translator-required with REFERENCE_UNSUPPORTED. This includes
 unknown-keyword structures, annotation data (default/examples/enum), and schema-map
 containers themselves. Unknown structures do not acquire schema identifiers or
 anchors through references. Unknown keywords without such references remain annotations.
+
+Within each input/output Schema qualification call, successful meta-validation is
+memoized by target identity in a local Set. Repeated pointers to the same target
+therefore do not repeat its full meta-validation. Different target objects remain
+independent, malformed targets still abort, and support/issues are unchanged.
+Nothing survives a qualification call or crosses between Definitions. The original
+data is never sorted, rewritten or stored in a product/global cache.
 
 Pointers crossing an embedded $id boundary also return REFERENCE_UNSUPPORTED,
 including a pointer ending at that embedded resource root. Fragments originating

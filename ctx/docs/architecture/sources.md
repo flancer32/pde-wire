@@ -149,3 +149,16 @@ license in the installed dependency. The other four Ajv helper packages retain t
 own installed MIT licenses. Third-party CommonJS helpers remain library-owned;
 first-party production modules contain no static/dynamic imports. No normative
 resources are rewritten as a private specification, and no caller schema is compiled.
+
+
+## C1 Negative Crypto Corpus
+
+The unchanged Wycheproof Ed25519 corpus at
+[7a325932](https://github.com/C2SP/wycheproof/blob/7a325932231bd7a724c791c8b0d65ea4d6d2f435/testvectors_v1/ed25519_test.json)
+is copied into test/fixtures/ed25519-wycheproof.json. Its provenance manifest records
+SHA-256 752d2ea7d7c6cf4736381b6cbacb61f8182b126ab7cd9b058f00c50084975536,
+Apache-2.0 and the existing fixture LICENSE copy. All 88 valid/63 invalid raw
+signatures are tested as native-provider evidence, separately from JWS tests.
+The public-point fixture records its mathematical construction from all eight
+Noble torsion encodings, seven mixed-order points and RFC 8032 decoding boundaries.
+It contains no private keys. Both corpora are test-only and excluded from npm.

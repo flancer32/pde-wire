@@ -149,15 +149,25 @@ Run the groups separately with `npm run test:unit`, `npm run test:integration` o
 
 ## Current limitations
 
-Security and JWS verification, cryptographic hashing/signing, trust and authorization
-enforcement, replay and live session Rules, Snapshot application and Permission
-effects, Resource execution, MCP projection, and runtime communication-context
-validation are unimplemented. Runtime transport (including HTTP/SSE/postMessage)
-and cross-component interoperability are also unimplemented and unqualified.
+Security implements Ed25519 Compact JWS signing/verification, hashing, thumbprints,
+session/authorization derivations and Snapshot digests. Rules implements replay and
+sequence calculations, handshake/session/communication context checks, result evidence
+checks, Snapshot comparison and conservative time calculations.
+
+The library supplies no real transport connection (HTTP/SSE/postMessage), persistent
+Gate/Desk/Office state, host authorization, atomic replay reservation, Snapshot
+application, Permission effects, Resource execution or MCP projection. Hosts own these
+effects and the current authority needed to perform them. Full cross-package/runtime
+conformance remains unqualified.
+
+JWS signs Payload without encrypting it. Gate/Office intermediaries can read message
+contents; Wire v1 provides no end-to-end confidentiality. Hosts provide HTTPS/TLS
+encryption on transport segments.
 
 **Complete structural `cv:1` / `lv:1` coverage is not full PDE Wire v1 conformance.**
 A structurally valid message is not thereby authenticated or authorized. Transit
-JWS strings remain opaque; their headers, payloads and signatures are not verified.
+JWS strings remain opaque to the Communication Codec; endpoints use Security to
+verify their headers, payloads and signatures.
 
 ## Further documentation
 

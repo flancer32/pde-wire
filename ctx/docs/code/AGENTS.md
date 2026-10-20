@@ -1,7 +1,7 @@
 # Code Context
 
 - Path: `ctx/docs/code/AGENTS.md`
-- Changed: `20261019`
+- Changed: `20261020`
 
 ## Purpose
 
@@ -9,10 +9,12 @@ Defines implementation constraints, current executable contracts and future prop
 
 ## Level Map
 
+- `context/` — Implemented communication and result evidence contracts.
 - `AGENTS.md` — Local reading and editing instructions.
 - `codec.md` — Implemented twenty-two-kind public Codec contract and validation inventory.
 - `contracts.md` — Public exports, values, Codec/Security/Crypto and context/evidence signatures.
-- `di.md` — Implemented Raw/Codec identifiers and proposed future bindings, injected exports and host composition.
+- `definition.md` — Implemented complete Definition qualification and reference policy.
+- `di.md` — Implemented capability identifiers, injected exports and host composition.
 - `overview.md` — Source/type conventions and design navigation.
 - `raw.md` — Implemented internal Raw contract, limits, number interpretation and errors.
 - `state-time.md` — Pure replay, allocation, Snapshot and time interfaces; host atomicity.
@@ -20,7 +22,7 @@ Defines implementation constraints, current executable contracts and future prop
 
 ## Level Boundary
 
-Capability architecture and `Pde_Wire_` are accepted; detailed executable proposals retain the gates in architecture/decisions.md. Strict internal Raw and the twenty-two-kind public communication Codec are implemented; remaining capability contracts remain proposals.
+Capability architecture and `Pde_Wire_` are accepted. Raw, all 22 Communication and 12 Logical structures, Definition qualification, Crypto/Security and all nine Rules functions are implemented and independently accepted through S6.2 within their bounded package scope. Later corrections and future changes retain their own review gates in architecture/decisions.md. Host effects and full runtime conformance remain separate obligations.
 
 ## Reading and Editing
 

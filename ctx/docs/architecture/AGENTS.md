@@ -1,7 +1,7 @@
 # Architecture Context
 
 - Path: `ctx/docs/architecture/AGENTS.md`
-- Changed: `20261019`
+- Changed: `20261020`
 
 ## Purpose
 
@@ -14,11 +14,11 @@ Refines product scope into package responsibilities and reviewable design.
 - `integration.md` — Trust, verification/effect and consumer boundaries.
 - `overview.md` — Architecture orientation and package/host responsibility split.
 - `sources.md` — Canonical source baseline, hashes and artifact distribution policy.
-- `structure.md` — Proposed decomposition, dependency direction and state ownership.
+- `structure.md` — Implemented capability decomposition, dependency direction and host state ownership.
 
 ## Level Boundary
 
-Preserve canonical PDE authority; capability split/provider architecture and prefix are accepted, but proposed detailed exports/provider/state-helper signatures retain their owning approval gates.
+Preserve canonical PDE authority. Capability split, replaceable Crypto architecture, prefix and bounded public surfaces through S6.2 are implemented and independently accepted. The decision register distinguishes those increments from later corrections awaiting independent review, future proposals and unqualified host/runtime integration.
 
 ## Reading and Editing
 

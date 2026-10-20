@@ -396,3 +396,23 @@ assumptions reject TIME_UNSAFE, malformed local DTOs INVALID_INPUT. Rate/epsilon
 qualification remains host authority; no clock framework, TTL, refresh or new handshake.
 The public [contracts](../code/contracts.md) and
 [state/time](../code/state-time.md) own executable detail.
+
+
+## C1 Post-Audit Corrections — Implemented, Awaiting Independent Review
+
+The explicit C1 instruction authorizes correction of A1-01/A1-02/A1-03 and
+standalone performance evidence without changing Wire v1 or earlier owners.
+The WebCrypto adapter now enforces canonical nonidentity prime-subgroup public
+points before JOSE. Exact @noble/curves 2.4.0 replaces the need for handwritten
+point arithmetic; dependency justification and limits are in
+[dependency assessment](../environment/dependencies.md#c1-public-point-qualification-dependency).
+The additional injected namespace changes manual producer construction; ordinary
+host DI policy and all Crypto/Security operation signatures stay unchanged.
+Thumbprint calculation remains identity derivation without possession claims.
+
+Schema memoizes successful target meta-validation by identity within one call,
+without changing malformed rejection, Definition data or support classifications.
+No provider key cache or cryptographic-profile optimization is selected by C1.
+The authorized protected documentation corrections preserve all host boundaries.
+These changes require independent review; the earlier S6.2 acceptance does not
+accept them or establish whole-network/browser/host conformance.

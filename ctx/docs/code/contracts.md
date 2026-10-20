@@ -149,7 +149,7 @@ crypto.randomBytes({length}); // Uint8Array; nonce caller requests exactly 32
 ```
 
 JOSE provider binds exact `algorithms:['Ed25519']`, uses explicit key imports, no arbitrary resolver, returns raw verified payload. Security owns strict profile checks independently. Provider key import may be internally cached only by exact full immutable public key and provider instance, never by unverified kid/account; private handles have no global cache. No app/session authority is stored in provider caches.
-WebCrypto producer inputs are `{webCrypto, jose}`: the host supplies a qualified Crypto object and the selected JOSE module namespace. Security sees only the injected Crypto contract. The first-party JOSE adapter specifically requires webCrypto to be the current globalThis.crypto object: reviewed jose 6.2.13 uses the runtime global crypto.subtle and offers no arbitrary SubtleCrypto injection parameter. Reject a mismatch with UNSUPPORTED; never replace globals or claim JOSE is using a supplied independent provider. Custom hardware/alternate crypto uses a different Crypto implementation. Source modules perform no capability capture at import time. SHA-256 uses subtle.digest, Ed25519 through JOSE, randomness through getRandomValues. No custom primitive/ECDH/encryption/key derivation/rotation. Constructing a provider is no clock qualification.
+WebCrypto producer inputs are `{webCrypto, jose, ed25519}`: the host supplies a qualified Crypto object, the JOSE namespace and the pinned Noble Ed25519 namespace for public-point qualification. Security sees only the injected Crypto contract. The first-party JOSE adapter specifically requires webCrypto to be the current globalThis.crypto object: reviewed jose 6.2.13 uses the runtime global crypto.subtle and offers no arbitrary SubtleCrypto injection parameter. Reject a mismatch with UNSUPPORTED; never replace globals or claim JOSE is using a supplied independent provider. Custom hardware/alternate crypto uses a different Crypto implementation. Source modules perform no capability capture at import time. SHA-256 uses subtle.digest, Ed25519 through JOSE, randomness through getRandomValues. No custom primitive/ECDH/encryption/key derivation/rotation. Constructing a provider is no clock qualification.
 
 ## Rules: Implemented S5.1 and S5.2 Context and Evidence
 
@@ -189,6 +189,35 @@ Messages are fixed safe descriptions, no raw Payload/JWS, private keys, native c
 
 ## S1 Crypto Adapter Limits and Failure Contract
 
+### C1 Public-Point Qualification
+
+The first-party provider accepts only RFC 8032 canonical Ed25519 encodings of
+nonidentity points in the prime-order subgroup: decode with ZIP215 disabled,
+reject the identity, and require `[L]A = identity`. This excludes all nonzero
+torsion and mixed-order points, off-curve encodings, y >= p and negative zero.
+Ordinary Ed25519 key generation produces points in this accepted subgroup.
+Pinned Noble Point operations perform qualification; no first-party curve math or
+alternative signature verifier exists. JOSE/WebCrypto still signs/verifies JWS.
+
+Both signCompact and verifyCompact qualify once at their public-JWK boundary,
+before native import/sign/verification. Mandatory post-sign binding reuses that
+qualified JWK within the call. Security.signLogical/verifySignature delegate to
+those guarded operations; deriveSession verifies all three messages through them.
+Alternative Crypto providers own the same fail-closed qualification obligation.
+An invalid local JWK is INVALID_INPUT; unexpected subgroup computation failures
+are PROVIDER_UNAVAILABLE. Existing S1.2 signature/provider classifications remain.
+
+Security.thumbprint deliberately remains RFC 7638 identity calculation over a
+structurally valid public JWK. It neither qualifies a curve point nor proves
+possession; even an unusable key has a calculable identifier. Structural Logical
+Codec validation likewise supplies no cryptographic guarantee. No successful
+VerifiedLogical can bypass the selected Crypto provider's key qualification.
+
+DI resolves the additional Noble namespace from producer metadata. Manual producer
+construction must supply the additive ed25519 dependency in WebCryptoDependencies.
+Crypto/Security operation signatures and wire bytes for valid keys are unchanged.
+Browser/provider qualification is always scoped to actual runtime evidence.
+
 The public /crypto/webcrypto subpath exports only the default producer and frozen
 __deps__. It adds Crypto, SigningKey, WebCryptoDependencies and WebCryptoProducer
 to the canonical root declarations; the root remains type-only. SigningKey is an
@@ -201,7 +230,7 @@ SHA-256 copies non-shared Uint8Array input before awaiting and returns independe
 32-byte output. Signing snapshots payload/header/public JWK, requires Ed25519 and
 pde+jws, rejects b64/crit overrides and non-string header values, and verifies the
 produced Compact under the exact supplied public JWK before returning it. No private
-key export occurs. Public JWK closure and canonical 32-byte x are checked here;
+key export occurs. Public JWK closure, canonical 32-byte x and the public-point policy above are checked here;
 Security still owns full header closure, kid/thumbprint, strict parsing, logical
 schema and context. Verification passes the received Compact string unchanged to
 JOSE with explicit imported public key and algorithms:['Ed25519']; no key resolver.
@@ -209,7 +238,7 @@ Random length is a safe integer in [0,16777216], an adapter allocation bound rat
 than a protocol limit; calls larger than 65536 are chunked to the CSPRNG quota.
 Host capability identity/availability is checked at construction and operation entry.
 
-INVALID_INPUT covers argument/key-handle/public-JWK shape; UNSUPPORTED covers
+INVALID_INPUT covers argument/key-handle/public-JWK shape and unsafe public points; UNSUPPORTED covers
 capability mismatch, unsupported environment or algorithms; MALFORMED covers JOSE
 framing/header syntax failures. Messages are fixed `Wire crypto: <code>` with no
 native cause, key, Compact or payload. Unexpected primitive/library failures become

@@ -5,7 +5,7 @@
 
 ## Status
 
-The implemented Raw boundary has no runtime npm dependencies. Development uses @teqfw/di 2.11.0, TypeScript ^5.9.3 and @types/node ^24.19.2 with committed lockfile integrities. Momoa was installed for source review and removed; Definition qualification selects Ajv 8.20.0 and ajv-formats 3.0.1 as runtime dependencies. S1.2 pins jose 6.2.13; S3 pins canonicalize 5.1.0. The upstream verification diagnostic blocker is resolved. Node 24 remains the minimum. The [decision register](../architecture/decisions.md) separates accepted boundaries, implementation direction and evidence gates.
+The implemented Raw boundary has no runtime npm dependencies. Development uses @teqfw/di 2.11.0, TypeScript ^5.9.3 and @types/node ^24.19.2 with committed lockfile integrities. Momoa was installed for source review and removed; Definition qualification selects Ajv 8.20.0 and ajv-formats 3.0.1 as runtime dependencies. S1.2 pins jose 6.2.13; S3 pins canonicalize 5.1.0. C1 pins @noble/curves 2.4.0 for public-point qualification, with its exact @noble/hashes 2.4.0 dependency. The upstream verification diagnostic blocker is resolved. Node 24 remains the minimum. The [decision register](../architecture/decisions.md) separates accepted boundaries, implementation direction and evidence gates.
 
 Registry metadata reviewed on 2026-10-19 (Momoa subsequently installed for source inspection and removed): Momoa 3.3.13 declares Apache-2.0, Node >=18 and no runtime dependencies; Ajv 8.20.0 declares MIT and four direct dependencies. These observations describe candidates, not approved versions or runtime compatibility.
 
@@ -48,7 +48,7 @@ Selected dependencies are [jose](https://github.com/panva/jose) for exact Ed2551
 Use `git+https://github.com/<owner>/<repository>.git#main` for unpublished first-party dependencies, or deliberately selected published registry releases. Do not encode a sibling path, workspace reference, developer absolute path, release tag or selected commit in place of active main. Versioned third-party registry choices remain explicit and reviewed; do not install all candidate libraries together.
 A committed lockfile records the concrete npm-selected commit/integrities. `npm ci` reproduces that selection. Query `git ls-remote <url> refs/heads/main`, explicitly refresh the named Git dependency (`npm update <name>` in the currently verified npm version), compare the resulting lock SHA with the queried revision and installed bytes, then run type/contract/DI/package checks. Recheck main after verification, commit changed lockfiles, and report a moving branch or mismatch instead of assuming install/update refreshed it. Core's `refresh:api` and `check:remote-main` commands provide the existing bounded example; no polling or CI framework is introduced.
 
-Wire has no first-party runtime dependency. Definition qualification selects the two validator dependencies below; S1.2/S3 additionally select jose and canonicalize. Its committed lockfile records those runtime packages and the selected development host and tools. Namespace declarations/ordinary DI tokens do not require a Wire-owned Container or runtime dependency lookup.
+Wire has no first-party runtime dependency. Definition qualification selects the two validator dependencies below; S1.2/S3 additionally select jose and canonicalize; C1 adds Noble public-point qualification. Its committed lockfile records those runtime packages and the selected development host and tools. Namespace declarations/ordinary DI tokens do not require a Wire-owned Container or runtime dependency lookup.
 
 
 ## Implemented Codec Dependency Choice
@@ -75,7 +75,8 @@ their own CommonJS implementation graph. Node ESM interop and actual npm DI expo
 selection are tested from the installed package, without source analysis.
 
 Ajv getSchema compiles the fixed graph at product construction. No submitted schema
-is compiled, registered or cached; no remote loader exists. Built-in meta-schema
+is compiled or registered; no qualification result is retained between calls and
+no remote loader exists. Built-in meta-schema
 format assertions are disabled by Ajv, so ajv-formats URI/URI-reference predicates
 are explicitly applied to core members/vocabulary names. Regex syntax is checked
 without matching arbitrary Resource instances. Meta-validator errors are cleared
@@ -99,3 +100,24 @@ for alternative providers that cannot distinguish the causes.
 JOSE still uses runtime-global Web Crypto: the adapter requires injected webCrypto
 === globalThis.crypto and never replaces globals. No custom verification, fallback,
 automatic retry or extra dependency is introduced. Other runtime pins are unchanged.
+
+
+## C1 Public-Point Qualification Dependency
+
+C1 selects exact @noble/curves 2.4.0 (MIT, native ESM, Node >=20.19.0), with its
+exact @noble/hashes 2.4.0 dependency. Only the ed25519 namespace is injected, for
+Point.fromBytes(bytes, false), is0 and isTorsionFree. Native JOSE/WebCrypto remains
+the sole signature path; no second verifier, secret-key math or fallback is used.
+WebCrypto importKey does not expose portable subgroup validation and demonstrably
+accepts weak public keys on the Node 24 floor. A blacklist cannot implement the
+selected prime-subgroup policy; handwritten field/point arithmetic would transfer
+that sensitive responsibility into Wire. This reviewed maintained dependency is
+justified by those missing capabilities, rather than performance speculation.
+
+The [upstream source](https://github.com/paulmillr/noble-curves/blob/2.4.0/src/abstract/edwards.ts)
+implements strict RFC decoding and full-order multiplication. The upstream security
+notes report a full 2.3.0 review and earlier Edwards audits; those reviews are not
+a certification of Wire or every later byte. The 2.4.0 changelog and installed
+source were inspected; lockfile integrities pin the actual selected artifacts.
+Dependency-owned global curve machinery sees public data only. Wire introduces
+no global key cache, imported-key cache or new algorithm. Requalify future changes.

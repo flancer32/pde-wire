@@ -5,7 +5,7 @@
 
 ## Current Facts
 
-The manifest declares Node `>=24.0.0`, native ESM, TypeScript `^5.9.3`, `@types/node:^24.19.2` and Apache-2.0. Runtime pins are ajv 8.20.0, ajv-formats 3.0.1, jose 6.2.13 and canonicalize 5.1.0; @teqfw/di 2.11.0 is development-only. The exports map exposes a type-only root and codec, security, rules and crypto/webcrypto ESM/declaration subpaths; private Raw/validator sources are namespace-addressed. A lockfile and strict Raw implementation/tests now exist; browser bundle, CI and deployment remain unqualified. `.env` is a placeholder, not a selected loader. `jsconfig.json` uses strict checkJs/NodeNext/noEmit/ES2024; compiler settings do not establish runtime support.
+The manifest declares Node `>=24.0.0`, native ESM, TypeScript `^5.9.3`, `@types/node:^24.19.2` and Apache-2.0. Runtime pins are ajv 8.20.0, ajv-formats 3.0.1, jose 6.2.13, canonicalize 5.1.0 and @noble/curves 2.4.0 (with @noble/hashes 2.4.0); @teqfw/di 2.11.0 is development-only. The exports map exposes a type-only root and codec, security, rules and crypto/webcrypto ESM/declaration subpaths; private Raw/validator sources are namespace-addressed. A lockfile and strict Raw implementation/tests now exist; browser bundle, CI and deployment remain unqualified. `.env` is a placeholder, not a selected loader. `jsconfig.json` uses strict checkJs/NodeNext/noEmit/ES2024; compiler settings do not establish runtime support.
 
 ## Accepted Runtime Policy
 
