@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * @namespace Pde_Wire_Runtime_WebCrypto
- * @description Explicit global Web Crypto / JOSE adapter; signature error classification remains blocked.
+ * @description Explicit global Web Crypto / JOSE adapter; ambiguous verification failures preserve uncertainty.
  */
 
 /**
@@ -59,9 +59,9 @@ export default function WebCrypto({webCrypto, jose}) {
         if (code === 'ERR_JOSE_ALG_NOT_ALLOWED' || code === 'ERR_JOSE_NOT_SUPPORTED' ||
             error instanceof DOMException && error.name === 'NotSupportedError') return fail('UNSUPPORTED');
         if (code === 'ERR_JWS_INVALID' || code === 'ERR_JOSE_INVALID') return fail('MALFORMED');
-        // jose 6.2.12 discards subtle.verify exceptions. This includes
-        // ERR_JWS_SIGNATURE_VERIFICATION_FAILED: it cannot prove peer fault.
-        // Do not invent a second verification path or expose the native cause.
+        // JOSE discards whether subtle.verify returned false or threw.
+        // Preserve that uncertainty for verification and post-sign key binding.
+        if (code === 'ERR_JWS_SIGNATURE_VERIFICATION_FAILED') return fail('VERIFICATION_FAILED');
         return fail('PROVIDER_UNAVAILABLE');
     };
     /** @param {string} compact @param {Pde_Wire_PublicJwk} jwk @returns {Promise<Uint8Array>} */

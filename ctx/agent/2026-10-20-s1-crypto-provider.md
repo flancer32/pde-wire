@@ -1,6 +1,13 @@
 # S1 Crypto Provider — implementation evidence and blocking finding
 
-Date: 2026-10-20. **Overall: BLOCKED, partial delivery; not accepted S1.**
+Date: 2026-10-20. **Historical S1 baseline evidence; not an S1 acceptance.**
+
+**S1.1 status update:** the architect approved VERIFICATION_FAILED to preserve JOSE's
+uncertainty. The prior diagnostic blocker below is superseded by an accepted
+implementation limitation, contingent on S1.1 verification. Historical observations,
+classifications and proposed corrections below describe the original baseline only.
+See [S1.1 evidence](2026-10-20-s1-1-verification-failure-classification.md) for current
+behavior and verification. Upstream issue #908 is not claimed resolved.
 
 ## Revisions and workspace
 

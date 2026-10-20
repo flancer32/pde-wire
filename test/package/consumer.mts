@@ -378,5 +378,5 @@ const hashed: Promise<Uint8Array> = cryptoCapability.sha256({bytes: new Uint8Arr
 const random: Uint8Array = cryptoCapability.randomBytes({length: 32});
 // @ts-expect-error A string is not an opaque key handle.
 cryptoCapability.signCompact({payloadBytes: new Uint8Array(), protectedHeader: {alg: 'Ed25519'}, key: "private-key-text", publicJwk: publicKey});
-const cryptoCodes: WireFailureCode[] = ['SIGNATURE_INVALID', 'PROVIDER_UNAVAILABLE'];
+const cryptoCodes: WireFailureCode[] = ['VERIFICATION_FAILED', 'SIGNATURE_INVALID', 'PROVIDER_UNAVAILABLE'];
 void [signed, verified, hashed, random, cryptoCodes];

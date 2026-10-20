@@ -157,7 +157,7 @@ their original acceptance gates; complete structure closes none of those groups.
 | Obligation | Crypto evidence boundary | Remaining obligation |
 | --- | --- | --- |
 | C01 | Fourteen exact Compact records, correct explicit Gate/Desk keys, original payload bytes and deterministic signatures; Compact SHA-256. | Full Security structural/header/kid binding and independent endpoint exchange. |
-| C02 | Wrong key, curve, algorithm and mutated input fail closed. | Signature/provider error classification BLOCKED; kid/context binding belongs to S2. |
+| C02 | Wrong key, curve, algorithm and mutated input fail closed. | Accepted S1.1 diagnostic limitation: ambiguous verification rejects with VERIFICATION_FAILED; kid/context binding belongs to S2. |
 | C03 | EdDSA/none rejected, wrong curves rejected; signing rejects b64/crit overrides. | Full protected-header closure, detached/unencoded payload profile rejection and kid binding in S2. |
 | C04 | Exact input passed to JOSE; original decoded bytes returned; reordered payload without resigning rejects. | Actual transport relay and Security strict framing/base64url. |
 | C05 | SHA-256 primitive only. | Thumbprints, domains, sessions, authorization and JCS are S3. |
@@ -168,6 +168,8 @@ their original acceptance gates; complete structure closes none of those groups.
 Six of the eight signed negative records are intentionally accepted cryptographically:
 duplicate-payload-key, escaped-duplicate-key, duplicate-header-key, unsafe-integer,
 lone-surrogate and gate-identity-mismatch. Deprecated-algorithm is UNSUPPORTED;
-invalid-signature fails closed with PROVIDER_UNAVAILABLE while classification is
-BLOCKED. The latter is not a conformant SIGNATURE_INVALID result. Runtime pass
+invalid-signature fails closed with VERIFICATION_FAILED under the approved S1.1
+classification. The same code covers hidden provider verification exceptions; neither
+peer fault nor provider unavailability is established. SIGNATURE_INVALID remains
+reserved for implementations with reliable narrower evidence. Runtime pass
 records do not imply S1 acceptance, Security, replay safety or authorization.

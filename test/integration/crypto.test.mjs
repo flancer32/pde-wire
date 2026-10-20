@@ -24,7 +24,7 @@ test('ordinary host policy resolves the actual producer, explicit Web Crypto and
         assert.equal(await subject.signCompact({payloadBytes: expected,
             protectedHeader: JSON.parse(Buffer.from(header, 'base64url')), key, publicJwk: jwk}), record.compact);
         await assert.rejects(subject.verifyCompact({compact: record.compact,
-            publicJwk: publicJwk(record.signer === 'gate' ? 'desk' : 'gate')}), {code: 'PROVIDER_UNAVAILABLE'});
+            publicJwk: publicJwk(record.signer === 'gate' ? 'desk' : 'gate')}), {code: 'VERIFICATION_FAILED'});
     }
     const compact = vectors.records[0].compact;
     for (const index of [0, 1, 2]) {
@@ -41,7 +41,7 @@ test('normative negative allocation preserves validly signed malformed logical b
         if (record.name === 'deprecated-algorithm') {
             await assert.rejects(subject.verifyCompact({compact: record.compact, publicJwk: publicJwk('gate')}), {code: 'UNSUPPORTED'});
         } else if (record.name === 'invalid-signature') {
-            await assert.rejects(subject.verifyCompact({compact: record.compact, publicJwk: publicJwk('gate')}), {code: 'PROVIDER_UNAVAILABLE'});
+            await assert.rejects(subject.verifyCompact({compact: record.compact, publicJwk: publicJwk('gate')}), {code: 'VERIFICATION_FAILED'});
         } else {
             const expected = new Uint8Array(Buffer.from(record.compact.split('.')[1], 'base64url'));
             assert.deepEqual(await subject.verifyCompact({compact: record.compact, publicJwk: publicJwk('gate')}), expected, record.name);
@@ -58,7 +58,7 @@ test('noncanonical Ed25519 S scalar and invalid public point do not verify on th
     let s = 0n; for (let i = 63; i >= 32; i--) s = (s << 8n) + BigInt(signature[i]);
     s += L; for (let i = 32; i < 64; i++) { signature[i] = Number(s & 255n); s >>= 8n; }
     parts[2] = signature.toString('base64url');
-    await assert.rejects(subject.verifyCompact({compact: parts.join('.'), publicJwk: publicJwk('gate')}), {code: 'PROVIDER_UNAVAILABLE'});
+    await assert.rejects(subject.verifyCompact({compact: parts.join('.'), publicJwk: publicJwk('gate')}), {code: 'VERIFICATION_FAILED'});
     await assert.rejects(subject.verifyCompact({compact: vectors.records[0].compact,
         publicJwk: {kty: 'OKP', crv: 'Ed25519', x: Buffer.alloc(32, 255).toString('base64url')}}));
     // Real fresh key handles, independently of deterministic fixture identities.
@@ -86,7 +86,7 @@ test('fixture provenance and C04 equivalent JSON reserialization preserve the ex
     assert.deepEqual(reordered, original);
     parts[1] = Buffer.from(JSON.stringify(reordered)).toString('base64url');
     assert.notEqual(parts.join('.'), vectors.records[0].compact);
-    await assert.rejects(subject.verifyCompact({compact: parts.join('.'), publicJwk: publicJwk('gate')}), {code: 'PROVIDER_UNAVAILABLE'});
+    await assert.rejects(subject.verifyCompact({compact: parts.join('.'), publicJwk: publicJwk('gate')}), {code: 'VERIFICATION_FAILED'});
     const none = [...parts]; none[0] = Buffer.from('{"alg":"none"}').toString('base64url');
     await assert.rejects(subject.verifyCompact({compact: none.join('.'), publicJwk: publicJwk('gate')}), {code: 'UNSUPPORTED'});
     await assert.rejects(subject.verifyCompact({compact: 'bad framing', publicJwk: publicJwk('gate')}), {code: 'MALFORMED'});

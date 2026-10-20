@@ -6,7 +6,11 @@ export interface Limits {
     readonly maxDepth: number;
     readonly maxTokens: number;
 }
-export type WireFailureCode = 'INVALID_INPUT' | 'MALFORMED' | 'UNSUPPORTED' | 'LIMIT_EXCEEDED' | 'SIGNATURE_INVALID' | 'PROVIDER_UNAVAILABLE';
+/** VERIFICATION_FAILED rejects without establishing authenticity, peer fault, provider
+ * unavailability or permission to retry. SIGNATURE_INVALID requires reliable evidence
+ * of a completed invalid-signature result; PROVIDER_UNAVAILABLE requires independent
+ * evidence of provider failure or unavailability. */
+export type WireFailureCode = 'INVALID_INPUT' | 'MALFORMED' | 'UNSUPPORTED' | 'LIMIT_EXCEEDED' | 'VERIFICATION_FAILED' | 'SIGNATURE_INVALID' | 'PROVIDER_UNAVAILABLE';
 /** Ordinary Error carrying a fixed code and bounded message. */
 export interface WireFailure extends Error {readonly code: WireFailureCode}
 /** Canonical scalar strings are checked at runtime; types do not confer authority. */

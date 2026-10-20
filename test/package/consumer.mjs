@@ -478,5 +478,5 @@ const changedParts = compact.split('.');
 const changedSignature = Buffer.from(changedParts[2], 'base64url');
 changedSignature[0] ^= 1;
 changedParts[2] = changedSignature.toString('base64url');
-await assert.rejects(capability.verifyCompact({compact: changedParts.join('.'), publicJwk}), {code: 'PROVIDER_UNAVAILABLE'});
-console.log(`Installed Crypto consumer passed on ${process.version}; signature classification BLOCKED`);
+await assert.rejects(capability.verifyCompact({compact: changedParts.join('.'), publicJwk}), {code: 'VERIFICATION_FAILED'});
+console.log(`Installed Crypto consumer passed on ${process.version}; indeterminate verification rejection verified`);

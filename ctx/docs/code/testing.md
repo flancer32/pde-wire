@@ -236,16 +236,20 @@ Known-answer SHA-256 and CSPRNG length/quota/input checks are independent operat
 The exact vectors.json copy and crypto-source.json manifest pin source SHA/path/hash;
 CryptoFixtures.mjs imports public deterministic fixture seeds only in tests. The
 npm artifact excludes all fixtures and test code. Negative allocation is explicit:
-deprecated algorithm rejects, invalid signature fails closed with the blocking
-PROVIDER_UNAVAILABLE classification, and the other six validly signed malformed
+deprecated algorithm rejects, invalid signature fails closed with the indeterminate
+VERIFICATION_FAILED classification, and the other six validly signed malformed
 logical/header/context records return original payload bytes for future S2 validation.
 RFC 8032 noncanonical S+L and an invalid point are bounded provider rejection cases,
 not a complete Ed25519 edge corpus or independent interoperability qualification.
 
-Injected digest/sign/CSPRNG failures are sanitized; an OperationError from verify
-and a false result demonstrate JOSE's identical errors. Tests prove that limitation,
-not that the signature/provider classification requirement passes. After approved
-correction, both original classification expectations must be verified separately.
+Injected digest/sign/CSPRNG failures retain sanitized PROVIDER_UNAVAILABLE.
+A native signature-byte mutation, a different valid public key, post-sign key mismatch
+and test-only OperationError injection at subtle.verify must all reject with
+VERIFICATION_FAILED, never return a verified payload or successful signed result.
+The injected false and exception paths explicitly prove JOSE's identical errors and
+that the adapter claims neither SIGNATURE_INVALID nor PROVIDER_UNAVAILABLE for them.
+Only test code injects faults; production performs no additional verification or probes.
+This verifies the approved accepted diagnostic limitation, not precise attribution.
 The independent tarball consumer imports the public default producer, resolves
 actual provider and abstract capability through ordinary policy, performs real
 sign/verify/hash/randomness and compiles strict NodeNext in both optional-property

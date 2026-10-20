@@ -3,7 +3,7 @@
 - Path: `ctx/docs/code/contracts.md`
 - Changed: `20261019`
 
-**Accepted capability architecture:** Codec, Security, Rules and a replaceable Crypto provider. **S1 Crypto:** the WebCrypto producer executes with the blocking classification limitation below. **Remaining detailed executable proposals:** future signatures, provider requirements, exports and dependency details below retain their own approval gates; see [A12](../architecture/decisions.md). The [Raw contract](raw.md), [Definition contract](definition.md) and [structural Codec contract](codec.md) are implemented, including their types and INVALID_INPUT/MALFORMED/UNSUPPORTED/LIMIT_EXCEEDED codes. The complete twelve-kind SupportedLogicalMessage union is implemented; remaining Security/Rules capability exports and future DTOs below remain proposals. Read [architecture](../architecture/structure.md) and [state/time contracts](state-time.md) together. Wire shapes remain upstream-owned.
+**Accepted capability architecture:** Codec, Security, Rules and a replaceable Crypto provider. **S1 Crypto:** the WebCrypto producer preserves indeterminate verification failures under the approved S1.1 decision below. **Remaining detailed executable proposals:** future signatures, provider requirements, exports and dependency details below retain their own approval gates; see [A12](../architecture/decisions.md). The [Raw contract](raw.md), [Definition contract](definition.md) and [structural Codec contract](codec.md) are implemented, including their types and INVALID_INPUT/MALFORMED/UNSUPPORTED/LIMIT_EXCEEDED codes. The complete twelve-kind SupportedLogicalMessage union is implemented; remaining Security/Rules capability exports and future DTOs below remain proposals. Read [architecture](../architecture/structure.md) and [state/time contracts](state-time.md) together. Wire shapes remain upstream-owned.
 
 ## Validation Boundaries
 
@@ -18,7 +18,7 @@ Do not apply those closed protocol schemas to arbitrary trusted internal JavaScr
 | `@flancer32/pde-wire/codec` | Implemented named DI producers `decodeCommunication`, `encodeCommunication` for twenty-two communication kinds; implemented `checkDefinition`; `decodeLogical`/`encodeLogical` for all twelve logical kinds; no default export. |
 | `@flancer32/pde-wire/security` | Proposed default constructor `Security`; methods listed below. |
 | `@flancer32/pde-wire/rules` | Proposed named dependency-free pure functions in this document and [state/time](state-time.md); no default export. |
-| `@flancer32/pde-wire/crypto/webcrypto` | Implemented default DI producer `WebCrypto`; S1 acceptance remains BLOCKED on signature/provider error distinction. |
+| `@flancer32/pde-wire/crypto/webcrypto` | Implemented default DI producer `WebCrypto`; Ambiguous verification rejects with VERIFICATION_FAILED; acceptance requires architectural review. |
 | `@flancer32/pde-wire` | Type-only named exports through the canonical root type map; no aggregate runtime that eagerly imports providers. |
 
 The implemented /codec path maps to `src/Codec.mjs` with `codec.d.mts` declarations. Future Security, Rules and WebCrypto paths would map respectively to `src/Security.mjs`, `src/Rules.mjs`, `src/Runtime/WebCrypto.mjs`; Security and Rules remain absent; WebCrypto now exists with crypto-webcrypto.d.mts declarations. Do not publish wildcard internal paths. Future subpaths must verify usable declaration resolution, while keeping root `types.d.ts` canonical; do not point every differently shaped subpath at an unrelated shared declaration merely to suppress checker errors.
@@ -137,7 +137,7 @@ Result evidence checks preserve upstream success/error/effects/data relationship
 
 ## Error Contract
 
-Every function throws or rejects a normal Error satisfying `{code, message}`; no public class/instanceof contract or automatic retry hint. Codes: `INVALID_INPUT` (local API/domain misuse), `MALFORMED` (raw encoding/shape), `UNSUPPORTED` (version/profile/runtime), `SIGNATURE_INVALID`, `CONTEXT_MISMATCH`, `REPLAY_REJECTED`, `SEQUENCE_EXHAUSTED`, `TIME_UNSAFE`, `CONTENT_CONFLICT`, `PROVIDER_UNAVAILABLE`, `LIMIT_EXCEEDED`.
+Every function throws or rejects a normal Error satisfying `{code, message}`; no public class/instanceof contract or automatic retry hint. Codes: `INVALID_INPUT` (local API/domain misuse), `MALFORMED` (raw encoding/shape), `UNSUPPORTED` (version/profile/runtime), `VERIFICATION_FAILED`, `SIGNATURE_INVALID`, `CONTEXT_MISMATCH`, `REPLAY_REJECTED`, `SEQUENCE_EXHAUSTED`, `TIME_UNSAFE`, `CONTENT_CONFLICT`, `PROVIDER_UNAVAILABLE`, `LIMIT_EXCEEDED`.
 Expected timing expiry is a false result in [time checks](state-time.md), not an exception. A well-shaped unsupported Definition returns its explicit support result. Provider malfunction/outage must not be relabeled as an invalid peer signature. Unexpected programming errors fail closed and confer no evidence about execution.
 Messages are fixed safe descriptions, no raw Payload/JWS, private keys, native cause/stack, schema instance values or private state. Errors are local library failures, not Wire messages or a replacement PDE outcome taxonomy. Host adapters apply external nondisclosure rules and preserve uncertainty after possible dispatch.
 
@@ -169,12 +169,29 @@ framing/header syntax failures. Messages are fixed `Wire crypto: <code>` with no
 native cause, key, Compact or payload. Unexpected primitive/library failures become
 PROVIDER_UNAVAILABLE. All rejections fail closed; no cache or authority state exists.
 
-**BLOCKED:** jose 6.2.12 lib/jws_verify.js catches subtle.verify exceptions and emits
-the same ERR_JWS_SIGNATURE_VERIFICATION_FAILED as a false result. The adapter maps
-this ambiguous error to PROVIDER_UNAVAILABLE, including wrong keys, invalid signatures
-and failed signing/public-key binding. It cannot safely report SIGNATURE_INVALID.
-The public failure vocabulary includes SIGNATURE_INVALID for the abstract contract,
-but this adapter cannot emit it reliably. S1 acceptance requires an approved library
-correction/API preserving provider failures; no second verification path is present.
+**Accepted implementation limitation (S1.1):** jose 6.2.12 catches subtle.verify
+exceptions and emits ERR_JWS_SIGNATURE_VERIFICATION_FAILED for both exceptions and
+false results. The adapter maps only that ambiguous code to VERIFICATION_FAILED,
+including invalid signatures, wrong keys and failed post-signing key binding.
+Verification did not establish a valid signature; available evidence does not establish
+whether the cause was an invalid signature or a verification-provider failure.
+This always rejects, returns no verified payload or trusted context, establishes no
+authenticity, peer fault or provider unavailability, and authorizes no automatic retry.
+
+| Code | Evidence and meaning |
+| --- | --- |
+| VERIFICATION_FAILED | Signature validity not established; cause indeterminate. |
+| SIGNATURE_INVALID | Reliable evidence that verification completed with an invalid-signature result; retained for other/future implementations, never emitted by this JOSE adapter. |
+| PROVIDER_UNAVAILABLE | Independently established provider failure/unavailability, including direct digest/sign/CSPRNG failures and missing capabilities. |
+| MALFORMED | Invalid encoding/structure at the responsible boundary. |
+| UNSUPPORTED | Unsupported algorithm, profile or runtime capability. |
+| INVALID_INPUT | Invalid local API arguments. |
+
+The architect approved this uncertainty-preserving classification without changing
+the Crypto API or dependency. S1.1 verification makes the implementation a candidate
+for architectural review and human acceptance, not independently accepted S1.
+Upstream [issue #908](https://github.com/panva/jose/issues/908) is not claimed resolved.
+Future supported JOSE behavior may improve classification without changing Crypto.
+No custom or additional verification operation diagnoses the lost distinction.
 Successful signature verification establishes no approval, trust, session, replay
 acceptance or authorization. Security/Rules and JCS remain unimplemented.

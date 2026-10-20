@@ -179,4 +179,4 @@ exportName='webCrypto', lifestyle='S'. These carrier fields are checked against
 installed DI 2.11.0, not promised as an independent stable DTO API. The installed
 consumer copies this Composition Root and resolves real package namespace metadata.
 The default public producer and returned Crypto capability remain distinct types.
-Error-classification acceptance is BLOCKED as described in contracts.md.
+Ambiguous verification rejects with VERIFICATION_FAILED under the approved S1.1 decision in contracts.md; host selection and capability injection are unchanged.

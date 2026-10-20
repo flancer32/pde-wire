@@ -218,7 +218,7 @@ roles remain Security/Rules/owner obligations. No normative contradiction requir
 fixture modification or weakened validation. Complete structure is not full Wire
 conformance, Snapshot application, Invocation execution or release qualification.
 
-## S1 Crypto Provider: Authorized Implementation, Acceptance Blocked
+## S1 Crypto Provider: Authorized Implementation and S1.1 Classification
 
 The architect's 2026-10-20 S1 brief approves jose 6.2.12, the four-method Crypto
 contract, default WebCrypto producer, explicit global Web Crypto constraint and
@@ -227,11 +227,17 @@ proposal status above without implementing Security/Rules, JCS or host authority
 The adapter accepts private Ed25519 CryptoKey capabilities and verifies signing-key
 binding under the supplied exact public JWK without private export.
 
-The mandatory error gate remains BLOCKED: reviewed JOSE erases subtle.verify
-exception provenance. Preserve useful tested operations and fail closed with
-PROVIDER_UNAVAILABLE for ambiguous failures; SIGNATURE_INVALID cannot be safely
-emitted. This is partial S1 delivery, not accepted S1 or complete conformance.
-No approval is inferred for alternate verification, library patch/fork or dependency.
-Minimal recommended correction: an approved maintained JOSE API/version that propagates
-provider verification exceptions separately from a false signature result, followed
-by requalification of that exact dependency and the original classification tests.
+The architect's S1.1 correction approves VERIFICATION_FAILED for JOSE's ambiguous
+ERR_JWS_SIGNATURE_VERIFICATION_FAILED. JOSE 6.2.12 remains selected. Rejection is safe;
+precise signature-versus-provider attribution is an accepted implementation limitation,
+contingent on S1.1 verification. This code proves neither peer fault nor provider
+unavailability and grants no authenticity or automatic retry permission.
+SIGNATURE_INVALID remains available only to implementations with reliable evidence
+of a completed invalid-signature result; this adapter does not emit it. Independently
+established provider failures retain PROVIDER_UNAVAILABLE. Mandatory post-signing
+key binding remains in place and propagates the same indeterminate rejection.
+Future supported JOSE behavior may improve diagnostics without changing the Crypto
+API. Upstream issue #908 is not claimed resolved. No alternate verification, fork,
+new dependency or global Crypto replacement is approved. Verified S1.1 is a candidate
+for architectural review and human acceptance, not an independent S1 acceptance or
+full Wire v1 conformance claim.
