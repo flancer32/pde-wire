@@ -220,13 +220,18 @@ endpoint interoperability remain under their existing owners. No planned test is
 represented as executed evidence. Useful tested S1 work is preserved for review;
 the unresolved blocking requirement must not be promoted to accepted completion.
 
-## Git delivery approval block
+## Git delivery approval history
 
-**BLOCKED:** normal `git push origin main` was requested after local commits, but
+The initial normal `git push origin main` was requested after local commits, but
 automatic approval review rejected execution. Its stated reason was that writing
 the default remote branch is consequential and the attached brief did not constitute
 trusted approval for that exact remote side effect. No push workaround was attempted.
-The user has been asked to explicitly approve the normal push; no remote delivery
-is claimed. The implementation and this report remain committed locally. This is
+At that point the user was asked to explicitly approve the normal push; no remote
+delivery was claimed. The implementation and report remained committed locally. This is
 separate from the JOSE architectural blocker and does not invalidate the local test
 evidence. The exact local delivery SHA is provided in the handoff.
+
+The user subsequently explicitly authorized pushing repositories in this workspace.
+The delivery approval blocker is resolved; normal push to origin/main is authorized.
+The JOSE architectural blocker remains unresolved. The verified final remote SHA and
+commit URL are supplied in the delivery handoff.
