@@ -1,0 +1,1800 @@
+{
+  "before": {
+    "min": [
+      {
+        "finding": "A1-01",
+        "node": "v24.0.0",
+        "g1Ms": 1000,
+        "expected": "reject weak-key signature or unsupported provider",
+        "actual": "ACCEPTED"
+      },
+      {
+        "finding": "A1-01",
+        "node": "v24.0.0",
+        "g1Ms": 2000,
+        "expected": "reject weak-key signature or unsupported provider",
+        "actual": "ACCEPTED"
+      },
+      {
+        "review": "Desk observation initial sequence policy",
+        "node": "v24.0.0",
+        "sessionMode": "new",
+        "signer": "gate",
+        "seq": "0",
+        "expected": {
+          "signer": "gate",
+          "domain": "observation"
+        },
+        "actual": {
+          "signer": "gate",
+          "domain": "observation"
+        }
+      },
+      {
+        "review": "Desk observation initial sequence policy",
+        "node": "v24.0.0",
+        "sessionMode": "new",
+        "signer": "gate",
+        "seq": "1",
+        "expected": {
+          "signer": "gate",
+          "domain": "observation"
+        },
+        "actual": {
+          "signer": "gate",
+          "domain": "observation"
+        }
+      },
+      {
+        "review": "Desk observation initial sequence policy",
+        "node": "v24.0.0",
+        "sessionMode": "new",
+        "signer": "desk",
+        "seq": "0",
+        "expected": "CONTEXT_MISMATCH",
+        "actual": "CONTEXT_MISMATCH"
+      },
+      {
+        "review": "Desk observation initial sequence policy",
+        "node": "v24.0.0",
+        "sessionMode": "new",
+        "signer": "desk",
+        "seq": "1",
+        "expected": {
+          "signer": "desk",
+          "domain": "observation"
+        },
+        "actual": {
+          "signer": "desk",
+          "domain": "observation"
+        }
+      },
+      {
+        "review": "Desk observation initial sequence policy",
+        "node": "v24.0.0",
+        "sessionMode": "continue",
+        "signer": "gate",
+        "seq": "0",
+        "expected": {
+          "signer": "gate",
+          "domain": "observation"
+        },
+        "actual": {
+          "signer": "gate",
+          "domain": "observation"
+        }
+      },
+      {
+        "review": "Desk observation initial sequence policy",
+        "node": "v24.0.0",
+        "sessionMode": "continue",
+        "signer": "gate",
+        "seq": "1",
+        "expected": {
+          "signer": "gate",
+          "domain": "observation"
+        },
+        "actual": {
+          "signer": "gate",
+          "domain": "observation"
+        }
+      },
+      {
+        "review": "Desk observation initial sequence policy",
+        "node": "v24.0.0",
+        "sessionMode": "continue",
+        "signer": "desk",
+        "seq": "0",
+        "expected": "CONTEXT_MISMATCH",
+        "actual": "CONTEXT_MISMATCH"
+      },
+      {
+        "review": "Desk observation initial sequence policy",
+        "node": "v24.0.0",
+        "sessionMode": "continue",
+        "signer": "desk",
+        "seq": "1",
+        "expected": {
+          "signer": "desk",
+          "domain": "observation"
+        },
+        "actual": {
+          "signer": "desk",
+          "domain": "observation"
+        }
+      },
+      {
+        "review": "Desk observation initial sequence policy",
+        "node": "v24.0.0",
+        "sessionMode": "existing",
+        "signer": "gate",
+        "seq": "0",
+        "expected": {
+          "signer": "gate",
+          "domain": "observation"
+        },
+        "actual": {
+          "signer": "gate",
+          "domain": "observation"
+        }
+      },
+      {
+        "review": "Desk observation initial sequence policy",
+        "node": "v24.0.0",
+        "sessionMode": "existing",
+        "signer": "gate",
+        "seq": "1",
+        "expected": {
+          "signer": "gate",
+          "domain": "observation"
+        },
+        "actual": {
+          "signer": "gate",
+          "domain": "observation"
+        }
+      },
+      {
+        "review": "Desk observation initial sequence policy",
+        "node": "v24.0.0",
+        "sessionMode": "existing",
+        "signer": "desk",
+        "seq": "0",
+        "expected": {
+          "signer": "desk",
+          "domain": "observation"
+        },
+        "actual": {
+          "signer": "desk",
+          "domain": "observation"
+        }
+      },
+      {
+        "review": "Desk observation initial sequence policy",
+        "node": "v24.0.0",
+        "sessionMode": "existing",
+        "signer": "desk",
+        "seq": "1",
+        "expected": {
+          "signer": "desk",
+          "domain": "observation"
+        },
+        "actual": {
+          "signer": "desk",
+          "domain": "observation"
+        }
+      }
+    ],
+    "current": [
+      {
+        "finding": "A1-01",
+        "node": "v24.19.0",
+        "g1Ms": 1000,
+        "expected": "reject weak-key signature or unsupported provider",
+        "actual": "SIGNATURE_INVALID"
+      },
+      {
+        "finding": "A1-01",
+        "node": "v24.19.0",
+        "g1Ms": 2000,
+        "expected": "reject weak-key signature or unsupported provider",
+        "actual": "SIGNATURE_INVALID"
+      },
+      {
+        "review": "Desk observation initial sequence policy",
+        "node": "v24.19.0",
+        "sessionMode": "new",
+        "signer": "gate",
+        "seq": "0",
+        "expected": {
+          "signer": "gate",
+          "domain": "observation"
+        },
+        "actual": {
+          "signer": "gate",
+          "domain": "observation"
+        }
+      },
+      {
+        "review": "Desk observation initial sequence policy",
+        "node": "v24.19.0",
+        "sessionMode": "new",
+        "signer": "gate",
+        "seq": "1",
+        "expected": {
+          "signer": "gate",
+          "domain": "observation"
+        },
+        "actual": {
+          "signer": "gate",
+          "domain": "observation"
+        }
+      },
+      {
+        "review": "Desk observation initial sequence policy",
+        "node": "v24.19.0",
+        "sessionMode": "new",
+        "signer": "desk",
+        "seq": "0",
+        "expected": "CONTEXT_MISMATCH",
+        "actual": "CONTEXT_MISMATCH"
+      },
+      {
+        "review": "Desk observation initial sequence policy",
+        "node": "v24.19.0",
+        "sessionMode": "new",
+        "signer": "desk",
+        "seq": "1",
+        "expected": {
+          "signer": "desk",
+          "domain": "observation"
+        },
+        "actual": {
+          "signer": "desk",
+          "domain": "observation"
+        }
+      },
+      {
+        "review": "Desk observation initial sequence policy",
+        "node": "v24.19.0",
+        "sessionMode": "continue",
+        "signer": "gate",
+        "seq": "0",
+        "expected": {
+          "signer": "gate",
+          "domain": "observation"
+        },
+        "actual": {
+          "signer": "gate",
+          "domain": "observation"
+        }
+      },
+      {
+        "review": "Desk observation initial sequence policy",
+        "node": "v24.19.0",
+        "sessionMode": "continue",
+        "signer": "gate",
+        "seq": "1",
+        "expected": {
+          "signer": "gate",
+          "domain": "observation"
+        },
+        "actual": {
+          "signer": "gate",
+          "domain": "observation"
+        }
+      },
+      {
+        "review": "Desk observation initial sequence policy",
+        "node": "v24.19.0",
+        "sessionMode": "continue",
+        "signer": "desk",
+        "seq": "0",
+        "expected": "CONTEXT_MISMATCH",
+        "actual": "CONTEXT_MISMATCH"
+      },
+      {
+        "review": "Desk observation initial sequence policy",
+        "node": "v24.19.0",
+        "sessionMode": "continue",
+        "signer": "desk",
+        "seq": "1",
+        "expected": {
+          "signer": "desk",
+          "domain": "observation"
+        },
+        "actual": {
+          "signer": "desk",
+          "domain": "observation"
+        }
+      },
+      {
+        "review": "Desk observation initial sequence policy",
+        "node": "v24.19.0",
+        "sessionMode": "existing",
+        "signer": "gate",
+        "seq": "0",
+        "expected": {
+          "signer": "gate",
+          "domain": "observation"
+        },
+        "actual": {
+          "signer": "gate",
+          "domain": "observation"
+        }
+      },
+      {
+        "review": "Desk observation initial sequence policy",
+        "node": "v24.19.0",
+        "sessionMode": "existing",
+        "signer": "gate",
+        "seq": "1",
+        "expected": {
+          "signer": "gate",
+          "domain": "observation"
+        },
+        "actual": {
+          "signer": "gate",
+          "domain": "observation"
+        }
+      },
+      {
+        "review": "Desk observation initial sequence policy",
+        "node": "v24.19.0",
+        "sessionMode": "existing",
+        "signer": "desk",
+        "seq": "0",
+        "expected": {
+          "signer": "desk",
+          "domain": "observation"
+        },
+        "actual": {
+          "signer": "desk",
+          "domain": "observation"
+        }
+      },
+      {
+        "review": "Desk observation initial sequence policy",
+        "node": "v24.19.0",
+        "sessionMode": "existing",
+        "signer": "desk",
+        "seq": "1",
+        "expected": {
+          "signer": "desk",
+          "domain": "observation"
+        },
+        "actual": {
+          "signer": "desk",
+          "domain": "observation"
+        }
+      }
+    ],
+    "schemaCount": [
+      {
+        "references": 1,
+        "metaCalls": 2,
+        "sameTarget": 1,
+        "issues": [
+          "REFERENCE_UNSUPPORTED"
+        ]
+      },
+      {
+        "references": 2,
+        "metaCalls": 3,
+        "sameTarget": 2,
+        "issues": [
+          "REFERENCE_UNSUPPORTED"
+        ]
+      },
+      {
+        "references": 100,
+        "metaCalls": 101,
+        "sameTarget": 100,
+        "issues": [
+          "REFERENCE_UNSUPPORTED"
+        ]
+      }
+    ],
+    "schemaCostCurrent": [
+      {
+        "n": 0,
+        "bytes": 162,
+        "milliseconds": [
+          9.328,
+          1.42,
+          0.156
+        ],
+        "issues": []
+      },
+      {
+        "n": 100,
+        "bytes": 4550,
+        "milliseconds": [
+          154.051,
+          160.058,
+          121.337
+        ],
+        "issues": [
+          "REFERENCE_UNSUPPORTED"
+        ]
+      },
+      {
+        "n": 200,
+        "bytes": 9050,
+        "milliseconds": [
+          416.781,
+          421.962,
+          439.868
+        ],
+        "issues": [
+          "REFERENCE_UNSUPPORTED"
+        ]
+      },
+      {
+        "n": 400,
+        "bytes": 18050,
+        "milliseconds": [
+          1868.731,
+          1680.123,
+          1671.229
+        ],
+        "issues": [
+          "REFERENCE_UNSUPPORTED"
+        ]
+      }
+    ]
+  },
+  "after": {
+    "current": {
+      "reproduce": [
+        {
+          "finding": "A1-01",
+          "node": "v24.19.0",
+          "g1Ms": 1000,
+          "expected": "reject weak-key signature or unsupported provider",
+          "actual": "INVALID_INPUT"
+        },
+        {
+          "finding": "A1-01",
+          "node": "v24.19.0",
+          "g1Ms": 2000,
+          "expected": "reject weak-key signature or unsupported provider",
+          "actual": "INVALID_INPUT"
+        },
+        {
+          "review": "Desk observation initial sequence policy",
+          "node": "v24.19.0",
+          "sessionMode": "new",
+          "signer": "gate",
+          "seq": "0",
+          "expected": {
+            "signer": "gate",
+            "domain": "observation"
+          },
+          "actual": {
+            "signer": "gate",
+            "domain": "observation"
+          }
+        },
+        {
+          "review": "Desk observation initial sequence policy",
+          "node": "v24.19.0",
+          "sessionMode": "new",
+          "signer": "gate",
+          "seq": "1",
+          "expected": {
+            "signer": "gate",
+            "domain": "observation"
+          },
+          "actual": {
+            "signer": "gate",
+            "domain": "observation"
+          }
+        },
+        {
+          "review": "Desk observation initial sequence policy",
+          "node": "v24.19.0",
+          "sessionMode": "new",
+          "signer": "desk",
+          "seq": "0",
+          "expected": "CONTEXT_MISMATCH",
+          "actual": "CONTEXT_MISMATCH"
+        },
+        {
+          "review": "Desk observation initial sequence policy",
+          "node": "v24.19.0",
+          "sessionMode": "new",
+          "signer": "desk",
+          "seq": "1",
+          "expected": {
+            "signer": "desk",
+            "domain": "observation"
+          },
+          "actual": {
+            "signer": "desk",
+            "domain": "observation"
+          }
+        },
+        {
+          "review": "Desk observation initial sequence policy",
+          "node": "v24.19.0",
+          "sessionMode": "continue",
+          "signer": "gate",
+          "seq": "0",
+          "expected": {
+            "signer": "gate",
+            "domain": "observation"
+          },
+          "actual": {
+            "signer": "gate",
+            "domain": "observation"
+          }
+        },
+        {
+          "review": "Desk observation initial sequence policy",
+          "node": "v24.19.0",
+          "sessionMode": "continue",
+          "signer": "gate",
+          "seq": "1",
+          "expected": {
+            "signer": "gate",
+            "domain": "observation"
+          },
+          "actual": {
+            "signer": "gate",
+            "domain": "observation"
+          }
+        },
+        {
+          "review": "Desk observation initial sequence policy",
+          "node": "v24.19.0",
+          "sessionMode": "continue",
+          "signer": "desk",
+          "seq": "0",
+          "expected": "CONTEXT_MISMATCH",
+          "actual": "CONTEXT_MISMATCH"
+        },
+        {
+          "review": "Desk observation initial sequence policy",
+          "node": "v24.19.0",
+          "sessionMode": "continue",
+          "signer": "desk",
+          "seq": "1",
+          "expected": {
+            "signer": "desk",
+            "domain": "observation"
+          },
+          "actual": {
+            "signer": "desk",
+            "domain": "observation"
+          }
+        },
+        {
+          "review": "Desk observation initial sequence policy",
+          "node": "v24.19.0",
+          "sessionMode": "existing",
+          "signer": "gate",
+          "seq": "0",
+          "expected": {
+            "signer": "gate",
+            "domain": "observation"
+          },
+          "actual": {
+            "signer": "gate",
+            "domain": "observation"
+          }
+        },
+        {
+          "review": "Desk observation initial sequence policy",
+          "node": "v24.19.0",
+          "sessionMode": "existing",
+          "signer": "gate",
+          "seq": "1",
+          "expected": {
+            "signer": "gate",
+            "domain": "observation"
+          },
+          "actual": {
+            "signer": "gate",
+            "domain": "observation"
+          }
+        },
+        {
+          "review": "Desk observation initial sequence policy",
+          "node": "v24.19.0",
+          "sessionMode": "existing",
+          "signer": "desk",
+          "seq": "0",
+          "expected": {
+            "signer": "desk",
+            "domain": "observation"
+          },
+          "actual": {
+            "signer": "desk",
+            "domain": "observation"
+          }
+        },
+        {
+          "review": "Desk observation initial sequence policy",
+          "node": "v24.19.0",
+          "sessionMode": "existing",
+          "signer": "desk",
+          "seq": "1",
+          "expected": {
+            "signer": "desk",
+            "domain": "observation"
+          },
+          "actual": {
+            "signer": "desk",
+            "domain": "observation"
+          }
+        }
+      ],
+      "schemaCount": [
+        {
+          "references": 1,
+          "metaCalls": 2,
+          "sameTarget": 1,
+          "issues": [
+            "REFERENCE_UNSUPPORTED"
+          ]
+        },
+        {
+          "references": 2,
+          "metaCalls": 2,
+          "sameTarget": 2,
+          "issues": [
+            "REFERENCE_UNSUPPORTED"
+          ]
+        },
+        {
+          "references": 100,
+          "metaCalls": 2,
+          "sameTarget": 100,
+          "issues": [
+            "REFERENCE_UNSUPPORTED"
+          ]
+        }
+      ],
+      "schemaCost": [
+        {
+          "n": 0,
+          "bytes": 162,
+          "milliseconds": [
+            7.852,
+            1.52,
+            0.174
+          ],
+          "issues": []
+        },
+        {
+          "n": 100,
+          "bytes": 4550,
+          "milliseconds": [
+            12.122,
+            5.512,
+            6.178
+          ],
+          "issues": [
+            "REFERENCE_UNSUPPORTED"
+          ]
+        },
+        {
+          "n": 200,
+          "bytes": 9050,
+          "milliseconds": [
+            7.795,
+            12.761,
+            7.823
+          ],
+          "issues": [
+            "REFERENCE_UNSUPPORTED"
+          ]
+        },
+        {
+          "n": 400,
+          "bytes": 18050,
+          "milliseconds": [
+            18.662,
+            14.906,
+            11.329
+          ],
+          "issues": [
+            "REFERENCE_UNSUPPORTED"
+          ]
+        },
+        {
+          "n": 800,
+          "bytes": 36050,
+          "milliseconds": [
+            25.913,
+            28.513,
+            33.608
+          ],
+          "issues": [
+            "REFERENCE_UNSUPPORTED"
+          ]
+        },
+        {
+          "n": 1600,
+          "bytes": 72650,
+          "milliseconds": [
+            62.977,
+            68.215,
+            61.007
+          ],
+          "issues": [
+            "REFERENCE_UNSUPPORTED"
+          ]
+        }
+      ],
+      "differential": {
+        "node": "v24.19.0",
+        "cases": 28,
+        "comparisons": 56,
+        "mismatches": 0,
+        "outcomes": [
+          {
+            "name": "minimal",
+            "pass": 0,
+            "identical": true,
+            "issues": []
+          },
+          {
+            "name": "minimal",
+            "pass": 1,
+            "identical": true,
+            "issues": []
+          },
+          {
+            "name": "complete",
+            "pass": 0,
+            "identical": true,
+            "issues": []
+          },
+          {
+            "name": "complete",
+            "pass": 1,
+            "identical": true,
+            "issues": []
+          },
+          {
+            "name": "other-format",
+            "pass": 0,
+            "identical": true,
+            "issues": [
+              "FORMAT_UNSUPPORTED"
+            ]
+          },
+          {
+            "name": "other-format",
+            "pass": 1,
+            "identical": true,
+            "issues": [
+              "FORMAT_UNSUPPORTED"
+            ]
+          },
+          {
+            "name": "missing-description",
+            "pass": 0,
+            "identical": true,
+            "error": "MALFORMED"
+          },
+          {
+            "name": "missing-description",
+            "pass": 1,
+            "identical": true,
+            "error": "MALFORMED"
+          },
+          {
+            "name": "missing-input",
+            "pass": 0,
+            "identical": true,
+            "error": "MALFORMED"
+          },
+          {
+            "name": "missing-input",
+            "pass": 1,
+            "identical": true,
+            "error": "MALFORMED"
+          },
+          {
+            "name": "empty-description",
+            "pass": 0,
+            "identical": true,
+            "error": "MALFORMED"
+          },
+          {
+            "name": "empty-description",
+            "pass": 1,
+            "identical": true,
+            "error": "MALFORMED"
+          },
+          {
+            "name": "invalid-schema",
+            "pass": 0,
+            "identical": true,
+            "error": "MALFORMED"
+          },
+          {
+            "name": "invalid-schema",
+            "pass": 1,
+            "identical": true,
+            "error": "MALFORMED"
+          },
+          {
+            "name": "unsupported-dialect",
+            "pass": 0,
+            "identical": true,
+            "error": "MALFORMED"
+          },
+          {
+            "name": "unsupported-dialect",
+            "pass": 1,
+            "identical": true,
+            "error": "MALFORMED"
+          },
+          {
+            "name": "external-ref",
+            "pass": 0,
+            "identical": true,
+            "issues": [
+              "REFERENCE_UNSUPPORTED"
+            ]
+          },
+          {
+            "name": "external-ref",
+            "pass": 1,
+            "identical": true,
+            "issues": [
+              "REFERENCE_UNSUPPORTED"
+            ]
+          },
+          {
+            "name": "unresolved-local-ref",
+            "pass": 0,
+            "identical": true,
+            "error": "MALFORMED"
+          },
+          {
+            "name": "unresolved-local-ref",
+            "pass": 1,
+            "identical": true,
+            "error": "MALFORMED"
+          },
+          {
+            "name": "unknown-vocabulary",
+            "pass": 0,
+            "identical": true,
+            "issues": [
+              "VOCABULARY_UNSUPPORTED"
+            ]
+          },
+          {
+            "name": "unknown-vocabulary",
+            "pass": 1,
+            "identical": true,
+            "issues": [
+              "VOCABULARY_UNSUPPORTED"
+            ]
+          },
+          {
+            "name": "semantic-extension",
+            "pass": 0,
+            "identical": true,
+            "issues": [
+              "EXTENSION_REVIEW_REQUIRED"
+            ]
+          },
+          {
+            "name": "semantic-extension",
+            "pass": 1,
+            "identical": true,
+            "issues": [
+              "EXTENSION_REVIEW_REQUIRED"
+            ]
+          },
+          {
+            "name": "unsupported-output-projection",
+            "pass": 0,
+            "identical": true,
+            "issues": []
+          },
+          {
+            "name": "unsupported-output-projection",
+            "pass": 1,
+            "identical": true,
+            "issues": []
+          },
+          {
+            "name": "nonobject-input",
+            "pass": 0,
+            "identical": true,
+            "error": "MALFORMED"
+          },
+          {
+            "name": "nonobject-input",
+            "pass": 1,
+            "identical": true,
+            "error": "MALFORMED"
+          },
+          {
+            "name": "invalid-constraints",
+            "pass": 0,
+            "identical": true,
+            "error": "MALFORMED"
+          },
+          {
+            "name": "invalid-constraints",
+            "pass": 1,
+            "identical": true,
+            "error": "MALFORMED"
+          },
+          {
+            "name": "local-ref",
+            "pass": 0,
+            "identical": true,
+            "issues": []
+          },
+          {
+            "name": "local-ref",
+            "pass": 1,
+            "identical": true,
+            "issues": []
+          },
+          {
+            "name": "additional-0",
+            "pass": 0,
+            "identical": true,
+            "issues": [
+              "REFERENCE_UNSUPPORTED"
+            ]
+          },
+          {
+            "name": "additional-0",
+            "pass": 1,
+            "identical": true,
+            "issues": [
+              "REFERENCE_UNSUPPORTED"
+            ]
+          },
+          {
+            "name": "additional-1",
+            "pass": 0,
+            "identical": true,
+            "error": "MALFORMED"
+          },
+          {
+            "name": "additional-1",
+            "pass": 1,
+            "identical": true,
+            "error": "MALFORMED"
+          },
+          {
+            "name": "additional-2",
+            "pass": 0,
+            "identical": true,
+            "error": "MALFORMED"
+          },
+          {
+            "name": "additional-2",
+            "pass": 1,
+            "identical": true,
+            "error": "MALFORMED"
+          },
+          {
+            "name": "additional-3",
+            "pass": 0,
+            "identical": true,
+            "issues": [
+              "REFERENCE_UNSUPPORTED"
+            ]
+          },
+          {
+            "name": "additional-3",
+            "pass": 1,
+            "identical": true,
+            "issues": [
+              "REFERENCE_UNSUPPORTED"
+            ]
+          },
+          {
+            "name": "additional-4",
+            "pass": 0,
+            "identical": true,
+            "issues": []
+          },
+          {
+            "name": "additional-4",
+            "pass": 1,
+            "identical": true,
+            "issues": []
+          },
+          {
+            "name": "additional-5",
+            "pass": 0,
+            "identical": true,
+            "issues": []
+          },
+          {
+            "name": "additional-5",
+            "pass": 1,
+            "identical": true,
+            "issues": []
+          },
+          {
+            "name": "additional-6",
+            "pass": 0,
+            "identical": true,
+            "issues": [
+              "REFERENCE_UNSUPPORTED"
+            ]
+          },
+          {
+            "name": "additional-6",
+            "pass": 1,
+            "identical": true,
+            "issues": [
+              "REFERENCE_UNSUPPORTED"
+            ]
+          },
+          {
+            "name": "additional-7",
+            "pass": 0,
+            "identical": true,
+            "issues": [
+              "REFERENCE_UNSUPPORTED"
+            ]
+          },
+          {
+            "name": "additional-7",
+            "pass": 1,
+            "identical": true,
+            "issues": [
+              "REFERENCE_UNSUPPORTED"
+            ]
+          },
+          {
+            "name": "additional-8",
+            "pass": 0,
+            "identical": true,
+            "issues": [
+              "REFERENCE_UNSUPPORTED"
+            ]
+          },
+          {
+            "name": "additional-8",
+            "pass": 1,
+            "identical": true,
+            "issues": [
+              "REFERENCE_UNSUPPORTED"
+            ]
+          },
+          {
+            "name": "additional-9",
+            "pass": 0,
+            "identical": true,
+            "issues": [
+              "REFERENCE_UNSUPPORTED"
+            ]
+          },
+          {
+            "name": "additional-9",
+            "pass": 1,
+            "identical": true,
+            "issues": [
+              "REFERENCE_UNSUPPORTED"
+            ]
+          },
+          {
+            "name": "additional-10",
+            "pass": 0,
+            "identical": true,
+            "issues": [
+              "REFERENCE_UNSUPPORTED"
+            ]
+          },
+          {
+            "name": "additional-10",
+            "pass": 1,
+            "identical": true,
+            "issues": [
+              "REFERENCE_UNSUPPORTED"
+            ]
+          },
+          {
+            "name": "additional-11",
+            "pass": 0,
+            "identical": true,
+            "issues": [
+              "REFERENCE_UNSUPPORTED"
+            ]
+          },
+          {
+            "name": "additional-11",
+            "pass": 1,
+            "identical": true,
+            "issues": [
+              "REFERENCE_UNSUPPORTED"
+            ]
+          }
+        ]
+      }
+    },
+    "min": {
+      "reproduce": [
+        {
+          "finding": "A1-01",
+          "node": "v24.0.0",
+          "g1Ms": 1000,
+          "expected": "reject weak-key signature or unsupported provider",
+          "actual": "INVALID_INPUT"
+        },
+        {
+          "finding": "A1-01",
+          "node": "v24.0.0",
+          "g1Ms": 2000,
+          "expected": "reject weak-key signature or unsupported provider",
+          "actual": "INVALID_INPUT"
+        },
+        {
+          "review": "Desk observation initial sequence policy",
+          "node": "v24.0.0",
+          "sessionMode": "new",
+          "signer": "gate",
+          "seq": "0",
+          "expected": {
+            "signer": "gate",
+            "domain": "observation"
+          },
+          "actual": {
+            "signer": "gate",
+            "domain": "observation"
+          }
+        },
+        {
+          "review": "Desk observation initial sequence policy",
+          "node": "v24.0.0",
+          "sessionMode": "new",
+          "signer": "gate",
+          "seq": "1",
+          "expected": {
+            "signer": "gate",
+            "domain": "observation"
+          },
+          "actual": {
+            "signer": "gate",
+            "domain": "observation"
+          }
+        },
+        {
+          "review": "Desk observation initial sequence policy",
+          "node": "v24.0.0",
+          "sessionMode": "new",
+          "signer": "desk",
+          "seq": "0",
+          "expected": "CONTEXT_MISMATCH",
+          "actual": "CONTEXT_MISMATCH"
+        },
+        {
+          "review": "Desk observation initial sequence policy",
+          "node": "v24.0.0",
+          "sessionMode": "new",
+          "signer": "desk",
+          "seq": "1",
+          "expected": {
+            "signer": "desk",
+            "domain": "observation"
+          },
+          "actual": {
+            "signer": "desk",
+            "domain": "observation"
+          }
+        },
+        {
+          "review": "Desk observation initial sequence policy",
+          "node": "v24.0.0",
+          "sessionMode": "continue",
+          "signer": "gate",
+          "seq": "0",
+          "expected": {
+            "signer": "gate",
+            "domain": "observation"
+          },
+          "actual": {
+            "signer": "gate",
+            "domain": "observation"
+          }
+        },
+        {
+          "review": "Desk observation initial sequence policy",
+          "node": "v24.0.0",
+          "sessionMode": "continue",
+          "signer": "gate",
+          "seq": "1",
+          "expected": {
+            "signer": "gate",
+            "domain": "observation"
+          },
+          "actual": {
+            "signer": "gate",
+            "domain": "observation"
+          }
+        },
+        {
+          "review": "Desk observation initial sequence policy",
+          "node": "v24.0.0",
+          "sessionMode": "continue",
+          "signer": "desk",
+          "seq": "0",
+          "expected": "CONTEXT_MISMATCH",
+          "actual": "CONTEXT_MISMATCH"
+        },
+        {
+          "review": "Desk observation initial sequence policy",
+          "node": "v24.0.0",
+          "sessionMode": "continue",
+          "signer": "desk",
+          "seq": "1",
+          "expected": {
+            "signer": "desk",
+            "domain": "observation"
+          },
+          "actual": {
+            "signer": "desk",
+            "domain": "observation"
+          }
+        },
+        {
+          "review": "Desk observation initial sequence policy",
+          "node": "v24.0.0",
+          "sessionMode": "existing",
+          "signer": "gate",
+          "seq": "0",
+          "expected": {
+            "signer": "gate",
+            "domain": "observation"
+          },
+          "actual": {
+            "signer": "gate",
+            "domain": "observation"
+          }
+        },
+        {
+          "review": "Desk observation initial sequence policy",
+          "node": "v24.0.0",
+          "sessionMode": "existing",
+          "signer": "gate",
+          "seq": "1",
+          "expected": {
+            "signer": "gate",
+            "domain": "observation"
+          },
+          "actual": {
+            "signer": "gate",
+            "domain": "observation"
+          }
+        },
+        {
+          "review": "Desk observation initial sequence policy",
+          "node": "v24.0.0",
+          "sessionMode": "existing",
+          "signer": "desk",
+          "seq": "0",
+          "expected": {
+            "signer": "desk",
+            "domain": "observation"
+          },
+          "actual": {
+            "signer": "desk",
+            "domain": "observation"
+          }
+        },
+        {
+          "review": "Desk observation initial sequence policy",
+          "node": "v24.0.0",
+          "sessionMode": "existing",
+          "signer": "desk",
+          "seq": "1",
+          "expected": {
+            "signer": "desk",
+            "domain": "observation"
+          },
+          "actual": {
+            "signer": "desk",
+            "domain": "observation"
+          }
+        }
+      ],
+      "schemaCount": [
+        {
+          "references": 1,
+          "metaCalls": 2,
+          "sameTarget": 1,
+          "issues": [
+            "REFERENCE_UNSUPPORTED"
+          ]
+        },
+        {
+          "references": 2,
+          "metaCalls": 2,
+          "sameTarget": 2,
+          "issues": [
+            "REFERENCE_UNSUPPORTED"
+          ]
+        },
+        {
+          "references": 100,
+          "metaCalls": 2,
+          "sameTarget": 100,
+          "issues": [
+            "REFERENCE_UNSUPPORTED"
+          ]
+        }
+      ],
+      "schemaCost": [
+        {
+          "n": 0,
+          "bytes": 162,
+          "milliseconds": [
+            8.819,
+            1.705,
+            0.218
+          ],
+          "issues": []
+        },
+        {
+          "n": 100,
+          "bytes": 4550,
+          "milliseconds": [
+            13.88,
+            5.558,
+            7.084
+          ],
+          "issues": [
+            "REFERENCE_UNSUPPORTED"
+          ]
+        },
+        {
+          "n": 200,
+          "bytes": 9050,
+          "milliseconds": [
+            8.739,
+            10.147,
+            10.073
+          ],
+          "issues": [
+            "REFERENCE_UNSUPPORTED"
+          ]
+        },
+        {
+          "n": 400,
+          "bytes": 18050,
+          "milliseconds": [
+            18.181,
+            14.27,
+            13.4
+          ],
+          "issues": [
+            "REFERENCE_UNSUPPORTED"
+          ]
+        },
+        {
+          "n": 800,
+          "bytes": 36050,
+          "milliseconds": [
+            28.52,
+            30.9,
+            31.078
+          ],
+          "issues": [
+            "REFERENCE_UNSUPPORTED"
+          ]
+        },
+        {
+          "n": 1600,
+          "bytes": 72650,
+          "milliseconds": [
+            69.491,
+            62.334,
+            58.912
+          ],
+          "issues": [
+            "REFERENCE_UNSUPPORTED"
+          ]
+        }
+      ],
+      "differential": {
+        "node": "v24.0.0",
+        "cases": 28,
+        "comparisons": 56,
+        "mismatches": 0,
+        "outcomes": [
+          {
+            "name": "minimal",
+            "pass": 0,
+            "identical": true,
+            "issues": []
+          },
+          {
+            "name": "minimal",
+            "pass": 1,
+            "identical": true,
+            "issues": []
+          },
+          {
+            "name": "complete",
+            "pass": 0,
+            "identical": true,
+            "issues": []
+          },
+          {
+            "name": "complete",
+            "pass": 1,
+            "identical": true,
+            "issues": []
+          },
+          {
+            "name": "other-format",
+            "pass": 0,
+            "identical": true,
+            "issues": [
+              "FORMAT_UNSUPPORTED"
+            ]
+          },
+          {
+            "name": "other-format",
+            "pass": 1,
+            "identical": true,
+            "issues": [
+              "FORMAT_UNSUPPORTED"
+            ]
+          },
+          {
+            "name": "missing-description",
+            "pass": 0,
+            "identical": true,
+            "error": "MALFORMED"
+          },
+          {
+            "name": "missing-description",
+            "pass": 1,
+            "identical": true,
+            "error": "MALFORMED"
+          },
+          {
+            "name": "missing-input",
+            "pass": 0,
+            "identical": true,
+            "error": "MALFORMED"
+          },
+          {
+            "name": "missing-input",
+            "pass": 1,
+            "identical": true,
+            "error": "MALFORMED"
+          },
+          {
+            "name": "empty-description",
+            "pass": 0,
+            "identical": true,
+            "error": "MALFORMED"
+          },
+          {
+            "name": "empty-description",
+            "pass": 1,
+            "identical": true,
+            "error": "MALFORMED"
+          },
+          {
+            "name": "invalid-schema",
+            "pass": 0,
+            "identical": true,
+            "error": "MALFORMED"
+          },
+          {
+            "name": "invalid-schema",
+            "pass": 1,
+            "identical": true,
+            "error": "MALFORMED"
+          },
+          {
+            "name": "unsupported-dialect",
+            "pass": 0,
+            "identical": true,
+            "error": "MALFORMED"
+          },
+          {
+            "name": "unsupported-dialect",
+            "pass": 1,
+            "identical": true,
+            "error": "MALFORMED"
+          },
+          {
+            "name": "external-ref",
+            "pass": 0,
+            "identical": true,
+            "issues": [
+              "REFERENCE_UNSUPPORTED"
+            ]
+          },
+          {
+            "name": "external-ref",
+            "pass": 1,
+            "identical": true,
+            "issues": [
+              "REFERENCE_UNSUPPORTED"
+            ]
+          },
+          {
+            "name": "unresolved-local-ref",
+            "pass": 0,
+            "identical": true,
+            "error": "MALFORMED"
+          },
+          {
+            "name": "unresolved-local-ref",
+            "pass": 1,
+            "identical": true,
+            "error": "MALFORMED"
+          },
+          {
+            "name": "unknown-vocabulary",
+            "pass": 0,
+            "identical": true,
+            "issues": [
+              "VOCABULARY_UNSUPPORTED"
+            ]
+          },
+          {
+            "name": "unknown-vocabulary",
+            "pass": 1,
+            "identical": true,
+            "issues": [
+              "VOCABULARY_UNSUPPORTED"
+            ]
+          },
+          {
+            "name": "semantic-extension",
+            "pass": 0,
+            "identical": true,
+            "issues": [
+              "EXTENSION_REVIEW_REQUIRED"
+            ]
+          },
+          {
+            "name": "semantic-extension",
+            "pass": 1,
+            "identical": true,
+            "issues": [
+              "EXTENSION_REVIEW_REQUIRED"
+            ]
+          },
+          {
+            "name": "unsupported-output-projection",
+            "pass": 0,
+            "identical": true,
+            "issues": []
+          },
+          {
+            "name": "unsupported-output-projection",
+            "pass": 1,
+            "identical": true,
+            "issues": []
+          },
+          {
+            "name": "nonobject-input",
+            "pass": 0,
+            "identical": true,
+            "error": "MALFORMED"
+          },
+          {
+            "name": "nonobject-input",
+            "pass": 1,
+            "identical": true,
+            "error": "MALFORMED"
+          },
+          {
+            "name": "invalid-constraints",
+            "pass": 0,
+            "identical": true,
+            "error": "MALFORMED"
+          },
+          {
+            "name": "invalid-constraints",
+            "pass": 1,
+            "identical": true,
+            "error": "MALFORMED"
+          },
+          {
+            "name": "local-ref",
+            "pass": 0,
+            "identical": true,
+            "issues": []
+          },
+          {
+            "name": "local-ref",
+            "pass": 1,
+            "identical": true,
+            "issues": []
+          },
+          {
+            "name": "additional-0",
+            "pass": 0,
+            "identical": true,
+            "issues": [
+              "REFERENCE_UNSUPPORTED"
+            ]
+          },
+          {
+            "name": "additional-0",
+            "pass": 1,
+            "identical": true,
+            "issues": [
+              "REFERENCE_UNSUPPORTED"
+            ]
+          },
+          {
+            "name": "additional-1",
+            "pass": 0,
+            "identical": true,
+            "error": "MALFORMED"
+          },
+          {
+            "name": "additional-1",
+            "pass": 1,
+            "identical": true,
+            "error": "MALFORMED"
+          },
+          {
+            "name": "additional-2",
+            "pass": 0,
+            "identical": true,
+            "error": "MALFORMED"
+          },
+          {
+            "name": "additional-2",
+            "pass": 1,
+            "identical": true,
+            "error": "MALFORMED"
+          },
+          {
+            "name": "additional-3",
+            "pass": 0,
+            "identical": true,
+            "issues": [
+              "REFERENCE_UNSUPPORTED"
+            ]
+          },
+          {
+            "name": "additional-3",
+            "pass": 1,
+            "identical": true,
+            "issues": [
+              "REFERENCE_UNSUPPORTED"
+            ]
+          },
+          {
+            "name": "additional-4",
+            "pass": 0,
+            "identical": true,
+            "issues": []
+          },
+          {
+            "name": "additional-4",
+            "pass": 1,
+            "identical": true,
+            "issues": []
+          },
+          {
+            "name": "additional-5",
+            "pass": 0,
+            "identical": true,
+            "issues": []
+          },
+          {
+            "name": "additional-5",
+            "pass": 1,
+            "identical": true,
+            "issues": []
+          },
+          {
+            "name": "additional-6",
+            "pass": 0,
+            "identical": true,
+            "issues": [
+              "REFERENCE_UNSUPPORTED"
+            ]
+          },
+          {
+            "name": "additional-6",
+            "pass": 1,
+            "identical": true,
+            "issues": [
+              "REFERENCE_UNSUPPORTED"
+            ]
+          },
+          {
+            "name": "additional-7",
+            "pass": 0,
+            "identical": true,
+            "issues": [
+              "REFERENCE_UNSUPPORTED"
+            ]
+          },
+          {
+            "name": "additional-7",
+            "pass": 1,
+            "identical": true,
+            "issues": [
+              "REFERENCE_UNSUPPORTED"
+            ]
+          },
+          {
+            "name": "additional-8",
+            "pass": 0,
+            "identical": true,
+            "issues": [
+              "REFERENCE_UNSUPPORTED"
+            ]
+          },
+          {
+            "name": "additional-8",
+            "pass": 1,
+            "identical": true,
+            "issues": [
+              "REFERENCE_UNSUPPORTED"
+            ]
+          },
+          {
+            "name": "additional-9",
+            "pass": 0,
+            "identical": true,
+            "issues": [
+              "REFERENCE_UNSUPPORTED"
+            ]
+          },
+          {
+            "name": "additional-9",
+            "pass": 1,
+            "identical": true,
+            "issues": [
+              "REFERENCE_UNSUPPORTED"
+            ]
+          },
+          {
+            "name": "additional-10",
+            "pass": 0,
+            "identical": true,
+            "issues": [
+              "REFERENCE_UNSUPPORTED"
+            ]
+          },
+          {
+            "name": "additional-10",
+            "pass": 1,
+            "identical": true,
+            "issues": [
+              "REFERENCE_UNSUPPORTED"
+            ]
+          },
+          {
+            "name": "additional-11",
+            "pass": 0,
+            "identical": true,
+            "issues": [
+              "REFERENCE_UNSUPPORTED"
+            ]
+          },
+          {
+            "name": "additional-11",
+            "pass": 1,
+            "identical": true,
+            "issues": [
+              "REFERENCE_UNSUPPORTED"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}
