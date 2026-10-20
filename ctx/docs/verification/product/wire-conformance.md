@@ -3,7 +3,7 @@
 - Path: `ctx/docs/verification/product/wire-conformance.md`
 - Changed: `20261020`
 
-Current iteration statuses are recorded in [acceptance and next implementation](../../architecture/decisions.md): S1–S5 are ACCEPTED within their bounded package scope. S6.1 Snapshot Comparison is implemented and awaiting independent audit. S6.2 Time Rules is next and remains unimplemented. Host integration and full operational conformance remain unproven.
+Current iteration statuses are recorded in [acceptance and next implementation](../../architecture/decisions.md): S1–S5 are ACCEPTED within their bounded package scope. S6.1 Snapshot Comparison is implemented and awaiting independent audit. S6.2 Time Rules is implemented and awaiting independent audit. Host integration and full operational conformance remain unproven.
 
 ## Target and Authority
 
@@ -234,7 +234,7 @@ and context-correct selection through Security/S5 and the host, (3) actual atomi
 commit and handoff in Gate/Desk integration. A pure replay transition is not a replay
 reservation. Test-local fake state/order cannot prove concurrency, session lifecycle,
 absence of races or at-most-once execution. At the S4 baseline only advanceReplay/allocateSequence were implemented. S5.1/S5.2
-now add supplied-context comparisons; S6.1 Snapshot comparison is implemented; S6.2 time remains unimplemented. Installed artifact tests qualify Direct exports and declarations,
+now add supplied-context comparisons; S6.1 Snapshot comparison is implemented; S6.2 time is implemented pending independent audit. Installed artifact tests qualify Direct exports and declarations,
 not full Wire v1 conformance. Actual run outcomes belong in ctx/agent.
 
 
@@ -259,7 +259,7 @@ establishment continuity, nonce consumption, atomic replay reservation and hando
 delete/reassociate/session-replacement races, current Grants/Permissions and execution.
 Rules sees a supplied snapshot and cannot determine whether the owner has invalidated
 it. Successful Acceptance creates neither a Session nor execution permission.
-S5.1 is independently ACCEPTED; S5.2 result/communication comparisons are implemented below; S6.1 Snapshot comparison is implemented; S6.2 timing remains unimplemented. Run-specific evidence belongs in the S5.1 agent report.
+S5.1 is independently ACCEPTED; S5.2 result/communication comparisons are implemented below; S6.1 Snapshot comparison is implemented; S6.2 timing is implemented pending independent audit. Run-specific evidence belongs in the S5.1 agent report.
 
 
 ## S5.2 Communication and Result Evidence Allocation
@@ -281,7 +281,7 @@ Missing keys/window, account deletion, deadline, current source trust, contradic
 actual dispatch, terminal exclusive nonforward/forward guard and atomic invalidation
 remain Gate/Desk/Office H/X/R obligations. No complete R03–R08, I06–I09, B01–B06 or
 P01–P13 claim follows. Test-host policy/counters do not authenticate real HTTP/Window
-sources or prove serialization. No Outcome projection or S6.2 timing is implemented; S6.1 Snapshot comparison is allocated below. S5.2 is independently ACCEPTED within its agreed package surface; run evidence belongs in its agent report.
+sources or prove serialization. No Outcome projection is implemented; S6.2 numerical timing is implemented below; S6.1 Snapshot comparison is allocated below. S5.2 is independently ACCEPTED within its agreed package surface; run evidence belongs in its agent report.
 
 
 ## S6.1 Snapshot Comparison Evidence Allocation
@@ -302,4 +302,23 @@ Signature/digest provenance, full Definition validity or actual Permission effec
 Installed artifact/strict declarations and deterministic reference models add package
 compatibility evidence only. No complete S scenario group, Gate integration, independent
 acceptance or full operational conformance follows. S6.1 awaits independent audit;
-S6.2 Time Rules remains unimplemented. Run-specific results belong in the S6.1 report.
+S6.2 Time Rules is implemented pending independent audit. Run-specific results belong in the S6.1 report.
+
+
+## S6.2 Time Evidence Allocation
+
+| Scenarios | Implemented U/K evidence | Remaining H/X/R gate |
+| --- | --- | --- |
+| I01 | Explicit immutable start/timeout inputs and test-host preparation/handshake delays consume the original limit. | Actual normalized Core-entry capture before authorization/resolution/Timeout, pre-entry exclusion and final Gate dispatch guard. |
+| I02 | Exact signed transcript derivation plus BigInt I02 1261/2009/2010 oracles; independent rational model, strict equality, asymmetry, uncertainty/drift growth, all 21 time-vectors. | Qualified physical clock/rate/capture envelope, live serialized Admission/Grants and actual commit uncertainty. |
+| I03 | Correct expired proposal versus TIME_UNSAFE; test-host no Admission/forward after refusal. | Real lazy-loading expiry/nondispatch, uncertain-dispatch evidence and transport races. |
+| R08 | Wrong/lost epoch, backward sample and unconfirmed continuity reject TIME_UNSAFE, never false success. | Real process restart/suspension detection, session invalidation, preserved approval and no allocator reset. |
+| P01–P03 | Real preparation Codec/context/session checks; scoped prepared/Confirm numerical paths and retained-evidence reuse. | Actual cold/warm/missing-session browser/HTTP sequence, capture boundaries and sole dispatch/forward. |
+| P04–P05 | Original-limit expiry/equality, overflow and missing continuity; no budget extension by either helper. | Late readiness ignored, final sign/dispatch barriers, actual Gate epoch loss and timing races. |
+| P06 | Both Office bounds, increasing stale-evidence drift, response-loss/reordering host refusal, foreign response/route/epoch rejection. | Actual once-only ready POST, authenticated response acquisition, suspension, bounded hold and forwarding concurrency. |
+
+The test-only upstream timing artifact is exact and illustrative, not a clock guarantee.
+Package tests assert no full I/R/P pass, browser/runtime interoperability or physical
+clock qualification. H/X/R also retain live session invalidation, atomic replay,
+current authorization/Grants, failure/crash injection and deadline/reassociation races.
+S6.1 and S6.2 await independent audit; run evidence belongs in their agent reports.

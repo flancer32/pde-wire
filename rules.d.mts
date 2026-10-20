@@ -1,4 +1,4 @@
-import type {AdvanceReplay, AllocateSequence, CheckHandshakeContext, CheckSessionContext, CheckCommunicationContext, CheckResult, CompareSnapshot} from './types.js';
+import type {AdvanceReplay, AllocateSequence, CheckHandshakeContext, CheckSessionContext, CheckCommunicationContext, CheckResult, CompareSnapshot, DeskTime, OfficeTime} from './types.js';
 /** Pure proposals only; the host selects, preserves, serializes and commits state. */
 export declare const advanceReplay: AdvanceReplay;
 export declare const allocateSequence: AllocateSequence;
@@ -13,3 +13,7 @@ export declare const checkResult: CheckResult;
 
 /** Same-Authorization content comparison only; host owns atomic Permission effects. */
 export declare const compareSnapshot: CompareSnapshot;
+
+/** Qualified numerical upper bounds only; host owns clock truth and effects. */
+export declare const deskTime: DeskTime;
+export declare const officeTime: OfficeTime;

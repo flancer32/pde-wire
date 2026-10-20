@@ -3,7 +3,7 @@
 - Path: `ctx/docs/code/di.md`
 - Changed: `20261020`
 
-Current iteration statuses are recorded in [acceptance and next implementation](../architecture/decisions.md): S1–S5 are ACCEPTED within their bounded package scope. S6.1 Snapshot Comparison is implemented and awaiting independent audit. S6.2 Time Rules is next and remains unimplemented. Host integration and full operational conformance remain unproven.
+Current iteration statuses are recorded in [acceptance and next implementation](../architecture/decisions.md): S1–S5 are ACCEPTED within their bounded package scope. S6.1 Snapshot Comparison is implemented and awaiting independent audit. S6.2 Time Rules is implemented and awaiting independent audit. Host integration and full operational conformance remain unproven.
 
 **ACCEPTED:** all ordinary first-party modules receive internal, npm and provider dependencies through TeqFW DI. Static imports are confined to application Composition Roots. **ACCEPTED:** `Pde_Wire_` and replaceable Crypto provider architecture. Exact identifiers/provider/export signatures below remain **PROPOSED** where not explicitly selected; see [A12](../architecture/decisions.md).
 
@@ -27,6 +27,8 @@ The selected prefix is `Pde_Wire_`. Installed metadata uses `teqfw.fw.di.namespa
 | `Pde_Wire_Rules__checkCommunicationContext` | Implemented synchronous S5.2 Direct comparison. |
 | `Pde_Wire_Rules__checkResult` | Implemented synchronous S5.2 original-attempt evidence comparison. |
 | `Pde_Wire_Rules__compareSnapshot` | Implemented synchronous S6.1 same-Authorization comparison and removal proposal. |
+| `Pde_Wire_Rules__deskTime` | Implemented synchronous S6.2 conservative Desk numerical decision. |
+| `Pde_Wire_Rules__officeTime` | Implemented synchronous S6.2 conservative Office numerical decision. |
 | `Pde_Wire_Codec__decodeCommunication$` | Implemented named producer returning the synchronous twenty-two-kind decode function with Raw/Communication injected. |
 | `Pde_Wire_Codec__encodeCommunication$` | Implemented named producer returning the synchronous twenty-two-kind encode function with Communication injected. |
 | `Pde_Wire_Codec__decodeLogical$` | Implemented named producer returning the synchronous twelve-kind unsigned payload decoder, with Raw$/Internal_Logical$ injected. |
@@ -212,16 +214,26 @@ existing scalar/Code checks. No new public subpath or generic validation service
 
 ## S4 Rules Direct Resolution
 
-Pde_Wire_Rules returns the actual ESM namespace, whose seven exports are advanceReplay,
-allocateSequence, checkHandshakeContext, checkSessionContext, checkCommunicationContext, checkResult and compareSnapshot. Pde_Wire_Rules__advanceReplay and
+Pde_Wire_Rules returns the actual ESM namespace, whose nine exports are advanceReplay,
+allocateSequence, checkHandshakeContext, checkSessionContext, checkCommunicationContext, checkResult, compareSnapshot, deskTime and officeTime. Pde_Wire_Rules__advanceReplay and
 Pde_Wire_Rules__allocateSequence return those same functions unchanged. Use no `$`:
 these functions perform a synchronous calculation when the host explicitly calls
 them, rather than producing another injected function. No __deps__ metadata exists.
 The /rules import selects that same module through the public package export;
 there is no runtime root aggregator. No new Container policy or dependency is needed.
-The existing single Composition Root verifies the namespace and all seven named Direct identities locally
+The existing single Composition Root verifies the namespace and all nine named Direct identities locally
 and from the independently installed npm artifact.
 
 S5.2 also resolves Pde_Wire_Rules__checkCommunicationContext and Pde_Wire_Rules__checkResult
 Direct, without `$` or metadata, identical to /rules named exports. Context acquisition
 and result-only state remain consumer responsibilities; no new DI collaborators exist.
+
+
+## S6.2 Time Direct Surface
+
+The Rules namespace contains nine functions, including deskTime and officeTime. Standard named imports
+from @flancer32/pde-wire/rules are identical to Pde_Wire_Rules__deskTime and
+Pde_Wire_Rules__officeTime. No producer call, __deps__, default export or collaborator
+is introduced. All thirteen time types and global DTO/callable aliases are rooted in
+types.d.ts; rules.d.mts resolves the same synchronous callables under strict NodeNext.
+Clock samples and justified bounds are explicit input values, never DI clock services.

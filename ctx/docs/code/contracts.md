@@ -3,9 +3,9 @@
 - Path: `ctx/docs/code/contracts.md`
 - Changed: `20261020`
 
-Current iteration statuses are recorded in [acceptance and next implementation](../architecture/decisions.md): S1–S5 are ACCEPTED within their bounded package scope. S6.1 Snapshot Comparison is implemented and awaiting independent audit. S6.2 Time Rules is next and remains unimplemented. Host integration and full operational conformance remain unproven.
+Current iteration statuses are recorded in [acceptance and next implementation](../architecture/decisions.md): S1–S5 are ACCEPTED within their bounded package scope. S6.1 Snapshot Comparison is implemented and awaiting independent audit. S6.2 Time Rules is implemented and awaiting independent audit. Host integration and full operational conformance remain unproven.
 
-**Accepted capability architecture:** Codec, Security, Rules and a replaceable Crypto provider. **S1 Crypto:** the WebCrypto producer applies the S1.2 classification below. **S2/S3 Security:** `/security` implements JWS signing/verification and six deterministic derivations. The explicit S4 task accepts S3, S2, S1/S1.1 and the complete structural Codec. **Remaining detailed executable proposals:** future signatures, provider requirements, exports and dependency details below retain their own approval gates; see [A12](../architecture/decisions.md). The [Raw contract](raw.md), [Definition contract](definition.md) and [structural Codec contract](codec.md) are implemented, including their types and INVALID_INPUT/MALFORMED/UNSUPPORTED/LIMIT_EXCEEDED codes. The complete twelve-kind SupportedLogicalMessage union is implemented; S4 replay/allocation calculations are implemented; S5.1 handshake/session and S5.2 communication/result comparisons are implemented; Snapshot comparison is implemented; time functions remain proposed; S2 VerifiedLogical and the S3 derivations are implemented. Read [architecture](../architecture/structure.md) and [state/time contracts](state-time.md) together. Wire shapes remain upstream-owned.
+**Accepted capability architecture:** Codec, Security, Rules and a replaceable Crypto provider. **S1 Crypto:** the WebCrypto producer applies the S1.2 classification below. **S2/S3 Security:** `/security` implements JWS signing/verification and six deterministic derivations. The explicit S4 task accepts S3, S2, S1/S1.1 and the complete structural Codec. **Remaining detailed executable proposals:** future signatures, provider requirements, exports and dependency details below retain their own approval gates; see [A12](../architecture/decisions.md). The [Raw contract](raw.md), [Definition contract](definition.md) and [structural Codec contract](codec.md) are implemented, including their types and INVALID_INPUT/MALFORMED/UNSUPPORTED/LIMIT_EXCEEDED codes. The complete twelve-kind SupportedLogicalMessage union is implemented; S4 replay/allocation calculations are implemented; S5.1 handshake/session and S5.2 communication/result comparisons are implemented; Snapshot comparison and time functions are implemented; S2 VerifiedLogical and the S3 derivations are implemented. Read [architecture](../architecture/structure.md) and [state/time contracts](state-time.md) together. Wire shapes remain upstream-owned.
 
 ## Validation Boundaries
 
@@ -19,11 +19,11 @@ Do not apply those closed protocol schemas to arbitrary trusted internal JavaScr
 | --- | --- |
 | `@flancer32/pde-wire/codec` | Implemented named DI producers `decodeCommunication`, `encodeCommunication` for twenty-two communication kinds; implemented `checkDefinition`; `decodeLogical`/`encodeLogical` for all twelve logical kinds; no default export. |
 | `@flancer32/pde-wire/security` | Implemented default DI producer `Security`; its frozen product implements exactly the eight operations below. |
-| `@flancer32/pde-wire/rules` | Implemented seven named synchronous Direct functions: advanceReplay, allocateSequence, checkHandshakeContext, checkSessionContext, checkCommunicationContext, checkResult and compareSnapshot. Snapshot comparison is implemented; time functions remain proposed. No default export. |
+| `@flancer32/pde-wire/rules` | Implemented nine named synchronous Direct functions: advanceReplay, allocateSequence, checkHandshakeContext, checkSessionContext, checkCommunicationContext, checkResult, compareSnapshot, deskTime and officeTime. Snapshot comparison and time functions are implemented. No default export. |
 | `@flancer32/pde-wire/crypto/webcrypto` | Implemented default DI producer `WebCrypto`; S1.2 distinguishes completed negative verification from provider failure. |
 | `@flancer32/pde-wire` | Type-only named exports through the canonical root type map; no aggregate runtime that eagerly imports providers. |
 
-The implemented /codec path maps to `src/Codec.mjs` with `codec.d.mts` declarations. Security maps to src/Security.mjs with security.d.mts; WebCrypto maps to src/Runtime/WebCrypto.mjs with crypto-webcrypto.d.mts. Rules maps to src/Rules.mjs with rules.d.mts and exactly seven named functions. Do not publish wildcard internal paths. Future subpaths must verify usable declaration resolution, while keeping root `types.d.ts` canonical; do not point every differently shaped subpath at an unrelated shared declaration merely to suppress checker errors.
+The implemented /codec path maps to `src/Codec.mjs` with `codec.d.mts` declarations. Security maps to src/Security.mjs with security.d.mts; WebCrypto maps to src/Runtime/WebCrypto.mjs with crypto-webcrypto.d.mts. Rules maps to src/Rules.mjs with rules.d.mts and exactly nine named functions. Do not publish wildcard internal paths. Future subpaths must verify usable declaration resolution, while keeping root `types.d.ts` canonical; do not point every differently shaped subpath at an unrelated shared declaration merely to suppress checker errors.
 Types will include `JsonValue`, `LogicalMessage`, `CommunicationMessage`, `VerifiedLogical`, `PublicJwk`, `Limits`, `WireFailure`, `Crypto`, context/state/time DTOs and service aliases. Message unions mirror the pinned schemas without recreating a normative schema language. types.d.ts implements JsonValue, Limits, WireFailure, exact four-kind ChannelCommunicationMessage, seven-kind OfficeCommunicationMessage,
 twenty-two-kind SupportedCommunicationMessage, twelve-kind SupportedLogicalMessage, SessionHello/SessionChallenge/SessionConfirm/TrustAcceptance, PublicJwk, Counter, MountView, Code/Origin and distinct Codec producer/product types. SupportedCommunicationMessage covers the complete normative communication union; LogicalMessage and future capability types are not exported as placeholders.
 DecodeCommunication now returns SupportedCommunicationMessage; consumers previously
@@ -304,7 +304,7 @@ Trusted local callers must not supply hostile Proxies, as at other Wire boundari
 These calculations select no session, role or domain and establish no authenticity,
 current applicability, replay reservation or effective state change. Hosts preserve,
 select, serialize and commit the correct state; reusing an old supplied state can
-repeat a proposal. S5.1 context comparisons are implemented below; S5.2 communication/result comparisons are implemented; S6.1 Snapshot comparison is implemented below; S6.2 time calculations remain proposed and absent from runtime.
+repeat a proposal. S5.1 context comparisons are implemented below; S5.2 communication/result comparisons are implemented; S6.1 Snapshot comparison is implemented below; S6.2 time calculations are implemented below.
 
 
 ## S5.1 Exact Local Context DTOs
@@ -383,7 +383,7 @@ unchanged. All errors are ordinary Error with only own code and fixed safe
 
 Neither successful comparison claims current pending/session/Person approval,
 Grants, Permissions, replay reservation, activation or execution authority. Hosts
-revalidate those facts and serialize effects against invalidation. S5.1 and S5.2 are independently ACCEPTED within the agreed package surface; compareSnapshot (S6.1) is implemented pending independent audit; deskTime/officeTime (S6.2) remain PLANNED and unimplemented.
+revalidate those facts and serialize effects against invalidation. S5.1 and S5.2 are independently ACCEPTED within the agreed package surface; compareSnapshot (S6.1) is implemented pending independent audit; deskTime/officeTime (S6.2) are implemented pending independent audit.
 
 
 ## Implemented S6.1 Snapshot Comparison
@@ -410,4 +410,37 @@ Rules neither proves these prerequisites nor chooses any identity/context. Compl
 Definitions remain qualified by Codec/Security and uninterpreted by this comparison.
 Gate revalidates current context/revision at effect and atomically exposes content with
 required Permission deletion. Wire performs no storage, Permission effect or Accepted delivery.
-S6.1 awaits independent audit; S6.2 time calculations remain unimplemented.
+S6.1 awaits independent audit; S6.2 time calculations are implemented pending independent audit.
+
+
+## Implemented S6.2 Time Boundary
+
+/rules additionally exports deskTime and officeTime, exactly nine named Direct values
+in total. Both are synchronous and return readonly frozen TimeDecision. Full equations,
+numeric/error distinctions and qualified host assumptions are in
+[state/time](state-time.md).
+
+```ts
+QualifiedTimeSample = {epoch:string, ms:number, continuous:boolean};
+RationalRate = {numerator:bigint, denominator:bigint};
+DeskTimeReadings = {g1Ms:number, d2Ms:number, d3Ms:number, g4Ms:number, deskEpoch:string};
+DeskTimeBounds = {rate:RationalRate, epsilonMs:number, epsilonNowMs:number};
+OfficeTimePreparedEvidence = {kind:'prepared', epoch:string, oReadyMs:number, gateMs:number};
+OfficeTimeConfirmEvidence = {kind:'confirm', epoch:string, o3Ms:number, g4Ms:number};
+OfficeTimeEvidence = OfficeTimePreparedEvidence | OfficeTimeConfirmEvidence;
+OfficeTimeBounds = {rate:RationalRate, epsilonMs:number};
+DeskTimeInput = {readings:DeskTimeReadings, bounds:DeskTimeBounds,
+    sample:QualifiedTimeSample, startMs:number, timeoutMs:number};
+OfficeTimeInput = {evidence:OfficeTimeEvidence, bounds:OfficeTimeBounds,
+    sample:QualifiedTimeSample, startMs:number, timeoutMs:number};
+TimeDecision = {withinBudget:boolean, gateUpperMs:number, gateLimitMs:number};
+DeskTime = (input:DeskTimeInput) => TimeDecision;
+OfficeTime = (input:OfficeTimeInput) => TimeDecision;
+```
+
+Every declared property is readonly; notation above omits repeated modifiers.
+Global DTO aliases use Pde_Wire_ followed by the exported type name; callable aliases
+are Pde_Wire_Rules__deskTime and Pde_Wire_Rules__officeTime. TIME_UNSAFE extends
+WireFailureCode without changing other codes. Invalid local DTOs reject INVALID_INPUT;
+unusable timing assumptions reject TIME_UNSAFE; exact safe expiry returns false.
+Neither numerical success authenticates evidence nor authorizes Admission/forwarding.

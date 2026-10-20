@@ -575,7 +575,7 @@ console.log(`Installed S3 derivations passed on ${process.version}; canonicalize
 
 // The installed package supplies Direct exports; no producer or collaborator lookup.
 const directRules = await container.get('Pde_Wire_Rules');
-assert.deepEqual(Object.keys(rules).sort(), ['advanceReplay', 'allocateSequence', 'checkCommunicationContext', 'checkHandshakeContext', 'checkResult', 'checkSessionContext', 'compareSnapshot']);
+assert.deepEqual(Object.keys(rules).sort(), ['advanceReplay', 'allocateSequence', 'checkCommunicationContext', 'checkHandshakeContext', 'checkResult', 'checkSessionContext', 'compareSnapshot', 'deskTime', 'officeTime']);
 assert.equal(directRules, rules);
 assert.equal(await container.get('Pde_Wire_Rules__advanceReplay'), rules.advanceReplay);
 assert.equal(await container.get('Pde_Wire_Rules__allocateSequence'), rules.allocateSequence);
@@ -698,4 +698,29 @@ assert.throws(() => rules.compareSnapshot({accepted: null, incoming: {...install
 assert.throws(() => rules.compareSnapshot({accepted: null, incoming: {...installedPublication, canonicalBytes: new Uint8Array(new SharedArrayBuffer(2))}}), {code: 'INVALID_INPUT'});
 assert.deepEqual(rules.compareSnapshot({accepted: installedAccepted, incoming: {...installedPublication, revision: '8'}}), {action: 'ignore-older', removedCodes: []});
 assert.deepEqual(rules.compareSnapshot({accepted: null, incoming: {kind: 'current-report', revision: '9', contentHash: installedDigest.contentHash}}), {action: 'request-publication', removedCodes: []});
-console.log(`Installed S6.1 Snapshot comparison passed on ${process.version}; seven Direct exports, digest bytes and pure removal proposals`);
+console.log(`Installed S6.1 Snapshot comparison passed on ${process.version}; nine Direct exports, digest bytes and pure removal proposals`);
+
+assert.equal(await container.get('Pde_Wire_Rules__deskTime'), rules.deskTime);
+assert.equal(await container.get('Pde_Wire_Rules__officeTime'), rules.officeTime);
+const deskTiming = {readings: {g1Ms: 1000, d2Ms: 750, d3Ms: 752, g4Ms: 1008, deskEpoch: 'desk'},
+    bounds: {rate: {numerator: 200n, denominator: 1000000n}, epsilonMs: 2, epsilonNowMs: 1},
+    sample: {epoch: 'desk', ms: 1748, continuous: true}, startMs: 1010, timeoutMs: 1000};
+assert.deepEqual(rules.deskTime(deskTiming), {withinBudget: true, gateUpperMs: 2009, gateLimitMs: 2010});
+assert(Object.isFrozen(rules.deskTime(deskTiming)));
+deskTiming.sample.ms = 1749;
+assert.deepEqual(rules.deskTime(deskTiming), {withinBudget: false, gateUpperMs: 2010, gateLimitMs: 2010});
+deskTiming.sample.continuous = false;
+assert.throws(() => rules.deskTime(deskTiming), {code: 'TIME_UNSAFE', message: 'Wire rules: TIME_UNSAFE'});
+for (const evidence of [{kind: 'prepared', epoch: 'office', oReadyMs: 1000, gateMs: 1400},
+    {kind: 'confirm', epoch: 'office', o3Ms: 1000, g4Ms: 1400}]) {
+    const input = {evidence, bounds: {rate: {numerator: 200n, denominator: 1000000n}, epsilonMs: 2},
+        sample: {epoch: 'office', ms: 1200, continuous: true}, startMs: 1400, timeoutMs: 204};
+    const result = rules.officeTime(input); assert(Object.isFrozen(result));
+    assert.deepEqual(result, {withinBudget: true, gateUpperMs: 1603, gateLimitMs: 1604});
+    input.timeoutMs = 203;
+    assert.deepEqual(rules.officeTime(input), {withinBudget: false, gateUpperMs: 1603, gateLimitMs: 1603});
+    input.sample.epoch = 'other'; assert.throws(() => rules.officeTime(input), {code: 'TIME_UNSAFE'});
+    input.sample.epoch = 'office'; input.bounds.rate.denominator = 0n;
+    assert.throws(() => rules.officeTime(input), {code: 'INVALID_INPUT'});
+}
+console.log(`Installed S6.2 time rules passed on ${process.version}`);

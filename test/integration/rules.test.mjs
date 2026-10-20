@@ -434,3 +434,128 @@ test('S6.1 real Snapshot qualification preserves native/baseline arrays and reje
     }
     assert.deepEqual(original, originalCopy);
 });
+
+const timeBounds = {rate: {numerator: 200n, denominator: 1000000n}, epsilonMs: 2, epsilonNowMs: 1};
+test('S6.2 signed transcript -> derived readings -> scoped/replay-protected request -> host Admission', async () => {
+    const {security, rules} = await contextServices();
+    const source = name => vectors.records.find(x => x.name === name);
+    for (const prefix of ['', 'continue.', 'existing.']) {
+        const derived = await security.deriveSession({hello: source(prefix + 'hello').compact,
+            challenge: source(prefix + 'challenge').compact, confirm: source(prefix + 'confirm').compact,
+            gateKey: publicJwk('gate'), deskKey: publicJwk('desk'), limits});
+        // Authenticate the transcript in its host-selected phase, not only structurally.
+        for (const phase of ['hello', 'challenge', 'confirm']) {
+            const item = source(prefix + phase);
+            const record = await security.verifySignature({compact: item.compact, publicJwk: publicJwk(item.signer), limits});
+            rules.checkHandshakeContext(handshakeInput(vectors, prefix + phase, record));
+        }
+        if (prefix !== 'existing.') {
+            const item = source(prefix + 'acceptance');
+            const record = await security.verifySignature({compact: item.compact, publicJwk: publicJwk('desk'), limits});
+            rules.checkHandshakeContext(handshakeInput(vectors, prefix + 'acceptance', record));
+            assert.equal(rules.advanceReplay({state: {top: -1n, bitmap: 0n}, sequence: record.message.seq}).top, 0n);
+            assert.equal(rules.allocateSequence({state: {next: 1n}}).sequence, '1');
+        }
+        let window = {top: -1n, bitmap: 0n}, timeCalls = 0, admissions = 0;
+        const shift = prefix === 'continue.' ? 4000 : prefix === 'existing.' ? 7000 : 0;
+        const message = {...request.payload, session: derived.session, startMs: 1010 + shift, timeoutMs: 1000};
+        const context = sessionInput(vectors, message, 'gate');
+        context.session.session = derived.session; context.session.sessionMode = prefix === 'existing.' ? 'existing' : prefix ? 'continue' : 'new';
+        const sign = message => security.signLogical({message, key: signingKeyHandle, publicJwk: publicJwk('gate'), limits});
+        const signingKeyHandle = await signingKey('gate');
+        const receive = async (compact, sample) => {
+            const record = await security.verifySignature({compact, publicJwk: publicJwk('gate'), limits});
+            rules.checkSessionContext({...context, record});
+            window = rules.advanceReplay({state: window, sequence: record.message.seq});
+            timeCalls++;
+            const result = rules.deskTime({readings: {...derived.readings, deskEpoch: 'retained-desk'}, bounds: timeBounds,
+                sample, startMs: record.message.startMs, timeoutMs: record.message.timeoutMs});
+            if (result.withinBudget) admissions++;
+            return result;
+        };
+        for (const [seq, ms, upper, admitted] of [['0', 1000, 1261, true], ['1', 1748, 2009, true], ['2', 1749, 2010, false]]) {
+            const result = await receive(await sign({...message, seq}), {epoch: 'retained-desk', ms: ms + shift, continuous: true});
+            assert.deepEqual(result, {withinBudget: admitted, gateUpperMs: upper + shift, gateLimitMs: 2010 + shift});
+        }
+        for (const [seq, sample] of [['3', {epoch: 'retained-desk', ms: 1000, continuous: false}],
+            ['4', {epoch: 'lost', ms: 1000, continuous: true}]]) {
+            await assert.rejects(receive(await sign({...message, seq}), sample), {code: 'TIME_UNSAFE'});
+        }
+        assert.equal(admissions, 2); assert.equal(timeCalls, 5);
+        const calls = timeCalls;
+        await assert.rejects(receive(await sign({...message, seq: '5', session: otherDigest}),
+            {epoch: 'retained-desk', ms: 1000, continuous: true}), {code: 'CONTEXT_MISMATCH'});
+        const compact = await sign({...message, seq: '5'}), parts = compact.split('.');
+        parts[2] = (parts[2][0] === 'A' ? 'B' : 'A') + parts[2].slice(1);
+        await assert.rejects(receive(parts.join('.'), {epoch: 'retained-desk', ms: 1000, continuous: true}), {code: 'SIGNATURE_INVALID'});
+        assert.equal(timeCalls, calls); assert.equal(admissions, 2); assert.equal(window.top, 4n);
+    }
+});
+
+test('S6.2 real preparation Codec/context -> scoped response evidence -> once-only test-host forward', async () => {
+    const {rules} = await contextServices(), container = await compose({cryptoProvider: true});
+    const encode = await container.get('Pde_Wire_Codec__encodeCommunication$');
+    const decode = await container.get('Pde_Wire_Codec__decodeCommunication$');
+    const cases = new Map(communicationCases(communicationExamples));
+    let evidence = null, timeCalls = 0, forwards = 0, attempted = false;
+    const accept = async (kind, change = {}, changedContext = {}) => {
+        const input = cases.get(kind);
+        const message = decode({bytes: encode({message: {...input.message, ...change}, limits}), limits});
+        // The test host supplies authenticated HTTP/source/frame facts; Codec cannot.
+        rules.checkCommunicationContext({message, context: {...input.context, ...changedContext}});
+        return message;
+    };
+    await accept('gate.prepare'); await accept('channel.hello'); await accept('channel.ready');
+    await accept('channel.identity.query'); await accept('channel.identity');
+    const oReadyMs = 1000; await accept('office.prepared');
+    const forward = (sample = {epoch: 'office-live', ms: 1200, continuous: true}) => {
+        if (attempted || evidence === null) return false;
+        timeCalls++;
+        const result = rules.officeTime({evidence, sample, bounds: {rate: timeBounds.rate, epsilonMs: 2}, startMs: 1400, timeoutMs: 204});
+        if (!result.withinBudget) return false;
+        attempted = true; forwards++; return true;
+    };
+    // Lost/reordered response has not established usable readiness/time evidence.
+    assert.equal(forward(), false); assert.equal(timeCalls, 0);
+    for (const change of [{account: changedUuid}, {office: changedUuid, route: {...cases.get('gate.prepared').message.route, office: changedUuid}}, {invocation: changedUuid},
+        {session: changedDigest}, {authorization: changedDigest}, {route: {office: cases.get('gate.prepared').message.office, attempt: changedDigest}}]) {
+        await assert.rejects(accept('gate.prepared', change), {code: 'CONTEXT_MISMATCH'});
+        assert.equal(evidence, null);
+    }
+    await assert.rejects(accept('gate.prepared', {}, {path: 'sse'}), {code: 'CONTEXT_MISMATCH'});
+    assert.equal(timeCalls, 0);
+    const response = await accept('gate.prepared', {gateMs: 1400});
+    evidence = {kind: 'prepared', epoch: 'office-live', oReadyMs, gateMs: response.gateMs};
+    assert.throws(() => forward({epoch: 'office-live', ms: 1200, continuous: false}), {code: 'TIME_UNSAFE'});
+    assert.throws(() => forward({epoch: 'previous-office', ms: 1200, continuous: true}), {code: 'TIME_UNSAFE'});
+    assert.equal(forwards, 0);
+    assert.equal(forward({epoch: 'office-live', ms: 1201, continuous: true}), false);
+    assert.equal(forwards, 0);
+    assert.equal(forward(), true); assert.equal(forward(), false); assert.equal(forwards, 1);
+    assert.equal(timeCalls, 4); // No timer, retry or redispatch in the test host.
+});
+
+test('S6.2 authenticated Confirm relay uses only the retained Office epoch and reference', async () => {
+    const {security, rules} = await contextServices();
+    const item = vectors.records.find(x => x.name === 'confirm');
+    const record = await security.verifySignature({compact: item.compact, publicJwk: publicJwk('gate'), limits});
+    rules.checkHandshakeContext(handshakeInput(vectors, 'confirm', record));
+    const input = {evidence: {kind: 'confirm', epoch: 'office-relay', o3Ms: 500, g4Ms: record.message.g4Ms},
+        bounds: {rate: timeBounds.rate, epsilonMs: 2}, sample: {epoch: 'office-relay', ms: 700, continuous: true},
+        startMs: 1010, timeoutMs: 1000};
+    assert.deepEqual(rules.officeTime(input), {withinBudget: true, gateUpperMs: 1211, gateLimitMs: 2010});
+    input.sample.epoch = 'new-runtime'; assert.throws(() => rules.officeTime(input), {code: 'TIME_UNSAFE'});
+});
+
+test('S6.2 Gate original Core-entry budget includes later authorization, preparation and handshake', async () => {
+    const {rules} = await contextServices();
+    // External authentication occurs before Core entry; no production Gate coordinator.
+    const original = Object.freeze({startMs: 0, timeoutMs: 1000});
+    const readings = {g1Ms: 1000, d2Ms: 750, d3Ms: 752, g4Ms: 1008, deskEpoch: 'desk'};
+    const sample = {epoch: 'desk', ms: 1000, continuous: true};
+    const result = rules.deskTime({readings, bounds: timeBounds, sample, ...original});
+    assert.equal(result.gateUpperMs, 1261); assert.equal(result.gateLimitMs, 1000); assert.equal(result.withinBudget, false);
+    const office = rules.officeTime({evidence: {kind: 'confirm', epoch: 'office', o3Ms: 500, g4Ms: 1008},
+        bounds: {rate: timeBounds.rate, epsilonMs: 2}, sample: {epoch: 'office', ms: 700, continuous: true}, ...original});
+    assert.equal(office.withinBudget, false); assert.equal(original.startMs, 0);
+});

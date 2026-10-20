@@ -595,3 +595,84 @@ export function compareSnapshot(input) {
     }
     return Object.freeze({action, removedCodes: Object.freeze(removedCodes)});
 }
+
+
+const MAX_SAFE_TIME = 9007199254740991n;
+/** @param {unknown} value @returns {bigint} */
+function timeInteger(value) { return BigInt(millis(value)); }
+/** @param {unknown} value @returns {string} */
+function timeEpoch(value) {
+    if (typeof value !== 'string') fail('INVALID_INPUT');
+    if (value.length === 0) fail('TIME_UNSAFE');
+    return value;
+}
+/** Missing knowledge is distinct from malformed supplied numeric parameters.
+ * @param {unknown} value @returns {bigint} */
+function timeBound(value) {
+    if (value === null || value === undefined) fail('TIME_UNSAFE');
+    return timeInteger(value);
+}
+/** @param {unknown} value @returns {Pde_Wire_RationalRate} */
+function timeRate(value) {
+    if (value === null || value === undefined) fail('TIME_UNSAFE');
+    const rate = record(value, ['numerator', 'denominator']);
+    if (typeof rate.numerator !== 'bigint' || typeof rate.denominator !== 'bigint' ||
+        rate.numerator < 0n || rate.denominator <= 0n) fail('INVALID_INPUT');
+    return {numerator: rate.numerator, denominator: rate.denominator};
+}
+/** @param {Pde_Wire_RationalRate} rate @param {bigint} elapsed @returns {bigint} */
+function timeDrift(rate, elapsed) {
+    return (rate.numerator * elapsed + rate.denominator - 1n) / rate.denominator;
+}
+/** @param {unknown} value @param {string} epoch @param {bigint} reference @returns {bigint} */
+function timeSample(value, epoch, reference) {
+    const sample = record(value, ['epoch', 'ms', 'continuous']);
+    const receivedEpoch = timeEpoch(sample.epoch), now = timeInteger(sample.ms);
+    if (typeof sample.continuous !== 'boolean') fail('INVALID_INPUT');
+    if (!sample.continuous || receivedEpoch !== epoch || now < reference) fail('TIME_UNSAFE');
+    return now;
+}
+/** @param {bigint} upper @param {unknown} start @param {unknown} timeout @returns {Pde_Wire_TimeDecision} */
+function timeDecision(upper, start, timeout) {
+    const limit = timeInteger(start) + timeInteger(timeout);
+    if (upper < 0n || upper > MAX_SAFE_TIME || limit > MAX_SAFE_TIME) fail('TIME_UNSAFE');
+    return Object.freeze({withinBudget: upper < limit, gateUpperMs: Number(upper), gateLimitMs: Number(limit)});
+}
+/** Conservative Gate upper bound from a host-authenticated handshake and qualified Desk clock.
+ * Does not sample clocks, validate current Grants or perform Admission.
+ * @param {Pde_Wire_DeskTimeInput} input @returns {Pde_Wire_TimeDecision} */
+export function deskTime(input) {
+    const args = record(input, ['readings', 'bounds', 'sample', 'startMs', 'timeoutMs']);
+    const readings = record(args.readings, ['g1Ms', 'd2Ms', 'd3Ms', 'g4Ms', 'deskEpoch']);
+    const g1 = timeInteger(readings.g1Ms), d2 = timeInteger(readings.d2Ms);
+    const d3 = timeInteger(readings.d3Ms), g4 = timeInteger(readings.g4Ms);
+    const epoch = timeEpoch(readings.deskEpoch);
+    if (args.bounds === null || args.bounds === undefined) fail('TIME_UNSAFE');
+    const bounds = record(args.bounds, ['rate', 'epsilonMs', 'epsilonNowMs']);
+    const rate = timeRate(bounds.rate), epsilon = timeBound(bounds.epsilonMs), epsilonNow = timeBound(bounds.epsilonNowMs);
+    if (g4 < g1 || d3 < d2) fail('TIME_UNSAFE');
+    const lower = g1 - d2, upper = g4 - d3;
+    const expansion = epsilon + timeDrift(rate, d3 - d2);
+    if (lower - expansion > upper + expansion) fail('TIME_UNSAFE');
+    const now = timeSample(args.sample, epoch, d3);
+    return timeDecision(now + upper + expansion + timeDrift(rate, now - d3) + epsilonNow,
+        args.startMs, args.timeoutMs);
+}
+/** Conservative Gate upper bound from one scoped Office relay/ready-response sample.
+ * Does not authenticate evidence, establish readiness or perform forwarding.
+ * @param {Pde_Wire_OfficeTimeInput} input @returns {Pde_Wire_TimeDecision} */
+export function officeTime(input) {
+    const args = record(input, ['evidence', 'bounds', 'sample', 'startMs', 'timeoutMs']);
+    const kind = field(args.evidence, 'kind');
+    if (kind !== 'prepared' && kind !== 'confirm') fail('INVALID_INPUT');
+    const evidence = record(args.evidence, kind === 'prepared' ?
+        ['kind', 'epoch', 'oReadyMs', 'gateMs'] : ['kind', 'epoch', 'o3Ms', 'g4Ms']);
+    const epoch = timeEpoch(evidence.epoch);
+    const reference = timeInteger(kind === 'prepared' ? evidence.oReadyMs : evidence.o3Ms);
+    const gate = timeInteger(kind === 'prepared' ? evidence.gateMs : evidence.g4Ms);
+    if (args.bounds === null || args.bounds === undefined) fail('TIME_UNSAFE');
+    const bounds = record(args.bounds, ['rate', 'epsilonMs']);
+    const rate = timeRate(bounds.rate), epsilon = timeBound(bounds.epsilonMs);
+    const now = timeSample(args.sample, epoch, reference), age = now - reference;
+    return timeDecision(gate + age + timeDrift(rate, age) + epsilon, args.startMs, args.timeoutMs);
+}

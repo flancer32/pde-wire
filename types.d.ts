@@ -10,7 +10,7 @@ export interface Limits {
  * unavailability or permission to retry. SIGNATURE_INVALID requires reliable evidence
  * of a completed invalid-signature result; PROVIDER_UNAVAILABLE requires independent
  * evidence of provider failure or unavailability. */
-export type WireFailureCode = 'INVALID_INPUT' | 'MALFORMED' | 'UNSUPPORTED' | 'LIMIT_EXCEEDED' | 'VERIFICATION_FAILED' | 'SIGNATURE_INVALID' | 'PROVIDER_UNAVAILABLE' | 'CONTEXT_MISMATCH' | 'REPLAY_REJECTED' | 'SEQUENCE_EXHAUSTED' | 'CONTENT_CONFLICT';
+export type WireFailureCode = 'INVALID_INPUT' | 'MALFORMED' | 'UNSUPPORTED' | 'LIMIT_EXCEEDED' | 'VERIFICATION_FAILED' | 'SIGNATURE_INVALID' | 'PROVIDER_UNAVAILABLE' | 'CONTEXT_MISMATCH' | 'REPLAY_REJECTED' | 'SEQUENCE_EXHAUSTED' | 'CONTENT_CONFLICT' | 'TIME_UNSAFE';
 /** Ordinary Error carrying a fixed code and bounded message. */
 export interface WireFailure extends Error {readonly code: WireFailureCode}
 /** Canonical scalar strings are checked at runtime; types do not confer authority. */
@@ -415,7 +415,7 @@ declare global {
     type Pde_Wire_Rules__checkSessionContext = CheckSessionContext;
     type Pde_Wire_Rules = {readonly advanceReplay: AdvanceReplay; readonly allocateSequence: AllocateSequence;
         readonly checkHandshakeContext: CheckHandshakeContext; readonly checkSessionContext: CheckSessionContext; readonly checkCommunicationContext: CheckCommunicationContext;
-        readonly checkResult: CheckResult; readonly compareSnapshot: CompareSnapshot};
+        readonly checkResult: CheckResult; readonly compareSnapshot: CompareSnapshot; readonly deskTime: DeskTime; readonly officeTime: OfficeTime};
 }
 
 
@@ -590,4 +590,48 @@ declare global {
     type Pde_Wire_CompareSnapshotInput = CompareSnapshotInput;
     type Pde_Wire_SnapshotComparison = SnapshotComparison;
     type Pde_Wire_Rules__compareSnapshot = CompareSnapshot;
+}
+
+
+/** Host-qualified continuous local epoch; not a wire field or clock proof. */
+export interface QualifiedTimeSample {readonly epoch: string; readonly ms: number; readonly continuous: boolean}
+export interface RationalRate {readonly numerator: bigint; readonly denominator: bigint}
+export interface DeskTimeReadings {
+    readonly g1Ms: number; readonly d2Ms: number; readonly d3Ms: number; readonly g4Ms: number; readonly deskEpoch: string;
+}
+export interface DeskTimeBounds {readonly rate: RationalRate; readonly epsilonMs: number; readonly epsilonNowMs: number}
+export interface OfficeTimePreparedEvidence {
+    readonly kind: 'prepared'; readonly epoch: string; readonly oReadyMs: number; readonly gateMs: number;
+}
+export interface OfficeTimeConfirmEvidence {
+    readonly kind: 'confirm'; readonly epoch: string; readonly o3Ms: number; readonly g4Ms: number;
+}
+export type OfficeTimeEvidence = OfficeTimePreparedEvidence | OfficeTimeConfirmEvidence;
+export interface OfficeTimeBounds {readonly rate: RationalRate; readonly epsilonMs: number}
+export interface DeskTimeInput {
+    readonly readings: DeskTimeReadings; readonly bounds: DeskTimeBounds; readonly sample: QualifiedTimeSample;
+    readonly startMs: number; readonly timeoutMs: number;
+}
+export interface OfficeTimeInput {
+    readonly evidence: OfficeTimeEvidence; readonly bounds: OfficeTimeBounds; readonly sample: QualifiedTimeSample;
+    readonly startMs: number; readonly timeoutMs: number;
+}
+/** Frozen numerical proposal only: neither Admission nor forwarding permission. */
+export interface TimeDecision {readonly withinBudget: boolean; readonly gateUpperMs: number; readonly gateLimitMs: number}
+export type DeskTime = (input: DeskTimeInput) => TimeDecision;
+export type OfficeTime = (input: OfficeTimeInput) => TimeDecision;
+declare global {
+    type Pde_Wire_QualifiedTimeSample = QualifiedTimeSample;
+    type Pde_Wire_RationalRate = RationalRate;
+    type Pde_Wire_DeskTimeReadings = DeskTimeReadings;
+    type Pde_Wire_DeskTimeBounds = DeskTimeBounds;
+    type Pde_Wire_OfficeTimePreparedEvidence = OfficeTimePreparedEvidence;
+    type Pde_Wire_OfficeTimeConfirmEvidence = OfficeTimeConfirmEvidence;
+    type Pde_Wire_OfficeTimeEvidence = OfficeTimeEvidence;
+    type Pde_Wire_OfficeTimeBounds = OfficeTimeBounds;
+    type Pde_Wire_DeskTimeInput = DeskTimeInput;
+    type Pde_Wire_OfficeTimeInput = OfficeTimeInput;
+    type Pde_Wire_TimeDecision = TimeDecision;
+    type Pde_Wire_Rules__deskTime = DeskTime;
+    type Pde_Wire_Rules__officeTime = OfficeTime;
 }

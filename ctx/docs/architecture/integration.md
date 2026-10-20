@@ -3,7 +3,7 @@
 - Path: `ctx/docs/architecture/integration.md`
 - Changed: `20261020`
 
-Current iteration statuses are recorded in [acceptance and next implementation](decisions.md): S1–S5 are ACCEPTED within their bounded package scope. S6.1 Snapshot Comparison is implemented and awaiting independent audit. S6.2 Time Rules is next and remains unimplemented. Host integration and full operational conformance remain unproven.
+Current iteration statuses are recorded in [acceptance and next implementation](decisions.md): S1–S5 are ACCEPTED within their bounded package scope. S6.1 Snapshot Comparison is implemented and awaiting independent audit. S6.2 Time Rules is implemented and awaiting independent audit. Host integration and full operational conformance remain unproven.
 
 [Source authority](sources.md) owns citations. This design applies the Trust, Mount Lifecycle, Discovery/Exposure and Invocation contracts and their trust-establishment, reconnection/removal, Snapshot, Invocation and observation interactions. Gate API is an organization precedent, not a Wire contract owner.
 
@@ -60,7 +60,7 @@ logical handoff against invalidation. Context comparison neither performs nor pr
 those effects. New Challenge key possession does not approve a key, Acceptance does
 not activate a session or authorize execution, and unchanged old context snapshots
 cannot establish continuity after deletion or loss. S5.2 supplied transport/original-result comparisons are implemented; actual result-only
-lifecycle, transport authentication, Snapshot ordering and time calculations remain deferred.
+lifecycle and transport authentication remain host gates; S6.1 Snapshot ordering and S6.2 numerical time calculations are implemented.
 
 ## S5.2 Communication and Original-Result Boundary
 
@@ -77,3 +77,24 @@ delivery are separate records; host-proven reattachment of the same original Off
 can use a new connection label. Reassociation cannot transfer the result to a new
 Office. Account/deadline/retained-window and contradictions are Gate-owned gates.
 Neither variant computes Outcome or restores general-session authority.
+
+
+## S6.2 Time Proposal and Effect Boundary
+
+Desk supplies matched authenticated G1/D2/D3/G4, a retained Desk epoch, justified
+relative rate/capture/commit bounds, and a current sample at serialized Admission.
+Signature/context verification precedes host-selected replay reservation; numerical
+refusal consumes that valid sequence. Only the host can check live Session/current
+Grants and initiate Admission consistently against invalidation.
+
+Office supplies either its exact ready-POST/authenticated gate.prepared response pair,
+or its retained Challenge-forward O3 and later authenticated Confirm G4. Bind evidence
+to current account/Office/connection/channel/Mount/session; timestamps are no portable
+proof. Missing/lost/foreign response supplies no readiness. Both helpers reject false
+continuity or wrong epochs. Old valid evidence accumulates all drift, without fixed TTL.
+
+A true TimeDecision is only a numeric proposal. Office still owns live WindowProxy,
+registration/association/session and its sole-forward guard; Gate still owns its final
+original-epoch budget check. Capture precision, sample-to-commit/forward uncertainty,
+real restart/suspension, HTTP/SSE/postMessage ordering and actual deadline/reassociation
+races require H/X/R evidence. Tests provide no process/transaction/browser guarantee.

@@ -460,7 +460,6 @@ allocated.state.next = 0n;
 allocated.sequence = '0';
 // @ts-expect-error Rules is synchronous, never a Promise.
 const promise: Promise<ReplayState> = replayState;
-// @ts-expect-error S6 is not exported.
 rules.deskTime;
 // @ts-expect-error No default runtime aggregator.
 rules.default;
@@ -579,3 +578,56 @@ if (comparisonInput.incoming.kind === 'publication') {
     // @ts-expect-error current report contains no canonical bytes.
     comparisonInput.incoming.canonicalBytes;
 }
+
+import {deskTime, officeTime} from '@flancer32/pde-wire/rules';
+import type {QualifiedTimeSample, RationalRate, DeskTimeReadings, DeskTimeBounds, OfficeTimePreparedEvidence,
+    OfficeTimeConfirmEvidence, OfficeTimeEvidence, OfficeTimeBounds, DeskTimeInput, OfficeTimeInput,
+    TimeDecision, DeskTime, OfficeTime} from '@flancer32/pde-wire';
+const timeSample: QualifiedTimeSample = {epoch: 'desk', ms: 1748, continuous: true};
+const timeRate: RationalRate = {numerator: 200n, denominator: 1000000n};
+const timeReadings: DeskTimeReadings = {g1Ms: 1000, d2Ms: 750, d3Ms: 752, g4Ms: 1008, deskEpoch: 'desk'};
+const deskBounds: DeskTimeBounds = {rate: timeRate, epsilonMs: 2, epsilonNowMs: 1};
+const deskTimeInput: DeskTimeInput = {readings: timeReadings, bounds: deskBounds, sample: timeSample, startMs: 1010, timeoutMs: 1000};
+const deskCallable: DeskTime = deskTime;
+const deskDirect: Pde_Wire_Rules__deskTime = deskCallable;
+const timeDecision: TimeDecision = deskDirect(deskTimeInput);
+const timeDecisionAlias: Pde_Wire_TimeDecision = timeDecision;
+const officePrepared: OfficeTimePreparedEvidence = {kind: 'prepared', epoch: 'office', oReadyMs: 1000, gateMs: 1400};
+const officeConfirm: OfficeTimeConfirmEvidence = {kind: 'confirm', epoch: 'office', o3Ms: 1000, g4Ms: 1400};
+const officeBounds: OfficeTimeBounds = {rate: timeRate, epsilonMs: 2};
+const officeTimeInput: OfficeTimeInput = {evidence: officeConfirm, bounds: officeBounds, sample: timeSample, startMs: 0, timeoutMs: 0};
+const officeCallable: OfficeTime = officeTime;
+const officeDirect: Pde_Wire_Rules__officeTime = officeCallable;
+const officeDecision: TimeDecision = officeDirect(officeTimeInput);
+const timeUnsafe: WireFailureCode = 'TIME_UNSAFE';
+const rulesTime: Pde_Wire_Rules = rules;
+rulesTime.deskTime; rulesTime.officeTime;
+function narrowTimeEvidence(evidence: OfficeTimeEvidence) {
+    if (evidence.kind === 'prepared') {
+        const reference: number = evidence.oReadyMs;
+        // @ts-expect-error Confirm fields are absent from prepared evidence.
+        evidence.o3Ms;
+    } else {
+        const reference: number = evidence.o3Ms;
+        // @ts-expect-error Prepared fields are absent from Confirm evidence.
+        evidence.gateMs;
+    }
+}
+// @ts-expect-error Decision is synchronous, not Promise.
+const promisedTime: Promise<TimeDecision> = timeDecision;
+// @ts-expect-error Result is readonly.
+timeDecision.withinBudget = true;
+// @ts-expect-error Sample is readonly.
+timeSample.ms = 0;
+// @ts-expect-error Nested bounds are readonly.
+deskBounds.rate.numerator = 1n;
+// @ts-expect-error Evidence is readonly.
+officeConfirm.g4Ms = 1;
+// @ts-expect-error Input is readonly.
+officeTimeInput.startMs = 1;
+// @ts-expect-error Rational numerator must be bigint.
+const numberRate: RationalRate = {numerator: 200, denominator: 1000000n};
+// @ts-expect-error Wire milliseconds remain Number.
+const bigintSample: QualifiedTimeSample = {epoch: 'desk', ms: 1n, continuous: true};
+// @ts-expect-error Only two evidence variants exist.
+const thirdEvidence: OfficeTimeEvidence = {kind: 'other', epoch: 'office', gateMs: 1, oReadyMs: 0};

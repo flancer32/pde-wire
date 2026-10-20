@@ -25,8 +25,8 @@ const fail = (fn, code) => assert.throws(fn, error => {
     return true;
 });
 
-test('Rules resolves exactly seven synchronous Direct exports without metadata or producer invocation', async () => {
-    assert.deepEqual(Object.keys(rules).sort(), ['advanceReplay', 'allocateSequence', 'checkCommunicationContext', 'checkHandshakeContext', 'checkResult', 'checkSessionContext', 'compareSnapshot']);
+test('Rules resolves exactly nine synchronous Direct exports without metadata or producer invocation', async () => {
+    assert.deepEqual(Object.keys(rules).sort(), ['advanceReplay', 'allocateSequence', 'checkCommunicationContext', 'checkHandshakeContext', 'checkResult', 'checkSessionContext', 'compareSnapshot', 'deskTime', 'officeTime']);
     assert.equal(rules.advanceReplay, advanceReplay);
     assert.equal(rules.allocateSequence, allocateSequence);
     assert.equal(await container.get('Pde_Wire_Rules__advanceReplay'), advanceReplay);
@@ -914,4 +914,186 @@ test('S6.1 invalid hashes and report/full-publication shape never reach a partia
     Object.defineProperty(incoming, 'kind', {enumerable: true, get() {calls++; return 'publication';}});
     fail(() => compareSnapshot({accepted: null, incoming}), 'INVALID_INPUT');
     assert.equal(calls, 0);
+});
+
+const timeVectors = JSON.parse(await fs.readFile(new URL('../fixtures/wire-v1/time-vectors.json', import.meta.url), 'utf8'));
+const deskInput = () => ({readings: {g1Ms: 1000, d2Ms: 750, d3Ms: 752, g4Ms: 1008, deskEpoch: 'desk-epoch'},
+    bounds: {rate: {numerator: 200n, denominator: 1000000n}, epsilonMs: 2, epsilonNowMs: 1},
+    sample: {epoch: 'desk-epoch', ms: 1000, continuous: true}, startMs: 1010, timeoutMs: 1000});
+const officeInput = (kind = 'prepared') => ({evidence: kind === 'prepared' ?
+    {kind, epoch: 'office-epoch', oReadyMs: 1000, gateMs: 1400} : {kind, epoch: 'office-epoch', o3Ms: 1000, g4Ms: 1400},
+    bounds: {rate: {numerator: 200n, denominator: 1000000n}, epsilonMs: 2},
+    sample: {epoch: 'office-epoch', ms: 1200, continuous: true}, startMs: 1400, timeoutMs: 204});
+const decision = (gateUpperMs, gateLimitMs) => ({withinBudget: gateUpperMs < gateLimitMs, gateUpperMs, gateLimitMs});
+
+test('S6.2 both functions resolve as synchronous Direct identities', async () => {
+    for (const name of ['deskTime', 'officeTime']) assert.equal(await container.get(`Pde_Wire_Rules__${name}`), rules[name]);
+    assert.deepEqual(rules.deskTime(deskInput()), decision(1261, 2010));
+    assert.deepEqual(rules.officeTime(officeInput()), decision(1603, 1604));
+});
+for (const vector of timeVectors.cases) test(`S6.2 normative time fixture ${vector.id}`, () => {
+    const v = {...timeVectors.base, ...vector.change}, input = deskInput();
+    Object.assign(input.readings, {g1Ms: v.g1, d2Ms: v.d2, d3Ms: v.d3, g4Ms: v.g4});
+    input.bounds = {rate: v.rhoPpm === null ? null : {numerator: BigInt(v.rhoPpm), denominator: 1000000n},
+        epsilonMs: v.epsilon, epsilonNowMs: v.epsilonNow};
+    Object.assign(input.sample, {ms: v.now, continuous: v.continuous});
+    Object.assign(input, {startMs: v.start, timeoutMs: v.timeout});
+    if (!v.sessionValid) {
+        // Host loss of replay/session state blocks invocation before time calculation.
+        let calls = 0;
+        const host = () => v.sessionValid && (++calls, rules.deskTime(input).withinBudget);
+        assert.equal(host(), false); assert.equal(calls, 0); return;
+    }
+    if (vector.upper === undefined && !vector.expected && v.timeout !== 0) fail(() => rules.deskTime(input), 'TIME_UNSAFE');
+    else assert.deepEqual(rules.deskTime(input), decision(vector.upper ?? 1261, v.start + v.timeout));
+});
+for (const kind of ['prepared', 'confirm']) test(`S6.2 ${kind} exact Office boundary, old sample and no freshness TTL`, () => {
+    const input = officeInput(kind);
+    assert.deepEqual(rules.officeTime(input), decision(1603, 1604));
+    input.timeoutMs = 203; assert.deepEqual(rules.officeTime(input), decision(1603, 1603));
+    input.sample.ms = 1000; assert.deepEqual(rules.officeTime(input), decision(1402, 1603));
+    input.sample.ms = 1000001000; input.timeoutMs = 2000000000;
+    assert.deepEqual(rules.officeTime(input), decision(1000201402, 2000001400));
+    input.timeoutMs = 1000; assert.equal(rules.officeTime(input).withinBudget, false);
+    input.sample.ms = 999; fail(() => rules.officeTime(input), 'TIME_UNSAFE');
+});
+// Independent rational representation: combine exact fractions first, then round
+// using quotient/remainder. It does not call or duplicate the production ceiling helper.
+const rationalCeiling = (whole, numerator, denominator) => {
+    const total = whole * denominator + numerator;
+    const q = total / denominator;
+    return q + (total % denominator === 0n ? 0n : 1n);
+};
+test('S6.2 independent rational oracle, monotonicity and exact strict decisions', () => {
+    for (const [n, den] of [[0n, 1n], [1n, 3n], [200n, 1000000n], [7n, 2n], [10n ** 40n, 10n ** 42n]]) {
+        let previousDesk = -1, previousOffice = -1;
+        for (const age of [0, 1, 2, 3, 4999, 5000, 5001, 1000000]) {
+            const d = deskInput(), o = officeInput(age % 2 ? 'confirm' : 'prepared');
+            d.bounds.rate = o.bounds.rate = {numerator: n, denominator: den};
+            d.sample.ms = 752 + age; o.sample.ms = 1000 + age;
+            const expansion = rationalCeiling(2n, n * 2n, den);
+            const deskUpper = rationalCeiling(BigInt(d.sample.ms) + 256n + expansion + 1n, n * BigInt(age), den);
+            const officeUpper = rationalCeiling(1402n + BigInt(age), n * BigInt(age), den);
+            for (const [fn, input, upper] of [[rules.deskTime, d, deskUpper], [rules.officeTime, o, officeUpper]]) {
+                for (const offset of [-1n, 0n, 1n]) {
+                    input.startMs = Number(upper + offset); input.timeoutMs = 0;
+                    assert.deepEqual(fn(input), decision(Number(upper), Number(upper + offset)));
+                }
+            }
+            assert(Number(deskUpper) >= previousDesk); assert(Number(officeUpper) >= previousOffice);
+            previousDesk = Number(deskUpper); previousOffice = Number(officeUpper);
+        }
+    }
+});
+test('S6.2 signed offsets are preserved, and only widened interval consistency is required', () => {
+    const input = deskInput();
+    Object.assign(input.readings, {g1Ms: 10, d2Ms: 1000, d3Ms: 1002, g4Ms: 18}); input.sample.ms = 1250;
+    assert.equal(rules.deskTime(input).gateUpperMs, 271);
+    Object.assign(input.readings, {g1Ms: 100, d2Ms: 100, d3Ms: 104, g4Ms: 101}); input.sample.ms = 104;
+    input.bounds = {rate: {numerator: 0n, denominator: 1n}, epsilonMs: 2, epsilonNowMs: 0};
+    assert.equal(rules.deskTime(input).gateUpperMs, 103);
+    input.bounds.epsilonMs = 1; fail(() => rules.deskTime(input), 'TIME_UNSAFE');
+});
+for (const [name, factory] of [['deskTime', deskInput], ['officeTime', officeInput], ['officeTime', () => officeInput('confirm')]]) {
+    test(`S6.2 ${name} exact MAX_SAFE arithmetic and overflow`, () => {
+        const input = factory(); input.startMs = Number.MAX_SAFE_INTEGER; input.timeoutMs = 0;
+        assert.equal(rules[name](input).gateLimitMs, Number.MAX_SAFE_INTEGER);
+        input.timeoutMs = 1; fail(() => rules[name](input), 'TIME_UNSAFE');
+        input.timeoutMs = 0; input.sample.ms = Number.MAX_SAFE_INTEGER;
+        fail(() => rules[name](input), 'TIME_UNSAFE');
+        input.bounds.rate = {numerator: 10n ** 100n, denominator: 1n};
+        fail(() => rules[name](input), 'TIME_UNSAFE');
+        const exact = factory(); exact.bounds.rate = {numerator: 0n, denominator: 1n};
+        exact.bounds.epsilonMs = 0;
+        if (name === 'deskTime') {
+            exact.bounds.epsilonNowMs = 0;
+            Object.assign(exact.readings, {g1Ms: 0, d2Ms: 0, d3Ms: 0, g4Ms: 0});
+        } else if (exact.evidence.kind === 'prepared') Object.assign(exact.evidence, {oReadyMs: 0, gateMs: 0});
+        else Object.assign(exact.evidence, {o3Ms: 0, g4Ms: 0});
+        exact.sample.ms = exact.startMs = Number.MAX_SAFE_INTEGER; exact.timeoutMs = 0;
+        assert.deepEqual(rules[name](exact), decision(Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER));
+    });
+    test(`S6.2 ${name} continuity, epochs, absent knowledge and frozen inputs`, () => {
+        for (const change of [x => x.sample.continuous = false, x => x.sample.epoch = '', x => x.sample.epoch = 'other',
+            x => x.bounds = null, x => x.bounds.rate = undefined, x => x.bounds.epsilonMs = null,
+            x => name === 'deskTime' ? x.readings.deskEpoch = '' : x.evidence.epoch = '']) {
+            const input = factory(); change(input); fail(() => rules[name](input), 'TIME_UNSAFE');
+        }
+        const input = factory(), before = structuredClone(input);
+        const freeze = x => {if (x && typeof x === 'object') {Object.values(x).forEach(freeze); Object.freeze(x);}};
+        freeze(input); const result = rules[name](input);
+        assert(Object.isFrozen(result)); assert.deepEqual(input, before);
+        assert.equal(result instanceof Promise, false); assert.deepEqual(Object.keys(result), ['withinBudget', 'gateUpperMs', 'gateLimitMs']);
+    });
+    test(`S6.2 ${name} malformed closed DTOs reject without hooks or coercion`, () => {
+        const paths = name === 'deskTime' ? [[], ['readings'], ['bounds'], ['bounds', 'rate'], ['sample']] :
+            [[], ['evidence'], ['bounds'], ['bounds', 'rate'], ['sample']];
+        let hooks = 0;
+        const locate = (input, path) => path.reduce((x, key) => x[key], input);
+        for (const path of paths) {
+            const original = locate(factory(), path);
+            for (const key of Object.keys(original)) {
+                const missing = factory(); delete locate(missing, path)[key]; fail(() => rules[name](missing), 'INVALID_INPUT');
+                const accessor = factory(); Object.defineProperty(locate(accessor, path), key, {get() {hooks++; return original[key];}, enumerable: true});
+                fail(() => rules[name](accessor), 'INVALID_INPUT');
+            }
+            for (const key of ['extra', 'toJSON', Symbol.iterator]) {
+                const input = factory(); locate(input, path)[key] = () => hooks++;
+                fail(() => rules[name](input), 'INVALID_INPUT');
+            }
+        }
+        const pathsToNumber = [['startMs'], ['timeoutMs'], ['sample', 'ms'], ['bounds', 'epsilonMs'],
+            ...(name === 'deskTime' ? [['bounds', 'epsilonNowMs'], ...['g1Ms', 'd2Ms', 'd3Ms', 'g4Ms'].map(k => ['readings', k])] :
+                (factory().evidence.kind === 'prepared' ? [['evidence', 'oReadyMs'], ['evidence', 'gateMs']] : [['evidence', 'o3Ms'], ['evidence', 'g4Ms']]))];
+        for (const path of pathsToNumber) for (const value of [NaN, Infinity, -Infinity, -1, 0.5, Number.MAX_SAFE_INTEGER + 1, '1', 1n, true, {valueOf() {hooks++; return 1;}}]) {
+            const input = factory(); locate(input, path.slice(0, -1))[path.at(-1)] = value;
+            fail(() => rules[name](input), 'INVALID_INPUT');
+        }
+        for (const rate of [{numerator: 1, denominator: 1n}, {numerator: 1n, denominator: 1},
+            {numerator: -1n, denominator: 1n}, {numerator: 0n, denominator: 0n}, {numerator: 1n, denominator: -1n}]) {
+            const input = factory(); input.bounds.rate = rate; fail(() => rules[name](input), 'INVALID_INPUT');
+        }
+        for (const input of [null, undefined, [], 'time']) fail(() => rules[name](input), 'INVALID_INPUT');
+        for (const field of ['epoch', 'continuous']) {
+            const input = factory(); input.sample[field] = 1; fail(() => rules[name](input), 'INVALID_INPUT');
+        }
+        assert.equal(hooks, 0);
+    });
+}
+test('S6.2 Office rejects a third evidence kind and fields from the other variant', () => {
+    for (const evidence of [null, undefined, {...officeInput().evidence, kind: 'other'},
+        {...officeInput().evidence, o3Ms: 1000}, {...officeInput('confirm').evidence, gateMs: 1400}]) {
+        fail(() => rules.officeTime({...officeInput(), evidence}), 'INVALID_INPUT');
+    }
+});
+
+
+test('S6.2 explicit unknown bounds versus malformed null/undefined data', () => {
+    for (const [name, factory] of [['deskTime', deskInput], ['officeTime', officeInput]]) {
+        for (const key of ['rate', 'epsilonMs', ...(name === 'deskTime' ? ['epsilonNowMs'] : [])]) {
+            for (const value of [null, undefined]) {
+                const input = factory(); input.bounds[key] = value; fail(() => rules[name](input), 'TIME_UNSAFE');
+            }
+        }
+        for (const path of [['startMs'], ['timeoutMs'], ['sample'], ['sample', 'ms'], ['sample', 'continuous'],
+            ['sample', 'epoch'], ...(name === 'deskTime' ? [['readings'], ['readings', 'g1Ms'], ['readings', 'deskEpoch']] :
+                [['evidence'], ['evidence', 'gateMs'], ['evidence', 'epoch']])]) {
+            for (const value of [null, undefined]) {
+                const input = factory(); const target = path.slice(0, -1).reduce((x, key) => x[key], input);
+                target[path.at(-1)] = value; fail(() => rules[name](input), 'INVALID_INPUT');
+            }
+        }
+    }
+});
+test('S6.2 independent rational oracle across MAX_SAFE output overflow', () => {
+    const maximum = BigInt(Number.MAX_SAFE_INTEGER);
+    for (let delta = -4n; delta <= 4n; delta++) {
+        const input = officeInput(); input.evidence.oReadyMs = 0;
+        input.evidence.gateMs = Number(maximum - 100n); input.sample.ms = Number(97n + delta);
+        input.bounds.rate = {numerator: 1n, denominator: 1000n};
+        input.startMs = Number.MAX_SAFE_INTEGER; input.timeoutMs = 0;
+        const expected = rationalCeiling(maximum - 100n + 97n + delta + 2n, 97n + delta, 1000n);
+        if (expected > maximum) fail(() => rules.officeTime(input), 'TIME_UNSAFE');
+        else assert.deepEqual(rules.officeTime(input), decision(Number(expected), Number(maximum)));
+    }
 });

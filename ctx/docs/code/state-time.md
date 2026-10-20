@@ -3,9 +3,9 @@
 - Path: `ctx/docs/code/state-time.md`
 - Changed: `20261020`
 
-Current iteration statuses are recorded in [acceptance and next implementation](../architecture/decisions.md): S1–S5 are ACCEPTED within their bounded package scope. S6.1 Snapshot Comparison is implemented and awaiting independent audit. S6.2 Time Rules is next and remains unimplemented. Host integration and full operational conformance remain unproven.
+Current iteration statuses are recorded in [acceptance and next implementation](../architecture/decisions.md): S1–S5 are ACCEPTED within their bounded package scope. S6.1 Snapshot Comparison is implemented and awaiting independent audit. S6.2 Time Rules is implemented and awaiting independent audit. Host integration and full operational conformance remain unproven.
 
-**S4 implemented:** advanceReplay and allocateSequence. **S5.1 implemented:** checkHandshakeContext and checkSessionContext. **S5.2 implemented:** checkCommunicationContext/checkResult; Snapshot/time functions remain **PROPOSED / UNIMPLEMENTED**. These synchronous Rules calculations refine [state ownership](../architecture/structure.md), using the value/error policy in [contracts](contracts.md). They perform no reads, writes, locking, clock sampling, timers or execution. All local state is host-owned, including its serialization format.
+**S4 implemented:** advanceReplay and allocateSequence. **S5.1 implemented:** checkHandshakeContext and checkSessionContext. **S5.2 implemented:** checkCommunicationContext/checkResult; **S6.1 implemented:** compareSnapshot; **S6.2 implemented:** deskTime/officeTime, pending independent audit. These synchronous Rules calculations refine [state ownership](../architecture/structure.md), using the value/error policy in [contracts](contracts.md). They perform no reads, writes, locking, clock sampling, timers or execution. All local state is host-owned, including its serialization format.
 
 ## Replay and Sequence
 
@@ -97,7 +97,7 @@ Code exists. This is linear O(old + new), preserves input order and sorts nothin
 Definition-only updates, additions and reintroductions produce no removals for their
 retained Codes. Revision gaps carry no unobserved revocation history.
 
-## Time Inputs — Proposed / Unimplemented
+## Time Inputs — Implemented S6.2
 
 ```js
 deskTime({readings, bounds, sample, startMs, timeoutMs}); // -> TimeDecision
@@ -105,7 +105,7 @@ officeTime({evidence, bounds, sample, startMs, timeoutMs}); // -> TimeDecision
 ```
 
 All wire milliseconds/durations are Number safe nonnegative integers. All calculations convert validated operands to BigInt, preserving signed intermediate offsets; never mix host epochs or use wall clock. Return only range-checked safe numeric outputs. An unsafe wire token was already rejected at the raw boundary. `startMs+timeoutMs` must fit `[0,2^53-1]` before use.
-`sample = {epoch:string, ms:number, continuous:boolean}` is a host-qualified local reading. The identifier is host-local continuity provenance; empty/mismatched epoch, false continuous, backward age, missing/unknown bounds or overflow is TIME_UNSAFE. An attacker-provided boolean cannot qualify a clock.
+`sample = {epoch:string, ms:number, continuous:boolean}` is a host-qualified local reading. The identifier is host-local continuity provenance; empty/mismatched epoch, false continuous, backward age, explicit unknown bounds or overflow is TIME_UNSAFE. Missing required DTO fields and malformed supplied numbers/rates are INVALID_INPUT. An attacker-provided boolean cannot qualify a clock.
 
 `readings = {g1Ms,d2Ms,d3Ms,g4Ms, deskEpoch:string}` comes from authenticated matched session transcripts plus the Desk's retained local epoch. Host verifies Gate G1/G4/start share their epoch; these epoch IDs are not wire fields. G4>=G1 and D3>=D2 required.
 `bounds` for Desk is `{rate:{numerator:bigint,denominator:bigint}, epsilonMs:number, epsilonNowMs:number}`. Rate is a nonnegative rational upper bound on absolute Gate-minus-Desk offset change per Desk millisecond, denominator positive; epsilon terms are justified safe nonnegative integer upper bounds. The host derives a conservative relative rate from physical clock qualification, not a midpoint or measured network symmetry. All ceiling products use exact division `(product + denominator - 1)/denominator`.
@@ -121,6 +121,35 @@ Office bounds are `{rate:{numerator,denominator}, epsilonMs:number}` for Gate re
 
 `TimeDecision = {withinBudget:boolean, gateUpperMs:number, gateLimitMs:number}`. withinBudget is true only for strict upper<limit; equality/expiry returns false, not TIME_UNSAFE. It means the numerical conservative test passed with supplied assumptions; deskTime does not admit and officeTime does not forward. Invalid timing evidence rejects and cannot grant a new budget.
 Gate's own waiting check remains local `now < start+timeout` under its continuous epoch; the library does not sample start, select policy Timeout or implement Gate's Invocation lifecycle. Normalized Core entry owns the start, before all Core checks; pre-entry external authentication/parsing is excluded. Later Timeout determination, preparation, signing, session changes and waiting consume it without refund.
+
+
+### S6.2 Exact Local Boundary
+
+All input records are closed plain/null-prototype own enumerable data descriptors;
+accessors, hooks, extra/missing fields, wrong types, negative/fractional/nonfinite or
+unsafe Numbers and invalid rational parameters reject INVALID_INPUT without coercion.
+Rate numerator/denominator are bigint with numerator>=0 and denominator>0; zero rate
+is permitted only when independently justified by the host. No default bounds exist.
+Explicit null/undefined bounds, rate or epsilon means unknown knowledge and rejects
+TIME_UNSAFE; omission of a required record member is a malformed DTO (INVALID_INPUT).
+Empty epoch, false continuity, mismatched epochs, backward readings, impossible local
+orders, inconsistent widened interval and upper/limit overflow reject TIME_UNSAFE.
+Public errors are ordinary Error with exactly `Wire rules: <CODE>` and code only.
+All prior error classifications remain unchanged.
+
+Every millisecond operand is checked as Number then converted to BigInt. MAX_SAFE is
+9007199254740991. Addition, signed offsets, multiplication, ceiling division and strict
+comparison use BigInt; only the final range-checked upper/limit convert to Number.
+Both APIs return a fresh frozen TimeDecision, retain no input and have no effects.
+No clocks, Unix timestamps, timers, TTL, refresh, retry or rate qualification occurs.
+
+The normative illustrative I02 oracle has L0=250, U0=256, E0=3; d=1000 gives 1261,
+d=1748 gives 2009 and d=1749 gives 2010, against limit 2010. Office reference=1000,
+Gate=1400, o=1200, rate=200/1000000 and epsilon=2 gives upper=1603: limit 1604
+passes, limit 1603 refuses for either evidence kind. These constants are fixture
+assumptions, never deployment guarantees. All 21 upstream time-vectors are mapped
+in tests; sessionValid/wall-clock fields stay in the test host, outside the API.
+
 
 ## Example Host Orchestration — S5.1 Comparisons and Host Effects
 
@@ -147,7 +176,7 @@ await owner.withCurrentSession(async (current) => {
 Security now derives matching authenticated transcripts, approval fingerprints and
 canonical Snapshot bytes/hash. These immutable derivation records do not activate a
 session, prove a retained approval, compare revisions, reserve replay state or apply
-Permissions. The implemented S4 arithmetic and implemented S6.1 Snapshot comparison, unimplemented time calculations and atomic host procedures above remain separate.
+Permissions. The implemented S4 arithmetic and implemented S6.1 Snapshot comparison, implemented S6.2 time calculations and atomic host procedures above remain separate.
 
 ## S5.2 Original Result Window Selection
 

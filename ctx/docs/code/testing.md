@@ -3,7 +3,7 @@
 - Path: `ctx/docs/code/testing.md`
 - Changed: `20261020`
 
-Current iteration statuses are recorded in [acceptance and next implementation](../architecture/decisions.md): S1–S5 are ACCEPTED within their bounded package scope. S6.1 Snapshot Comparison is implemented and awaiting independent audit. S6.2 Time Rules is next and remains unimplemented. Host integration and full operational conformance remain unproven.
+Current iteration statuses are recorded in [acceptance and next implementation](../architecture/decisions.md): S1–S5 are ACCEPTED within their bounded package scope. S6.1 Snapshot Comparison is implemented and awaiting independent audit. S6.2 Time Rules is implemented and awaiting independent audit. Host integration and full operational conformance remain unproven.
 
 ## Commands
 
@@ -423,8 +423,32 @@ baseline Definitions retain internal arrays and full content. Invalid signature/
 stop before replay/comparison; a validly authenticated wrong hash stops after replay
 and before comparison. This explicit test ordering proves no real atomic transaction.
 
-Installed /rules and TeqFW Direct tests assert seven exact exports, positive/negative
+Installed /rules and TeqFW Direct tests assert nine exact exports, positive/negative
 Snapshot decisions, readonly discriminated NodeNext declarations and all earlier S4/S5
 regressions. The artifact excludes tests/fixtures and uses no source checkout at runtime.
 [Conformance allocation](../verification/product/wire-conformance.md) limits S01–S05,
 S07–S08 to U/K; S06 remains an unproven Gate integration obligation.
+
+
+## S6.2 Time Verification Scope
+
+Rules.test.mjs retains the one-component/one-unit-module mapping and resolves both real
+Direct functions. The exact test-only time-vectors.json copy is pinned by resources/wire-v1/source.json and covers all 21 upstream cases;
+missing session/replay state is a test-host refusal, not a deskTime field. I02 asserts
+1261/2009/2010; both Office variants assert 1603 and strict equality refusal. Independent
+quotient/remainder rational models cover zero/fractional/huge rates, drift monotonicity,
+large age, signed offsets, widened intervals, exact MAX_SAFE and overflow. Closed DTO,
+descriptor/hook, numeric type, epoch/continuity, freezing and nonmutation checks are local.
+
+Real Security verification/deriveSession, S5 context and S4 host-selected replay precede
+deskTime in integration. New/continued Desk sequence zero remains Acceptance-only.
+Real communication Codec/context checks bind preparation responses before officeTime;
+Confirm relay has a separate authenticated path. Lost/foreign responses, wrong routes,
+continuity loss and original-budget expiry refuse before test-host effects. These test
+hosts establish neither browser transport authentication nor atomic Admission/forwarding.
+
+Actual npm pack/install asserts nine Rules exports and both Direct identities, positive
+and negative time fixtures, TIME_UNSAFE taxonomy and synchronous readonly/discriminated
+strict NodeNext declarations with and without exactOptionalPropertyTypes. The same
+consumer runs on current Node 24.x and PDE_WIRE_MIN_NODE=Node 24.0.0. Test fixtures never
+ship in the asserted artifact inventory. H/X/R gates remain in the conformance spec.
