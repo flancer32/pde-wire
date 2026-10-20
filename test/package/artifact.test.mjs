@@ -36,6 +36,7 @@ test('packed artifact works in an independent installed host with strict NodeNex
         const current = run(process.execPath, ['consumer.mjs'], temporary);
         assert.match(current, /Installed Raw consumer passed/);
         assert.match(current, /Installed Crypto consumer passed/);
+        assert.match(current, /Installed C1 weak-key regressions passed/);
         assert.match(current, /Installed Security consumer passed/);
         assert.match(current, /Installed S3 derivations passed/);
         assert.match(current, /Installed S4 Rules passed/);
@@ -62,6 +63,7 @@ test('packed artifact works in an independent installed host with strict NodeNex
             const minimum = run(process.env.PDE_WIRE_MIN_NODE, ['consumer.mjs'], temporary);
             assert.match(minimum, /Installed Raw consumer passed on v24\.0\.0/);
             assert.match(minimum, /Installed Crypto consumer passed on v24\.0\.0/);
+            assert.match(minimum, /Installed C1 weak-key regressions passed on v24\.0\.0/);
             assert.match(minimum, /Installed Security consumer passed on v24\.0\.0/);
             assert.match(minimum, /Installed S3 derivations passed on v24\.0\.0/);
             assert.match(minimum, /Installed S4 Rules passed on v24\.0\.0/);

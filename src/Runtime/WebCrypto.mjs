@@ -8,9 +8,10 @@
  * @param {object} deps
  * @param {Pde_Wire_Api_WebCrypto} deps.webCrypto
  * @param {typeof import('jose')} deps.jose
+ * @param {Pde_Wire_Internal_Ed25519} deps.ed25519
  * @returns {Pde_Wire_Crypto}
  */
-export default function WebCrypto({webCrypto, jose}) {
+export default function WebCrypto({webCrypto, jose, ed25519}) {
     /** @param {Pde_Wire_FailureCode} code @returns {Error} */
     const fail = function (code) {
         return Object.assign(new Error(`Wire crypto: ${code}`), {code});
@@ -25,7 +26,10 @@ export default function WebCrypto({webCrypto, jose}) {
             typeof webCrypto.subtle?.verify !== 'function' ||
             typeof webCrypto.getRandomValues !== 'function' ||
             typeof jose?.importJWK !== 'function' || typeof jose?.compactVerify !== 'function' ||
-            typeof jose?.CompactSign !== 'function') throw fail('PROVIDER_UNAVAILABLE');
+            typeof jose?.CompactSign !== 'function' ||
+            typeof ed25519?.Point?.fromBytes !== 'function' ||
+            typeof ed25519?.Point?.prototype?.is0 !== 'function' ||
+            typeof ed25519?.Point?.prototype?.isTorsionFree !== 'function') throw fail('PROVIDER_UNAVAILABLE');
     };
     /** @param {unknown} input @returns {Record<string, unknown>} */
     const record = function (input) {
@@ -51,6 +55,17 @@ export default function WebCrypto({webCrypto, jose}) {
         const data = record(value);
         if (Object.keys(data).length !== 3 || data.kty !== 'OKP' || data.crv !== 'Ed25519' ||
             typeof data.x !== 'string' || !/^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/.test(data.x)) throw fail('INVALID_INPUT');
+        // RFC 8032 strict decoding plus nonidentity prime-subgroup membership.
+        // Native import/verify differs across OpenSSL versions on weak points.
+        // Only public-point qualification uses Noble; signatures remain native.
+        const encoded = Uint8Array.from(atob(data.x.replace(/-/g, '+').replace(/_/g, '/')), char => char.charCodeAt(0));
+        let point;
+        try { point = ed25519.Point.fromBytes(encoded, false); }
+        catch { throw fail('INVALID_INPUT'); }
+        let safe;
+        try { safe = !point.is0() && point.isTorsionFree(); }
+        catch { throw fail('PROVIDER_UNAVAILABLE'); }
+        if (!safe) throw fail('INVALID_INPUT');
         return {kty: 'OKP', crv: 'Ed25519', x: data.x};
     };
     /** @param {unknown} error @returns {Error} */
@@ -149,5 +164,6 @@ export default function WebCrypto({webCrypto, jose}) {
 }
 
 export const __deps__ = Object.freeze({
-    default: Object.freeze({webCrypto: 'Pde_Wire_Api_WebCrypto', jose: 'npm:jose'}),
+    default: Object.freeze({webCrypto: 'Pde_Wire_Api_WebCrypto', jose: 'npm:jose',
+        ed25519: 'npm:@noble/curves/ed25519.js__ed25519'}),
 });

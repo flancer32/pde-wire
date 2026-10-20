@@ -36,7 +36,7 @@ for (const subpath of ['src/Internal/Raw.mjs', 'Internal/Raw', 'Internal/Communi
 }
 await assert.rejects(import('@flancer32/pde-wire'), {code: 'ERR_PACKAGE_PATH_NOT_EXPORTED'});
 const pkg = JSON.parse(await fs.readFile('node_modules/@flancer32/pde-wire/package.json', 'utf8'));
-assert.deepEqual(pkg.dependencies, {ajv: '8.20.0', 'ajv-formats': '3.0.1', canonicalize: '5.1.0', jose: '6.2.13'});
+assert.deepEqual(pkg.dependencies, {'@noble/curves': '2.4.0', ajv: '8.20.0', 'ajv-formats': '3.0.1', canonicalize: '5.1.0', jose: '6.2.13'});
 assert.equal(pkg.engines.node, '>=24.0.0');
 assert.equal(pkg.license, 'Apache-2.0');
 assert.equal((await fs.lstat('node_modules/@flancer32/pde-wire')).isSymbolicLink(), false);
@@ -451,7 +451,7 @@ for (const name of Object.keys(codec).filter(name => name !== '__deps__')) {
     assert(readme.includes(`Pde_Wire_Codec__${name}$`));
 }
 for (const dependency of ['ajv', 'ajv-formats']) assert(readme.includes('`' + dependency + '`'));
-// README is protected; S1 Crypto contract and new dependency are documented in ctx.
+// Published README links remain usable without packaged context documents.
 assert(!readme.includes('](ctx/'));
 assert.match(readme, /https:\/\/github\.com\/flancer32\/pde-wire\/blob\/[a-f0-9]{40}\/ctx\//);
 console.log(`Installed audit corrections passed on ${process.version}`);
@@ -459,6 +459,7 @@ console.log(`Installed audit corrections passed on ${process.version}`);
 const {default: WebCrypto, __deps__: cryptoDeps} = await import('@flancer32/pde-wire/crypto/webcrypto');
 assert.deepEqual(Object.keys(await import('@flancer32/pde-wire/crypto/webcrypto')).sort(), ['__deps__', 'default']);
 assert.equal(cryptoDeps.default.jose, 'npm:jose');
+assert.equal(cryptoDeps.default.ed25519, 'npm:@noble/curves/ed25519.js__ed25519');
 const cryptoContainer = await compose({appRoot: root, cryptoProvider: true});
 assert.equal((await cryptoContainer.get('Pde_Wire_Runtime_WebCrypto')).default, WebCrypto);
 assert.equal(await cryptoContainer.get('Pde_Wire_Api_WebCrypto'), globalThis.crypto);
@@ -531,6 +532,17 @@ await assert.rejects(security.verifySignature({compact: signedMalformed, publicJ
 const altered = securityCompact.split('.'); const signature = Buffer.from(altered[2], 'base64url'); signature[0] ^= 1; altered[2] = signature.toString('base64url');
 await assert.rejects(security.verifySignature({compact: altered.join('.'), publicJwk, limits: securityLimits}), {code: 'SIGNATURE_INVALID'});
 const frozenVectors = JSON.parse(await fs.readFile('vectors.json', 'utf8'));
+const identityJwk = {kty: 'OKP', crv: 'Ed25519', x: Buffer.from('01' + '00'.repeat(31), 'hex').toString('base64url')};
+const identityThumbprint = await security.thumbprint({publicJwk: identityJwk});
+for (const g1Ms of [1000, 2000]) {
+    const message = {...frozenVectors.records.find(record => record.name === 'hello').payload,
+        gate: identityThumbprint, gateKey: identityJwk, g1Ms};
+    const compact = [Buffer.from(JSON.stringify({alg: 'Ed25519', typ: 'pde+jws', kid: identityThumbprint})).toString('base64url'),
+        Buffer.from(JSON.stringify(message)).toString('base64url'), Buffer.from('01' + '00'.repeat(63), 'hex').toString('base64url')].join('.');
+    await assert.rejects(capability.verifyCompact({compact, publicJwk: identityJwk}), {code: 'INVALID_INPUT'});
+    await assert.rejects(security.verifySignature({compact, publicJwk: identityJwk, limits: securityLimits}), {code: 'INVALID_INPUT'});
+}
+console.log(`Installed C1 weak-key regressions passed on ${process.version}`);
 for (const record of frozenVectors.records) {
     const result = await security.verifySignature({compact: record.compact, publicJwk: frozenVectors.keys[record.signer].jwk, limits: securityLimits});
     assert.equal(result.messageHash, record.sha256); assert.equal(result.signerKey, frozenVectors.keys[record.signer].thumbprint);

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as jose from 'jose';
+import {ed25519} from '@noble/curves/ed25519.js';
 import WebCrypto, {__deps__} from '../../../src/Runtime/WebCrypto.mjs';
 import {compose} from '../../Composition.mjs';
 import {vectors, publicJwk, signingKey} from '../../CryptoFixtures.mjs';
@@ -17,9 +18,37 @@ const code = expected => error => {
 test('frozen metadata and explicit compatible host capabilities', async () => {
     assert(Object.isFrozen(__deps__)); assert(Object.isFrozen(__deps__.default));
     assert.equal(__deps__.default.jose, 'npm:jose');
-    assert.throws(() => WebCrypto({webCrypto: {}, jose}), code('UNSUPPORTED'));
-    assert.throws(() => WebCrypto({webCrypto: null, jose}), code('PROVIDER_UNAVAILABLE'));
+    assert.throws(() => WebCrypto({webCrypto: {}, jose, ed25519}), code('UNSUPPORTED'));
+    assert.throws(() => WebCrypto({webCrypto: null, jose, ed25519}), code('PROVIDER_UNAVAILABLE'));
     await assert.rejects(producer({}), code('PROVIDER_UNAVAILABLE'));
+});
+
+test('qualifies the public point once per sign/verify call before invoking JOSE', async () => {
+    let qualifications = 0, imports = 0;
+    const subject = WebCrypto({webCrypto: crypto, jose: {...jose,
+        async importJWK(...args) { imports++; return jose.importJWK(...args); }},
+        ed25519: {...ed25519, Point: class extends ed25519.Point {
+            static fromBytes(...args) { qualifications++; return ed25519.Point.fromBytes(...args); }
+        }}});
+    const args = {publicJwk: publicJwk('gate'), compact: vectors.records[0].compact};
+    await subject.verifyCompact(args);
+    assert.equal(qualifications, 1); assert.equal(imports, 1);
+    await subject.signCompact({publicJwk: args.publicJwk, key: await signingKey('gate'),
+        payloadBytes: new Uint8Array([1]), protectedHeader: {alg: 'Ed25519', typ: 'pde+jws'}});
+    assert.equal(qualifications, 2); assert.equal(imports, 2);
+    await assert.rejects(subject.verifyCompact({...args, publicJwk: {...args.publicJwk,
+        x: Buffer.from('01' + '00'.repeat(31), 'hex').toString('base64url')}}), code('INVALID_INPUT'));
+    assert.equal(imports, 2);
+});
+
+test('missing point qualification capability and unexpected subgroup failures fail closed', async () => {
+    assert.throws(() => WebCrypto({webCrypto: crypto, jose, ed25519: {}}), code('PROVIDER_UNAVAILABLE'));
+    const subject = WebCrypto({webCrypto: crypto, jose, ed25519: {...ed25519,
+        Point: class extends ed25519.Point {
+            static fromBytes() {return {is0: () => false, isTorsionFree() {throw new Error('sensitive');}};}
+        }}});
+    await assert.rejects(subject.verifyCompact({compact: vectors.records[0].compact,
+        publicJwk: publicJwk('gate')}), code('PROVIDER_UNAVAILABLE'));
 });
 
 test('SHA-256 known answers, independent output and synchronous input snapshot', async () => {
@@ -83,6 +112,7 @@ test('JOSE collaborator errors are bounded; verification pins explicit algorithm
     assert.deepEqual(await subject.verifyCompact({compact, publicJwk: publicJwk('gate')}), new Uint8Array([7]));
     assert.equal(calls, 1);
     for (const [error, expected] of [[new Error('secret native state'), 'PROVIDER_UNAVAILABLE'],
+        [new DOMException('Ed25519 unavailable', 'NotSupportedError'), 'UNSUPPORTED'],
         [Object.assign(new Error('sensitive'), {code: 'ERR_JOSE_ALG_NOT_ALLOWED'}), 'UNSUPPORTED'],
         [Object.assign(new Error('sensitive'), {code: 'ERR_JWS_INVALID'}), 'MALFORMED']]) {
         const broken = await producer({...jose, async importJWK() { throw error; }});

@@ -366,7 +366,8 @@ import WebCrypto from '@flancer32/pde-wire/crypto/webcrypto';
 import type {Crypto, WebCryptoProducer, WebCryptoDependencies, SigningKey} from '@flancer32/pde-wire';
 import * as jose from 'jose';
 const cryptoProducer: WebCryptoProducer = WebCrypto;
-const dependencies: WebCryptoDependencies = {webCrypto: globalThis.crypto, jose};
+const dependencies: WebCryptoDependencies = {webCrypto: globalThis.crypto, jose,
+    ed25519: (await import('@noble/curves/ed25519.js')).ed25519};
 const cryptoCapability: Crypto = cryptoProducer(dependencies);
 declare const signingHandle: CryptoKey;
 const opaqueHandle: SigningKey = signingHandle;

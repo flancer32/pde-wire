@@ -310,10 +310,13 @@ export interface Crypto {
 export interface WebCryptoDependencies {
     readonly webCrypto: globalThis.Crypto;
     readonly jose: typeof import('jose');
+    /** Public-point qualification only; signing and verification remain in JOSE/WebCrypto. */
+    readonly ed25519: typeof import('@noble/curves/ed25519.js').ed25519;
 }
 export type WebCryptoProducer = (dependencies: WebCryptoDependencies) => Crypto;
 declare global {
     type Pde_Wire_Api_WebCrypto = globalThis.Crypto;
+    type Pde_Wire_Internal_Ed25519 = typeof import('@noble/curves/ed25519.js').ed25519;
     type Pde_Wire_Crypto = Crypto;
     type Pde_Wire_PublicJwk = PublicJwk;
     type Pde_Wire_Runtime_WebCrypto = Crypto;
