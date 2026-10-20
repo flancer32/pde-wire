@@ -3,6 +3,8 @@
 - Path: `ctx/docs/code/overview.md`
 - Changed: `20261020`
 
+Current iteration statuses are recorded in [acceptance and next implementation](../architecture/decisions.md): S1–S5 are ACCEPTED within their bounded package scope. Next is S6.1 Snapshot Comparison, then S6.2 Time Rules; neither is implemented. Host integration and full operational conformance remain unproven.
+
 Refines [architecture](../architecture/overview.md); describes conventions for the implemented [Raw boundary](raw.md), [twenty-two-kind Codec](codec.md), [Definition qualification](definition.md) and future capability modules.
 
 - Use native JavaScript `.mjs` under `src/` with JSDoc; do not introduce TypeScript production source or a mandatory transpiler.
@@ -18,7 +20,7 @@ Refines [architecture](../architecture/overview.md); describes conventions for t
 
 Use current version-matched upstream contracts before introducing actual TeqFW or crypto API calls. [Dependency candidates](../environment/dependencies.md) and [DI](di.md) record reviewed concrete proposals; the capability split, replaceable Crypto architecture and `Pde_Wire_` are accepted, while remaining detailed dependencies/exports/signatures retain their evidence gates; the twenty-two-kind Codec is implemented. See [testing](testing.md) and the [protocol verification specification](../verification/product/wire-conformance.md).
 
-## Review-Ready Design Map
+## Current Implementation Map
 
 Codec/Security/Rules and replaceable Crypto architecture are accepted. Raw parser selection and the twenty-two-kind Codec producers, /codec export and declarations are implemented. Remaining executable signatures, export/provider choices, optional generation and release readiness retain their evidence gates; local artifact distribution and GitHub-main development policy are selected directions.
 Read [contracts](contracts.md) for exports, raw/parsed values, Codec/Security/provider/context/evidence DTOs and failures; [state/time](state-time.md) for pure transitions, atomic-use requirements, Snapshot comparison and integer time; [DI](di.md) for TeqFW composition and explicit host capabilities.
@@ -28,7 +30,7 @@ the Office connection/registry/signout, transit/preparation and final diagnostic
 
 ## Historical First Codec Increment
 
-The accepted Codec foundation plan is tracked below; signed message and session processing remain subsequent work. Step 1 (strict Raw) is complete. The Codec tasks complete structural step 2 and its artifact/DI/types/tests portions of steps 4–5. Communication structural coverage is complete; step 3 Definition qualification is implemented under the explicit Definition task. Preserve full future Security/Rules/provider draft scope without eagerly implementing it.
+This historical Codec foundation plan preceded the now-accepted Security and Rules increments below; signed message and session processing were subsequent work at that baseline. Step 1 (strict Raw) is complete. The Codec tasks complete structural step 2 and its artifact/DI/types/tests portions of steps 4–5. Communication structural coverage is complete; step 3 Definition qualification is implemented under the explicit Definition task. Preserve full future Security/Rules/provider draft scope without eagerly implementing it.
 
 1. Qualify the smallest strict Raw design from the [parser comparison](../environment/dependencies.md). Reject invalid UTF-8/BOM/JSON, duplicate decoded names, unpaired surrogates, unsafe numeric lexemes and explicit byte/depth/token/work ceilings before untrusted values reach state or execution. Preserve complete JSON and safe own-property materialization.
 2. **Completed communication structure:** all twenty-two normative cv:1 kinds with [exact fields/scalars](codec.md), synchronous encode/decode, real DI and independent consumer evidence. The final increment adds `office.not-forwarded`, `office.observation`, `communication.unsupported`, `admin.request`, `admin.evidence`, including closed conditional fields and primitive arrays. Maintain a per-kind normative constraint inventory; transit preserves opaque Compact strings byte-for-byte without verifying signatures. No transport handlers or administration effects follow from DTO support.
@@ -36,7 +38,7 @@ The accepted Codec foundation plan is tracked below; signed message and session 
 4. **Completed for this subset:** exact schemas.json/examples.json source snapshot, source manifest/license, implemented-only codec export/types. Carry the exact required normative resources with the reviewed manifest/license policy; no sibling source or runtime network/schema downloads. Export only implemented Codec types/functions with real `Pde_Wire_` metadata and usable public declarations; no placeholder Security/Crypto services.
 5. **Completed for Raw and twenty-two-kind Codec:** one test Composition Root, mirrored isolated unit tests, actual collaborators/producer lifetimes and installed strict NodeNext consumer. Definition coverage adds mirrored isolated tests and real meta-validator/installed-consumer checks. Use one test Composition Root and mirrored unit tests with explicit substitutions, real parser/Codec DI integration, deterministic positive/negative fixtures and ordinary strict NodeNext installed consumers. Verify actual packed namespace/artifact contents, npm addressing and missing bindings. Record only covered W01/W02/W04 and raw preparation for W03; D01/D02 retain host/projection and Snapshot obligations beyond Definition qualification, as specified under the [increment allocation](../verification/product/wire-conformance.md#increment-allocation-without-premature-conformance).
 
-Signed logical/header/JWS processing, cryptographic providers/JCS derivations, replay reservation, session management, Invocation, OAuth2/MCP, real Office/Desk transport, persistent storage and full conformance remain later increments. Do not grow this foundation into a generic validation/coordination framework. Exact parser/generation choices require the stated evidence; reviewed primary-source recommendations are not approvals.
+At this Codec baseline, signed processing, Crypto/JCS and Rules comparisons were subsequent work; they are now implemented in S1–S5 below. Atomic replay reservation, session management, Invocation execution, OAuth2/MCP, real Office/Desk transport, persistent storage and full conformance remain host work. Do not grow this foundation into a generic validation/coordination framework. Exact parser/generation choices require the stated evidence; reviewed primary-source recommendations are not approvals.
 
 
 ## Historical First Logical Structural Increment
@@ -47,8 +49,7 @@ interfaces for session.hello, session.challenge, session.confirm and trust.accep
 See [Codec](codec.md#logical-session-and-trust-subset) for exact conditions, limits,
 errors and sequencing boundaries. Raw adds selected signed root integers for lv,
 without changing generic Resource-number or Communication behavior. The subsequent completion increment implements all eight remaining structural kinds.
-All JWS/Crypto/Security/Rules and runtime authority remain later work.
-No full LogicalMessage or VerifiedLogical type is exported.
+At this historical baseline JWS/Crypto/Security/Rules were later work and VerifiedLogical was not yet exported. Current Security exports VerifiedLogical; runtime authority remains host-owned.
 
 
 ## Historical Complete Logical Structural Increment
@@ -77,10 +78,10 @@ see [the actual failure contract](contracts.md#s1-crypto-adapter-limits-and-fail
 The explicit S2 instruction accepts the prior Codec/S1/S1.1 work and authorizes
 src/Security.mjs, /security and security.d.mts. The S2 operations signLogical and verifySignature
 are implemented. [Contracts](contracts.md#implemented-s2-boundary) owns validation,
-identity, byte preservation and result/error semantics; [DI](di.md#s2-security-product)
+identity, byte preservation and result/error semantics; [DI](di.md#s2s3-security-product)
 owns the current dependency set, including the two S3 additions. The accepted Crypto/Raw/Logical implementations
 are reused unchanged. No new dependency or generic canonicalization is introduced.
-VerifiedLogical establishes signature possession and structural validity only.
+A genuine Security-produced VerifiedLogical establishes signature possession and structural validity only. Its structural type is not a provenance certificate: the calling host must guarantee that the record came from successful Security verification.
 S3 derivations and S4 replay/allocation calculations are implemented below; S5.1 context comparisons are implemented; current authority stays host-owned;
 hosts retain Person approval, current Grants, session and execution authority.
 
@@ -92,7 +93,7 @@ snapshotDigest and nonce to the preserved S2 methods. Exact canonicalize 5.1.0 i
 injected for qualified RFC 8785 data; existing Logical validation is reused privately.
 Hashes identify cryptographic inputs only. Session activation, approval records,
 current Grants, replay, persistence, transport and execution remain host-owned.
-The explicit S4 task accepts S3 and previous increments; S4 is accepted following independent audit; S5.1 is implemented pending independent audit; S5.2 is implemented pending audit.
+The explicit S4 task accepts S3 and previous increments; S4 is accepted following independent audit; S5.1 and S5.2 are independently ACCEPTED within their agreed package scope.
 
 
 ## S4 Rules Sequence and Replay
@@ -117,10 +118,17 @@ compares supported non-result established messages against a trusted session sna
 and authenticated delivery. Exact readonly unions and key pins live in types.d.ts;
 /rules declarations expose the functions without source analysis or transpilation.
 Successful checks return frozen signer/domain only and do not confer current authority,
-consume nonces, activate a session or reserve replay. S5.1 awaits independent audit;
+consume nonces, activate a session or reserve replay. S5.1 is independently ACCEPTED;
 S5.2 communication/result comparisons are implemented; Snapshot comparison and S6 time arithmetic remain unimplemented.
 
 S5.2 adds checkCommunicationContext/checkResult in the same source module, declarations
 and mirrored Rules unit test. [Detailed DTOs and the complete fixed route matrix](context/communication-result.md)
 separate original dispatch, live delivery and same-Office reattachment. No transport
 manager, result manager, authority transition or new production dependency is added.
+
+
+## Current Rules Surface
+
+Exactly six synchronous named Direct exports are implemented and accepted: advanceReplay, allocateSequence, checkHandshakeContext, checkSessionContext, checkCommunicationContext and checkResult. Their TeqFW names are Pde_Wire_Rules__ followed by the exact export name, without `$`; [DI](di.md) records each identifier. There is no default export.
+
+checkCommunicationContext returns undefined. checkResult returns a frozen wrapper retaining the original message: Desk evidence has signer desk/domain protocol; Office evidence has null signer/domain. This validates supplied original-attempt evidence, not a Tool Outcome or current authorization. The host guarantees VerifiedLogical provenance, authenticated transport and same-original-Office continuity across changing connection labels, then owns replay reservation and effects.

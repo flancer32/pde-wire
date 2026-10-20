@@ -3,6 +3,8 @@
 - Path: `ctx/docs/code/testing.md`
 - Changed: `20261020`
 
+Current iteration statuses are recorded in [acceptance and next implementation](../architecture/decisions.md): S1–S5 are ACCEPTED within their bounded package scope. Next is S6.1 Snapshot Comparison, then S6.2 Time Rules; neither is implemented. Host integration and full operational conformance remain unproven.
+
 ## Commands
 
 Use Node 24+ from the package root:
@@ -73,7 +75,7 @@ The following paragraph records the historical structural foundation scope. Curr
 Crypto and signed Security coverage is specified in the S1/S2 sections below.
 
 [Raw](raw.md) implements lexical/encoding portions of W01/W03/W04 only. Unsigned
-fixtures do not establish validly signed W03 rejection. The twenty-two-kind [Codec](codec.md) adds complete selected closed shapes, independent cv dispatch, canonical Digest pad bits/UUIDs/Code/Origin, nested closed MountViews, no-accessor serialization, round trips and exact output ceilings. All 64 final Digest sextets, every schema-permitted UUID version/variant nibble and explicit v1/v4/v7 real round trips are covered. Logical schema, full Compact/binary decoding and verification, signatures, Crypto, JCS, replay and host effects remain future work. The [conformance specification](../verification/product/wire-conformance.md)
+fixtures do not establish validly signed W03 rejection. The twenty-two-kind [Codec](codec.md) adds complete selected closed shapes, independent cv dispatch, canonical Digest pad bits/UUIDs/Code/Origin, nested closed MountViews, no-accessor serialization, round trips and exact output ceilings. All 64 final Digest sextets, every schema-permitted UUID version/variant nibble and explicit v1/v4/v7 real round trips are covered. At that historical Codec baseline, Logical schema, Compact verification, Crypto, JCS and replay calculations were future work; the accepted increments below now cover their package scope. Actual host effects remain unproven. The [conformance specification](../verification/product/wire-conformance.md)
 owns the complete allocation; successful package tests do not establish full Wire
 conformance, browser interoperability, production clock quality or host authority.
 Actual run evidence belongs under ctx/agent, separate from this durable specification.

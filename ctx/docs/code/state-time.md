@@ -3,6 +3,8 @@
 - Path: `ctx/docs/code/state-time.md`
 - Changed: `20261020`
 
+Current iteration statuses are recorded in [acceptance and next implementation](../architecture/decisions.md): S1–S5 are ACCEPTED within their bounded package scope. Next is S6.1 Snapshot Comparison, then S6.2 Time Rules; neither is implemented. Host integration and full operational conformance remain unproven.
+
 **S4 implemented:** advanceReplay and allocateSequence. **S5.1 implemented:** checkHandshakeContext and checkSessionContext. **S5.2 implemented:** checkCommunicationContext/checkResult; Snapshot/time functions remain **PROPOSED / UNIMPLEMENTED**. These synchronous Rules calculations refine [state ownership](../architecture/structure.md), using the value/error policy in [contracts](contracts.md). They perform no reads, writes, locking, clock sampling, timers or execution. All local state is host-owned, including its serialization format.
 
 ## Replay and Sequence

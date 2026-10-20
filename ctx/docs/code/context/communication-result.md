@@ -7,7 +7,7 @@ S5.2 implements two synchronous Direct functions in existing Rules, without impo
 dependencies, authority state or effects. [Contracts](../contracts.md) and canonical
 root types own the public surface; this document specifies its exact supplied facts.
 The upstream pinned Wire/browser/security specifications own protocol semantics.
-Implementation is ready for independent review only; library tests are not host conformance.
+S5.2 is independently ACCEPTED within the agreed pde-wire surface; library tests are not Gate/Desk/Office or operational conformance.
 
 ## Communication Transport Facts
 

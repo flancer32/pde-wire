@@ -3,6 +3,8 @@
 - Path: `ctx/docs/code/di.md`
 - Changed: `20261020`
 
+Current iteration statuses are recorded in [acceptance and next implementation](../architecture/decisions.md): S1–S5 are ACCEPTED within their bounded package scope. Next is S6.1 Snapshot Comparison, then S6.2 Time Rules; neither is implemented. Host integration and full operational conformance remain unproven.
+
 **ACCEPTED:** all ordinary first-party modules receive internal, npm and provider dependencies through TeqFW DI. Static imports are confined to application Composition Roots. **ACCEPTED:** `Pde_Wire_` and replaceable Crypto provider architecture. Exact identifiers/provider/export signatures below remain **PROPOSED** where not explicitly selected; see [A12](../architecture/decisions.md).
 
 ## Verified Upstream Contract

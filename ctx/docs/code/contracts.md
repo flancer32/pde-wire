@@ -3,13 +3,15 @@
 - Path: `ctx/docs/code/contracts.md`
 - Changed: `20261020`
 
+Current iteration statuses are recorded in [acceptance and next implementation](../architecture/decisions.md): S1–S5 are ACCEPTED within their bounded package scope. Next is S6.1 Snapshot Comparison, then S6.2 Time Rules; neither is implemented. Host integration and full operational conformance remain unproven.
+
 **Accepted capability architecture:** Codec, Security, Rules and a replaceable Crypto provider. **S1 Crypto:** the WebCrypto producer applies the S1.2 classification below. **S2/S3 Security:** `/security` implements JWS signing/verification and six deterministic derivations. The explicit S4 task accepts S3, S2, S1/S1.1 and the complete structural Codec. **Remaining detailed executable proposals:** future signatures, provider requirements, exports and dependency details below retain their own approval gates; see [A12](../architecture/decisions.md). The [Raw contract](raw.md), [Definition contract](definition.md) and [structural Codec contract](codec.md) are implemented, including their types and INVALID_INPUT/MALFORMED/UNSUPPORTED/LIMIT_EXCEEDED codes. The complete twelve-kind SupportedLogicalMessage union is implemented; S4 replay/allocation calculations are implemented; S5.1 handshake/session and S5.2 communication/result comparisons are implemented; Snapshot/time functions remain proposed; S2 VerifiedLogical and the S3 derivations are implemented. Read [architecture](../architecture/structure.md) and [state/time contracts](state-time.md) together. Wire shapes remain upstream-owned.
 
 ## Validation Boundaries
 
 Accepted: perform the minimum necessary checks once at each untrusted boundary and reject the first required failure. Strict raw-byte correctness, protocol shape/version/required fields, security-critical scalar encodings and configured resource ceilings are mandatory. No coercion, normalization, defaults, stripping or silent repair; avoid redundant expensive parsing/schema work on already trusted results.
 Normative control objects are closed, including signed logical messages, communication/session/authorization structures, JWS protected headers and exact public JWKs. Unknown fields there reject. Resource arguments/results, complete Definition documents, embedded Resource schemas, Resource metadata and explicitly extensible fields remain extensible under their owner's contracts. Preserve their unknown properties and internal array order. The responsible adapter fails explicitly when it cannot faithfully project relevant semantics.
-Do not apply those closed protocol schemas to arbitrary trusted internal JavaScript DTOs; extra internal properties are not inherently Wire errors. Outbound serialization still checks its actual JSON/protocol boundary. No universal validator or repeated internal method validation is required. Full future contracts below retain their scope; [first Codec increment](overview.md#first-codec-increment) selects the initial subset.
+Do not apply those closed protocol schemas to arbitrary trusted internal JavaScript DTOs; extra internal properties are not inherently Wire errors. Outbound serialization still checks its actual JSON/protocol boundary. No universal validator or repeated internal method validation is required. Full future contracts below retain their scope; [first Codec increment](overview.md#historical-first-codec-increment) selects the initial subset.
 
 ## Surface and Value Rules
 
@@ -53,7 +55,7 @@ Each implemented message validates its concrete cv:1 or lv:1 schema.
 The [Logical structures](codec.md#logical-session-and-trust-subset) validate Hello conditions,
 public JWKs, canonical uint64 strings and ASCII-sorted initialGrants.
 Unsigned structural acceptance establishes no approval or session-correct sequencing;
-Trust Acceptance sequence zero remains a future authenticated context requirement. Canonical HTTPS origin comparison uses URL parsing and exact URL.origin equality, including IPv6. Never choose UUID v4 exclusively. Logical-version support is not implied by communication compatibility; transit preserves the JWS string exactly without interpreting Resource contents.
+Trust Acceptance sequence zero is enforced by the implemented authenticated S5.1 context check; Codec alone does not establish this applicability. Canonical HTTPS origin comparison uses URL parsing and exact URL.origin equality, including IPv6. Never choose UUID v4 exclusively. Logical-version support is not implied by communication compatibility; transit preserves the JWS string exactly without interpreting Resource contents.
 Encode checks detached JSON-domain values and the same shape/semantic constraints; returns ordinary UTF-8 JSON, not a new envelope or automatic JCS. It preserves every payload member/array order and exact transit JWS. Local outbound invalidity fails before transport.
 
 Implemented `DefinitionCheck = {definition, support:'baseline'|'translator-required', issues:readonly DefinitionIssue[]}`.
@@ -238,9 +240,9 @@ negative verification into INVALID_INPUT. Errors expose only a fixed code/messag
 never the native cause or provider messages. No fallback, retry or extra diagnostic
 verification is introduced. Upstream [issue #908](https://github.com/panva/jose/issues/908)
 is addressed by [PR #909](https://github.com/panva/jose/pull/909) and release 6.2.13.
-S1.2 implementation remains subject to separate review and acceptance.
+S1.2 is independently ACCEPTED; the historical 6.2.12 limitation above is superseded for the first-party adapter.
 Successful signature verification establishes no approval, trust, session, replay
-acceptance or authorization. S4 replay/allocation arithmetic is implemented; context checks remain unimplemented; S2/S3 Security and JCS are described above.
+acceptance or authorization. S4 replay/allocation arithmetic is implemented; the four S5.1/S5.2 context/evidence checks are implemented and independently ACCEPTED; S2/S3 Security and JCS are described above.
 
 
 ## Implemented S3 Derivation Boundary
@@ -381,5 +383,4 @@ unchanged. All errors are ordinary Error with only own code and fixed safe
 
 Neither successful comparison claims current pending/session/Person approval,
 Grants, Permissions, replay reservation, activation or execution authority. Hosts
-revalidate those facts and serialize effects against invalidation. S5.1 awaits
-independent audit; S5.2 comparisons are implemented pending independent audit; Snapshot comparison and S6 remain unimplemented.
+revalidate those facts and serialize effects against invalidation. S5.1 and S5.2 are independently ACCEPTED within the agreed package surface; compareSnapshot (S6.1), then deskTime/officeTime (S6.2), remain PLANNED and unimplemented.

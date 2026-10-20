@@ -3,6 +3,28 @@
 - Path: `ctx/docs/architecture/decisions.md`
 - Changed: `20261020`
 
+## Current Acceptance and Next Implementation
+
+The architect independently accepted the following bounded package iterations.
+
+| Iteration | Status |
+| --- | --- |
+| Raw Parser | ACCEPTED |
+| Structural Codec | ACCEPTED |
+| S1/S1.1 Crypto Provider | ACCEPTED |
+| S1.2 JOSE Correction | ACCEPTED |
+| S2 JWS Profile | ACCEPTED |
+| S3 Security Derivations | ACCEPTED |
+| S4 Sequence & Replay | ACCEPTED |
+| S5.1 Handshake & Session Context | ACCEPTED |
+| S5.2 Communication & Result Evidence | ACCEPTED |
+| S6.1 Snapshot Comparison | PLANNED |
+| S6.2 Time Rules | PLANNED |
+
+The next implementation is S6.1 compareSnapshot, followed by S6.2 deskTime/officeTime; all three functions are absent from the current runtime. Earlier increment descriptions below record their historical scope, not current missing functionality.
+
+Implementation, independent acceptance and installed npm-artifact compatibility have bounded evidence. They do not establish Gate/Desk/Office compatibility or full normative/operational Wire v1 conformance. Host-level integration, atomicity and operational safety remain unfinished. This documentation correction records the architect's acceptance; it does not accept itself.
+
 ## Accepted and Inherited
 
 | ID | Established constraint / basis |
@@ -13,7 +35,7 @@
 | A4 | Invocation budget starts at normalized Gate Core entry before Core checks/async work; pre-entry external authentication/parsing excluded. All later Core work/Timeout determination/preparation counts. This is already accepted upstream, not awaiting approval. |
 | A5 | No automatic Invocation retry/alternate route/queue; current Desk authority survives neither revocation nor deletion merely because Admission occurred. Timely admitted continuation and bounded original-result exceptions remain required. Account deletion blocks Gate results. |
 | A6 | TeqFW first-party modular monoliths with native ESM, explicit injection, application-owned Composition Roots; independent implementations interoperate through Wire, without npm/TeqFW adoption. Correctness/security → simplicity → rapid evolution → availability. |
-| A7 | Strict Raw, all twenty-two Communication and twelve Logical structures, Definition qualification, S1/S1.1 Crypto and S2/S3 Security are implemented in the bounded increments below; S4 Rules replay/allocation calculations are implemented; S5.1 handshake/session comparisons are implemented pending independent audit; S5.2 communication/result comparisons are implemented pending audit; Snapshot/S6 remain future scope. Accepted capability architecture is distinct from implementation evidence. |
+| A7 | Strict Raw, all twenty-two Communication and twelve Logical structures, Definition qualification, S1/S1.1 Crypto and S2/S3 Security are implemented in the bounded increments below; S4 Rules replay/allocation calculations are implemented; S5.1 handshake/session and S5.2 communication/result comparisons are implemented and independently ACCEPTED; S6.1 Snapshot Comparison and then S6.2 Time Rules remain PLANNED and unimplemented. Accepted capability architecture is distinct from implementation evidence. |
 | A8 | Node >=24.0.0, stable native APIs, ESM and Web Crypto; no obsolete-runtime compatibility pipeline/fallback. Development Node declarations use major 24. |
 | A9 | All ordinary first-party modules use TeqFW DI for internal, npm and provider dependencies; static imports only at application Composition Roots. No second dependency mechanism. |
 | A10 | Pure utility named exports have no redundant default-object duplicates. Dependency-bearing functions use supported injected producers, not classes solely for DI. |
@@ -45,7 +67,7 @@ Priority is correctness and security → simplicity → rapid evolution → avai
 | I1 | Unpublished first-party dependencies use GitHub `main` in manifests, or selected published npm versions. No cross-repository file/link/workspace/absolute paths or human-selected commit pins. Commit ordinary npm lockfiles; separately refresh and check actual current main. The Raw increment adds only the development host @teqfw/di; no production dependency is needed. |
 | I2 | Carry exact reviewed normative resources locally, with source revision/path, hash, destination and license/provenance under the [distribution policy](sources.md#artifact-distribution-policy). No runtime GitHub/schema fetch. Provenance revisions identify copied bytes; they are distinct from moving dependency branches. |
 | I3 | A strict bounded raw-input adapter preserves lexical evidence before ordinary JSON materialization. Compare maintained tooling and a minimal lexical guard using the [candidate assessment](../environment/dependencies.md); the Raw implementation decision below selects a lexical guard after installed-source evaluation. |
-| I4 | The [Codec foundation plan](../code/overview.md#first-codec-increment) has delivered strict Raw and all twenty-two structural communication kinds, real DI and independent consumers. The bounded Definition increment below completes Definition qualification; runtime conformance obligations remain. Signed processing and Crypto remain later work. |
+| I4 | The [Codec foundation plan](../code/overview.md#historical-first-codec-increment) has delivered strict Raw and all twenty-two structural communication kinds, real DI and independent consumers. The bounded Definition increment below completes Definition qualification; runtime conformance obligations remain. Signed processing and Crypto remain later work. |
 
 ## Still Requiring Implementation Evidence
 
@@ -237,7 +259,7 @@ binding only a completed false result becomes INVALID_INPUT. Provider errors rem
 provider errors. No cause or native message is exposed. VERIFICATION_FAILED stays
 in the public vocabulary for alternative providers with indeterminate diagnostics.
 Upstream issue #908 is addressed by PR #909/release 6.2.13. No Crypto contract,
-DI architecture, fallback or retry changes. S1.2 requires independent acceptance.
+DI architecture, fallback or retry changes. S1.2 is independently ACCEPTED.
 
 
 ## Implemented Decision: S2 Security JWS Profile
@@ -257,8 +279,7 @@ supported Logical data and original bytes, never approved identity or authorizat
 Determinable Gate/embedded-key checks are local; trusted role/context, relationship,
 Grants, replay, session and live authority remain with S5/hosts. Public S3 derivation
 methods, generic JCS and stateful coordination are deliberately absent.
-The implementation is a review candidate; this record does not independently
-accept S2 or claim complete Wire conformance. Run evidence is in the S2 agent report.
+S2 is independently ACCEPTED within its package scope; this does not establish complete Wire conformance. Run evidence is in the S2 agent report.
 
 
 ## Implemented Decision: S3 Security Derivations
@@ -283,8 +304,7 @@ earlier S2 malformed identity and profile classifications remain unchanged.
 
 Derivations acquire no authority or storage. Current pending approval/Mount/session,
 nonce consumption, replay, Grants, revision application, timers and execution stay
-with their existing owners and future increments. S3 is a review candidate, not
-independently accepted and not full PDE Wire v1 conformance.
+with their existing owners and future increments. S3 is independently ACCEPTED within its package scope; it does not establish full PDE Wire v1 conformance.
 
 
 ## Implemented Decision: S4 Rules Sequence and Replay
@@ -342,5 +362,4 @@ Office continuity. This admits legal reconnect without enabling replacement Offi
 or recreating lost result state. Signed Resource-origin success is Desk-attributed
 evidence; Gate/Office-origin success does not satisfy Desk-owned success semantics.
 All current authority, source policy, deadlines, replay reservation and terminal
-forwarding guards remain host-owned. S5.2 is not self-accepted; independent audit and
-actual Gate/Desk/Office runtime conformance remain necessary.
+forwarding guards remain host-owned. S5.2 is independently ACCEPTED by the architect within its agreed pde-wire surface. Actual Gate/Desk/Office integration and runtime conformance remain unproven.

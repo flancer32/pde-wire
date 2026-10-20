@@ -1,7 +1,7 @@
 # Implemented Logical Codec
 
 - Path: `ctx/docs/code/logical.md`
-- Changed: `20261019`
+- Changed: `20261020`
 
 ## Logical Session and Trust Subset
 
@@ -29,7 +29,7 @@ thumbprint, possession or identity binding is checked.
 
 All fields remain required; no defaulting/null repair occurs. Continuation with
 null fingerprint is structurally valid, but requires retained pending authority
-and key continuity at the future Security/Rules/owner boundary.
+and key continuity at the implemented Security/S5.1 boundary and under actual host-owned approval.
 
 `seq` is canonical decimal uint64 text, from "0" to "18446744073709551615".
 A bounded digit check precedes BigInt comparison; no Number conversion occurs.
@@ -37,7 +37,7 @@ initialGrants is an ordinary array of valid Codes in strictly increasing ASCII
 order; empty is valid, duplicates/unsorted entries reject without sorting.
 The retained nonnormative Acceptance example has seq:"1". Wire security requires
 Desk sequence zero for new Trust Acceptance; this context-dependent allocator/replay
-rule remains mandatory for future authenticated processing. Codec validates only
+rule is checked by implemented S5.1 authenticated-context comparisons. Codec validates only
 the uint64 domain and cannot certify context-correct sequencing or approval.
 
 Logical decode calls Raw once with unsigned root selectors g1Ms/d2Ms/d3Ms/g4Ms/startMs/timeoutMs/timeMs and
@@ -77,9 +77,9 @@ readonly nested values and separate DecodeLogical/EncodeLogical and producer typ
 Hello nullable combinations are enforced at runtime; its interface describes the
 complete required fields, not a compile-time conditional proof.
 
-These are unsigned JSON payloads only. No Compact JWS/header processing, Ed25519,
+These are unsigned JSON payloads only. This Codec layer performs no Compact JWS/header processing, Ed25519,
 transcript hashes, session/authorization derivation, key pins, Person approval,
-live handshake, replay, sequence allocation, clock correlation or host effects exist.
+live handshake, replay, sequence allocation, clock correlation or host effects.
 A decoded trust.acceptance is never VerifiedLogical or authenticated approval.
 
 
@@ -122,8 +122,7 @@ origin, following Wire v1's normative cross-field paragraph beyond the schema.
 Other execution-error effects are possible/confirmed/unknown with optional data.
 Success has no invented origin enumeration restriction: the unchanged example's
 gate/none evidence passes structure but cannot prove Desk-owned success. Signature
-provenance, source honesty, actual execution and request correlation remain future
-Security/Rules/owner responsibilities. No outcome authorizes retry or infers effects.
+provenance and request correlation are checked by implemented Security/S5.2 under caller-guaranteed provenance; source honesty and actual execution remain host responsibilities. No outcome authorizes retry or infers effects.
 
 Relationship recognized is exactly true. Observation stage and optional classification
 are open well-formed Unicode strings, including empty text. Certainty is confirmed,

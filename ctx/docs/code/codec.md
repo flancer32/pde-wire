@@ -48,7 +48,7 @@ complete cv:1 interoperability for a Gate, Office or Desk. No other kind is part
 handled, forwarded, repaired or automatically answered. Structural validation
 establishes no channel readiness, identity, trust, authorization or delivery.
 [Definition checking](definition.md) is implemented separately. Signature/profile processing is implemented separately by S2 Security over S1 Crypto.
-S3 Security implements JCS derivations; replay/session Rules, routing, transport, storage and host administration effects remain future.
+S3 Security implements JCS derivations; S4/S5 Rules implement replay arithmetic and supplied session/communication/result comparisons. Actual routing, transport, storage, atomic replay reservation and administration effects remain host-owned.
 
 ## Shape, Scalars and Data
 

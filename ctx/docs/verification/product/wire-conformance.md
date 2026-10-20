@@ -3,6 +3,8 @@
 - Path: `ctx/docs/verification/product/wire-conformance.md`
 - Changed: `20261020`
 
+Current iteration statuses are recorded in [acceptance and next implementation](../../architecture/decisions.md): S1–S5 are ACCEPTED within their bounded package scope. Next is S6.1 Snapshot Comparison, then S6.2 Time Rules; neither is implemented. Host integration and full operational conformance remain unproven.
+
 ## Target and Authority
 
 Primary target: shared Wire responsibilities/invariants in [product scope](../../product/overview.md). Secondary targets: [integration](../../architecture/integration.md), [runtime qualification](../../environment/overview.md), [proposed API](../../code/contracts.md) and [state/time](../../code/state-time.md).
@@ -59,6 +61,8 @@ A bounded U/K pass supports only those returned values in that environment, neve
 Failures block affected claims; localize implementation/integration/stale-source/specification causes without presuming one. Correct under the owning authority, then rerun the original expectation and affected regressions. Source/provider/runtime/clock/atomicity changes require re-verification at their affected layers. Successful documentation validation is structural evidence only. No conformance pass is asserted by this design.
 
 ## Increment Allocation Without Premature Conformance
+
+This section and the Raw/Codec/Definition/unsigned-Logical sections below preserve historical increment allocation. Current S1–S5 package evidence is described in the later sections; historical future-work statements are not current API inventory.
 
 **Selected bounded next increment; parser/generation choices still require evidence.** First implement strict raw UTF-8 JSON, duplicates/escaped names, Unicode and exact unsafe-number rejection, size/depth/token limits, canonical scalars, exact communication DTO encode/decode with independent cv, and Definition structure/support checks within Codec. Include actual TeqFW named-producer resolution and Node 24.0.0/current-24 plus independently qualified browser import-graph smoke checks. No Security/JWS implementation is included.
 
@@ -170,14 +174,12 @@ duplicate-payload-key, escaped-duplicate-key, duplicate-header-key, unsafe-integ
 lone-surrogate and gate-identity-mismatch. Deprecated-algorithm is UNSUPPORTED;
 invalid-signature fails closed with SIGNATURE_INVALID under S1.2
 classification. Provider verification exceptions instead fail PROVIDER_UNAVAILABLE;
-post-sign negative verification fails INVALID_INPUT. Runtime pass records do not
-imply S1.2 acceptance, replay safety or authorization.
+post-sign negative verification fails INVALID_INPUT. S1.2 acceptance is independently recorded by the architect; runtime pass records alone establish neither that acceptance nor replay safety or authorization.
 
 
 ## S2 Security Evidence Allocation
 
-The explicit S2 task accepts prior Codec and S1/S1.1 work. Security now implements
-signLogical and verifySignature only; future helpers/state/context remain absent.
+The explicit S2 task accepts prior Codec and S1/S1.1 work. At the historical S2 baseline Security implemented signLogical and verifySignature only; subsequent accepted S3–S5 increments add the derivations and Rules comparisons described below.
 The earlier increment sections are historical scope boundaries. The current bounded
 verification target is [S2 contracts](../../code/contracts.md#implemented-s2-boundary).
 
@@ -194,7 +196,7 @@ verification target is [S2 contracts](../../code/contracts.md#implemented-s2-bou
 
 Installed-package and type tests qualify the published artifact surface and host DI
 composition; successful local checks do not establish full Wire v1 conformance.
-S3 derivations/JCS and S4 state calculations are allocated below; S5 trusted context remains deferred;
+S3 derivations/JCS and S4 state calculations are allocated below; S5 supplied-context comparisons are implemented and independently ACCEPTED below;
 Person approval, current authority, replay reservation and effects remain host-owned.
 Run-specific outcomes and commit identities belong in ctx/agent, not this specification.
 
@@ -224,7 +226,7 @@ S5.1 supplied-context comparisons are implemented below; S5.2 supplied Communica
 | R01 | Exact 2,0,1 acceptance and duplicate rejection; independent bounded Set oracle with deterministic traces. | Actual once-only logical handling under correctly selected current state. |
 | R02 | Exact distance 255/256 and bitmap positions, bounded large jumps, 256-bit invariant and uint64 MAX. | Deployment resource policies, correct trusted scope and actual host window retention. |
 | R03 | Pure allocator boundary/uniqueness across successively returned states, MAX-once/exhaustion; inputs untouched. | DEFERRED: 64-way actual multiworker reservation, sender serialization, atomic commit and handoff against invalidation. No complete R03 claim. |
-| R04 | Real Security verifies signatures and Logical structure before the test host calls Rules; invalid MAX signature, malformed seq and unsupported lv calculate no proposal. | S5/current context/authority and actual production ingress ordering. |
+| R04 | Real Security verifies signatures and Logical structure before the test host calls Rules; invalid MAX signature, malformed seq and unsupported lv calculate no proposal. | Actual current authority and production ingress ordering; supplied-context comparisons are implemented in S5. |
 | R05–R08 | Documented state-loss, reconnect, retained original-window and epoch/continuity obligations only. | DEFERRED: actual restart/rollback/invalidation, transport reconnect, bounded result-only handling, deletion, qualified clocks and suspension. |
 
 Three distinct levels must remain visible: (1) S4 library arithmetic, (2) authenticated
@@ -257,7 +259,7 @@ establishment continuity, nonce consumption, atomic replay reservation and hando
 delete/reassociate/session-replacement races, current Grants/Permissions and execution.
 Rules sees a supplied snapshot and cannot determine whether the owner has invalidated
 it. Successful Acceptance creates neither a Session nor execution permission.
-S5.1 requires independent audit; S5.2 result/communication comparisons are implemented below; Snapshot comparison and S6 timing remain unimplemented. Run-specific evidence belongs in the S5.1 agent report.
+S5.1 is independently ACCEPTED; S5.2 result/communication comparisons are implemented below; Snapshot comparison and S6 timing remain unimplemented. Run-specific evidence belongs in the S5.1 agent report.
 
 
 ## S5.2 Communication and Result Evidence Allocation
@@ -280,4 +282,4 @@ actual dispatch, terminal exclusive nonforward/forward guard and atomic invalida
 remain Gate/Desk/Office H/X/R obligations. No complete R03–R08, I06–I09, B01–B06 or
 P01–P13 claim follows. Test-host policy/counters do not authenticate real HTTP/Window
 sources or prove serialization. No Outcome projection, Snapshot comparison or S6 timing
-is implemented. S5.2 awaits independent audit; run evidence belongs in its agent report.
+is implemented. S5.2 is independently ACCEPTED within its agreed package surface; run evidence belongs in its agent report.
