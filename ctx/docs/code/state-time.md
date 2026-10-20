@@ -3,7 +3,7 @@
 - Path: `ctx/docs/code/state-time.md`
 - Changed: `20261020`
 
-Current iteration statuses are recorded in [acceptance and next implementation](../architecture/decisions.md): S1–S5 are ACCEPTED within their bounded package scope. Next is S6.1 Snapshot Comparison, then S6.2 Time Rules; neither is implemented. Host integration and full operational conformance remain unproven.
+Current iteration statuses are recorded in [acceptance and next implementation](../architecture/decisions.md): S1–S5 are ACCEPTED within their bounded package scope. S6.1 Snapshot Comparison is implemented and awaiting independent audit. S6.2 Time Rules is next and remains unimplemented. Host integration and full operational conformance remain unproven.
 
 **S4 implemented:** advanceReplay and allocateSequence. **S5.1 implemented:** checkHandshakeContext and checkSessionContext. **S5.2 implemented:** checkCommunicationContext/checkResult; Snapshot/time functions remain **PROPOSED / UNIMPLEMENTED**. These synchronous Rules calculations refine [state ownership](../architecture/structure.md), using the value/error policy in [contracts](contracts.md). They perform no reads, writes, locking, clock sampling, timers or execution. All local state is host-owned, including its serialization format.
 
@@ -54,22 +54,48 @@ No universal transaction/store adapter, callbacks into arbitrary state services 
 
 Result-only retained windows are the original receive domain state, never reset copies or merged windows. Hosts restrict them to frozen original requests until original budget/account/communication validity ends. Account deletion blocks even such results. New authorization cannot consume old state.
 
-## Snapshot Ordering — Proposed / Unimplemented
+## Snapshot Ordering — Implemented S6.1
 
 ```js
 compareSnapshot({accepted, incoming}); // -> SnapshotComparison
 ```
 
 `accepted` is null or `{revision:string, contentHash:string, snapshot:Snapshot, canonicalBytes:Uint8Array}` for the same authorization.
-`incoming` is `{kind:'publication', revision, contentHash, snapshot, canonicalBytes}` or `{kind:'current-report', revision, contentHash}`. Inputs must already have passed Security digest/full-shape checks and current context/replay checks; current-report additionally needs the live fresh check nonce. No comparison across authorizations.
+`incoming` is `{kind:'publication', revision, contentHash, snapshot, canonicalBytes}` or `{kind:'current-report', revision, contentHash}`. Inputs must already have passed Security digest/full-shape checks and current context/replay checks; current-report additionally needs the live fresh check nonce. No comparison across authorizations. accepted:null means no accepted Snapshot in the selected context; it does not itself delete, restore or recover Permissions.
 `SnapshotComparison = {action:'apply'|'duplicate'|'ignore-older'|'request-publication'|'equal', removedCodes:readonly string[]}`.
 
-- Publication with no accepted state or greater revision: apply; removedCodes is sorted old-minus-new Code set (empty without old state). Proposed next content is exactly incoming. No inherited state is accepted for a new authorization.
+- Publication with no accepted state or greater revision: apply; removedCodes is sorted old-minus-new Code set (empty without old state). The proposal carries no next-state object; the host retains incoming content. No inherited state is accepted for a new authorization.
 - Equal publication: compare digest and canonical bytes; identical is duplicate with no removals. Unequal is CONTENT_CONFLICT. Do not repeat omissions after later Person grants.
 - Older publication: ignore-older, no effects. It can be delayed, not proof of rollback.
 - Fresh current-report with no accepted state/newer revision: request-publication, no effects. Equal hash is equal; equal revision/different hash or fresh lower revision is CONTENT_CONFLICT. Gate's null/null report is legal input to the corresponding exchange context, not an incoming Desk current-report.
 
 Only a true apply proposal supplies removal effects. Revision gaps imply no historical removals; same-Code Definition updates imply none. Wire returns no storage mutation. Gate rechecks current Office/authorization/revision at effect and makes publication/Permission deletions consistently visible. Optional Accepted is generated only afterward. Desk owns monotonic revision production, initial zero and refusal on exhaustion.
+
+### Exact Comparison and Local Qualification
+
+The return wrapper and removedCodes array are frozen. No input is mutated or retained.
+Only apply can carry removals; all other successful actions return an empty array.
+Canonical uint64 revisions are parsed as BigInt, including MAX; first publication may
+start at any valid revision because complete current content can skip unseen revisions.
+Accepted and incoming DTOs are exact own enumerable data records. Invalid local DTOs,
+noncanonical/out-of-range revisions, invalid digests, unsafe bytes and unsorted/duplicate
+Codes reject INVALID_INPUT. Logical equal-content contradictions reject CONTENT_CONFLICT.
+Public messages are exactly `Wire rules: <CODE>`, without payload, hash or native cause.
+
+Publication equality checks both the hash and exact intrinsic byte length/content.
+canonicalBytes accepts ordinary Uint8Array over fixed ordinary ArrayBuffer storage,
+including valid slices; shared/resizable/detached backing, subclasses and other views reject.
+No getters, callbacks, toJSON, serialization, JCS or hashing are called. Trusted callers
+must not submit hostile Proxies, matching the existing local API boundary.
+Security.snapshotDigest establishes full Snapshot/Definition qualification and canonical
+bytes/hash correspondence before comparison. Rules checks only needed operations and
+strictly increasing valid ASCII Codes; it neither requalifies nor interprets Definition.
+
+Removed Codes use one forward cursor through each sorted catalog: advance incoming
+while its Code precedes the old Code, then emit the old Code only if no equal incoming
+Code exists. This is linear O(old + new), preserves input order and sorts nothing.
+Definition-only updates, additions and reintroductions produce no removals for their
+retained Codes. Revision gaps carry no unobserved revocation history.
 
 ## Time Inputs — Proposed / Unimplemented
 
@@ -121,7 +147,7 @@ await owner.withCurrentSession(async (current) => {
 Security now derives matching authenticated transcripts, approval fingerprints and
 canonical Snapshot bytes/hash. These immutable derivation records do not activate a
 session, prove a retained approval, compare revisions, reserve replay state or apply
-Permissions. The implemented S4 arithmetic and unimplemented remaining Rules/atomic host procedures above remain separate.
+Permissions. The implemented S4 arithmetic and implemented S6.1 Snapshot comparison, unimplemented time calculations and atomic host procedures above remain separate.
 
 ## S5.2 Original Result Window Selection
 

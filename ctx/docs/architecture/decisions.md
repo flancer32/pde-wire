@@ -5,7 +5,7 @@
 
 ## Current Acceptance and Next Implementation
 
-The architect independently accepted the following bounded package iterations.
+The table distinguishes independently accepted bounded package iterations from implemented work awaiting audit and planned work.
 
 | Iteration | Status |
 | --- | --- |
@@ -18,10 +18,10 @@ The architect independently accepted the following bounded package iterations.
 | S4 Sequence & Replay | ACCEPTED |
 | S5.1 Handshake & Session Context | ACCEPTED |
 | S5.2 Communication & Result Evidence | ACCEPTED |
-| S6.1 Snapshot Comparison | PLANNED |
+| S6.1 Snapshot Comparison | IMPLEMENTED — awaiting independent audit |
 | S6.2 Time Rules | PLANNED |
 
-The next implementation is S6.1 compareSnapshot, followed by S6.2 deskTime/officeTime; all three functions are absent from the current runtime. Earlier increment descriptions below record their historical scope, not current missing functionality.
+S6.1 compareSnapshot is implemented and awaiting independent audit. The next iteration after acceptance is S6.2 deskTime/officeTime; both time functions are absent from the current runtime. Earlier increment descriptions below record their historical scope, not current missing functionality.
 
 Implementation, independent acceptance and installed npm-artifact compatibility have bounded evidence. They do not establish Gate/Desk/Office compatibility or full normative/operational Wire v1 conformance. Host-level integration, atomicity and operational safety remain unfinished. This documentation correction records the architect's acceptance; it does not accept itself.
 
@@ -35,7 +35,7 @@ Implementation, independent acceptance and installed npm-artifact compatibility 
 | A4 | Invocation budget starts at normalized Gate Core entry before Core checks/async work; pre-entry external authentication/parsing excluded. All later Core work/Timeout determination/preparation counts. This is already accepted upstream, not awaiting approval. |
 | A5 | No automatic Invocation retry/alternate route/queue; current Desk authority survives neither revocation nor deletion merely because Admission occurred. Timely admitted continuation and bounded original-result exceptions remain required. Account deletion blocks Gate results. |
 | A6 | TeqFW first-party modular monoliths with native ESM, explicit injection, application-owned Composition Roots; independent implementations interoperate through Wire, without npm/TeqFW adoption. Correctness/security → simplicity → rapid evolution → availability. |
-| A7 | Strict Raw, all twenty-two Communication and twelve Logical structures, Definition qualification, S1/S1.1 Crypto and S2/S3 Security are implemented in the bounded increments below; S4 Rules replay/allocation calculations are implemented; S5.1 handshake/session and S5.2 communication/result comparisons are implemented and independently ACCEPTED; S6.1 Snapshot Comparison and then S6.2 Time Rules remain PLANNED and unimplemented. Accepted capability architecture is distinct from implementation evidence. |
+| A7 | Strict Raw, all twenty-two Communication and twelve Logical structures, Definition qualification, S1/S1.1 Crypto and S2/S3 Security are implemented in the bounded increments below; S4 Rules replay/allocation calculations are implemented; S5.1 handshake/session and S5.2 communication/result comparisons are implemented and independently ACCEPTED; S6.1 Snapshot Comparison is implemented pending independent audit; S6.2 Time Rules remains PLANNED and unimplemented. Accepted capability architecture is distinct from implementation evidence. |
 | A8 | Node >=24.0.0, stable native APIs, ESM and Web Crypto; no obsolete-runtime compatibility pipeline/fallback. Development Node declarations use major 24. |
 | A9 | All ordinary first-party modules use TeqFW DI for internal, npm and provider dependencies; static imports only at application Composition Roots. No second dependency mechanism. |
 | A10 | Pure utility named exports have no redundant default-object duplicates. Dependency-bearing functions use supported injected producers, not classes solely for DI. |
@@ -344,7 +344,7 @@ supplied trusted host snapshot. Only Gate/Desk establish actual currency, consum
 nonces, reserve replay atomically and decide admission under current authority.
 No successful library return spans these three distinct guarantees. Type declarations
 cannot confer current authority or prove a JavaScript record originated in Security.
-S5.1 was the supplied S5.2 baseline. S5.2 implements checkCommunicationContext/checkResult below; compareSnapshot and deskTime/officeTime remain unimplemented. S1.2/S2/S3/S4 behavior remains preserved.
+S5.1 was the supplied S5.2 baseline. S5.2 implements checkCommunicationContext/checkResult below; compareSnapshot is implemented in S6.1 below; deskTime/officeTime remain unimplemented. S1.2/S2/S3/S4 behavior remains preserved.
 
 ## Implemented Decision: S5.2 Communication and Result Evidence
 
@@ -363,3 +363,23 @@ or recreating lost result state. Signed Resource-origin success is Desk-attribut
 evidence; Gate/Office-origin success does not satisfy Desk-owned success semantics.
 All current authority, source policy, deadlines, replay reservation and terminal
 forwarding guards remain host-owned. S5.2 is independently ACCEPTED by the architect within its agreed pde-wire surface. Actual Gate/Desk/Office integration and runtime conformance remain unproven.
+
+
+## Implemented Decision: S6.1 Snapshot Comparison
+
+The explicit S6.1 brief authorizes one seventh synchronous Direct export compareSnapshot
+in Rules, with accepted/publication/current-report DTOs and frozen action/removedCodes.
+D5 corrections and the independent acceptance of S1–S5 remain preserved. S6.1 is
+implemented for independent audit; implementation/test evidence does not accept it.
+
+Selected local boundary checks only descriptors, revisions, digests, required catalog
+Codes and intrinsic fixed byte storage. Full Definition/shape and digest correspondence
+remain Security/Codec prerequisites. Equal revision requires both hash and exact bytes;
+current-report needs no bytes and a fresh behind report is CONTENT_CONFLICT. Sorted
+old-minus-new Codes use a linear merge. No new dependency, taxonomy beyond the required
+normative CONTENT_CONFLICT classification, manager, state or authority is introduced.
+
+Same Authorization and actual current Office/relationship are host-selected prerequisites.
+Gate alone serializes comparison/application, revalidates at effect and consistently
+exposes accepted content with Permission removals. No S06, host integration or full
+conformance is established. S6.2 Time Rules follows only after S6.1 acceptance.

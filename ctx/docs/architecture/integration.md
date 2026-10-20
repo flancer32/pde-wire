@@ -3,7 +3,7 @@
 - Path: `ctx/docs/architecture/integration.md`
 - Changed: `20261020`
 
-Current iteration statuses are recorded in [acceptance and next implementation](decisions.md): S1–S5 are ACCEPTED within their bounded package scope. Next is S6.1 Snapshot Comparison, then S6.2 Time Rules; neither is implemented. Host integration and full operational conformance remain unproven.
+Current iteration statuses are recorded in [acceptance and next implementation](decisions.md): S1–S5 are ACCEPTED within their bounded package scope. S6.1 Snapshot Comparison is implemented and awaiting independent audit. S6.2 Time Rules is next and remains unimplemented. Host integration and full operational conformance remain unproven.
 
 [Source authority](sources.md) owns citations. This design applies the Trust, Mount Lifecycle, Discovery/Exposure and Invocation contracts and their trust-establishment, reconnection/removal, Snapshot, Invocation and observation interactions. Gate API is an organization precedent, not a Wire contract owner.
 

@@ -575,7 +575,7 @@ console.log(`Installed S3 derivations passed on ${process.version}; canonicalize
 
 // The installed package supplies Direct exports; no producer or collaborator lookup.
 const directRules = await container.get('Pde_Wire_Rules');
-assert.deepEqual(Object.keys(rules).sort(), ['advanceReplay', 'allocateSequence', 'checkCommunicationContext', 'checkHandshakeContext', 'checkResult', 'checkSessionContext']);
+assert.deepEqual(Object.keys(rules).sort(), ['advanceReplay', 'allocateSequence', 'checkCommunicationContext', 'checkHandshakeContext', 'checkResult', 'checkSessionContext', 'compareSnapshot']);
 assert.equal(directRules, rules);
 assert.equal(await container.get('Pde_Wire_Rules__advanceReplay'), rules.advanceReplay);
 assert.equal(await container.get('Pde_Wire_Rules__allocateSequence'), rules.allocateSequence);
@@ -674,3 +674,28 @@ reconnect.delivery.association = {kind: 'original'};
 assert.throws(() => rules.checkResult(reconnect), {code: 'CONTEXT_MISMATCH'});
 console.log(`Installed S5.2 context evidence passed on ${process.version}`);
 }
+
+assert.equal(await container.get('Pde_Wire_Rules__compareSnapshot'), rules.compareSnapshot);
+const installedSnapshot = structuredClone(snapshotInput);
+const installedDigest = await security.snapshotDigest({snapshot: installedSnapshot, limits: securityLimits});
+const installedPublication = {kind: 'publication', revision: '9', snapshot: installedSnapshot, ...installedDigest};
+const installedAccepted = {revision: '9', snapshot: installedSnapshot, ...installedDigest};
+const installedProposal = rules.compareSnapshot({accepted: null, incoming: installedPublication});
+assert.deepEqual(installedProposal, {action: 'apply', removedCodes: []});
+assert(Object.isFrozen(installedProposal)); assert(Object.isFrozen(installedProposal.removedCodes));
+assert.deepEqual(rules.compareSnapshot({accepted: installedAccepted, incoming: installedPublication}), {action: 'duplicate', removedCodes: []});
+const emptySnapshot = {operations: []};
+const emptyDigest = await security.snapshotDigest({snapshot: emptySnapshot, limits: securityLimits});
+assert.deepEqual(rules.compareSnapshot({accepted: installedAccepted, incoming: {kind: 'publication', revision: '10', snapshot: emptySnapshot, ...emptyDigest}}),
+    {action: 'apply', removedCodes: installedSnapshot.operations.map(item => item.code)});
+for (const [revision, action] of [['10', 'request-publication'], ['9', 'equal']]) {
+    assert.deepEqual(rules.compareSnapshot({accepted: installedAccepted, incoming: {kind: 'current-report', revision, contentHash: installedDigest.contentHash}}), {action, removedCodes: []});
+}
+assert.throws(() => rules.compareSnapshot({accepted: installedAccepted, incoming: {kind: 'current-report', revision: '8', contentHash: installedDigest.contentHash}}), {code: 'CONTENT_CONFLICT'});
+const collisionBytes = new Uint8Array(installedDigest.canonicalBytes); collisionBytes[0] ^= 1;
+assert.throws(() => rules.compareSnapshot({accepted: installedAccepted, incoming: {...installedPublication, canonicalBytes: collisionBytes}}), {code: 'CONTENT_CONFLICT'});
+assert.throws(() => rules.compareSnapshot({accepted: null, incoming: {...installedPublication, revision: '01'}}), {code: 'INVALID_INPUT'});
+assert.throws(() => rules.compareSnapshot({accepted: null, incoming: {...installedPublication, canonicalBytes: new Uint8Array(new SharedArrayBuffer(2))}}), {code: 'INVALID_INPUT'});
+assert.deepEqual(rules.compareSnapshot({accepted: installedAccepted, incoming: {...installedPublication, revision: '8'}}), {action: 'ignore-older', removedCodes: []});
+assert.deepEqual(rules.compareSnapshot({accepted: null, incoming: {kind: 'current-report', revision: '9', contentHash: installedDigest.contentHash}}), {action: 'request-publication', removedCodes: []});
+console.log(`Installed S6.1 Snapshot comparison passed on ${process.version}; seven Direct exports, digest bytes and pure removal proposals`);

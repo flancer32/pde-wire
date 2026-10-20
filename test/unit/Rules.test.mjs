@@ -6,6 +6,7 @@ let container, rules, advanceReplay, allocateSequence;
 test.before(async () => {
     container = await compose();
     rules = await container.get('Pde_Wire_Rules');
+    compareSnapshot = await container.get('Pde_Wire_Rules__compareSnapshot');
     advanceReplay = await container.get('Pde_Wire_Rules__advanceReplay');
     allocateSequence = await container.get('Pde_Wire_Rules__allocateSequence');
     handshake = await container.get('Pde_Wire_Rules__checkHandshakeContext');
@@ -24,8 +25,8 @@ const fail = (fn, code) => assert.throws(fn, error => {
     return true;
 });
 
-test('Rules resolves exactly six synchronous Direct exports without metadata or producer invocation', async () => {
-    assert.deepEqual(Object.keys(rules).sort(), ['advanceReplay', 'allocateSequence', 'checkCommunicationContext', 'checkHandshakeContext', 'checkResult', 'checkSessionContext']);
+test('Rules resolves exactly seven synchronous Direct exports without metadata or producer invocation', async () => {
+    assert.deepEqual(Object.keys(rules).sort(), ['advanceReplay', 'allocateSequence', 'checkCommunicationContext', 'checkHandshakeContext', 'checkResult', 'checkSessionContext', 'compareSnapshot']);
     assert.equal(rules.advanceReplay, advanceReplay);
     assert.equal(rules.allocateSequence, allocateSequence);
     assert.equal(await container.get('Pde_Wire_Rules__advanceReplay'), advanceReplay);
@@ -703,4 +704,214 @@ test('original-route results reject a replacement Office even when it knows ever
         const x = structuredClone(input); x[group].toJSON = () => {throw Error('must not execute');};
         fail(() => rules.checkResult(x), 'INVALID_INPUT');
     }
+});
+
+// S6.1 uses qualified local data. These unit fixtures deliberately do not claim
+// that Rules itself establishes signature, digest or Definition correspondence.
+const hashA = 'A'.repeat(43), hashB = 'B'.repeat(42) + 'A';
+const snapshotState = (revision = '0', codes = [], bytes = [1], contentHash = hashA) => ({
+    revision, contentHash, snapshot: {operations: codes.map(code => ({code, definition: {format: 'urn:test', document: {}}}))},
+    canonicalBytes: new Uint8Array(bytes),
+});
+const publication = (...args) => ({kind: 'publication', ...snapshotState(...args)});
+const currentReport = (revision, contentHash = hashA) => ({kind: 'current-report', revision, contentHash});
+const comparison = (action, removedCodes = []) => ({action, removedCodes});
+let compareSnapshot;
+
+
+test('S6.1 Direct identity and first full publication accept zero, skipped and MAX revision', () => {
+    assert.equal(compareSnapshot, rules.compareSnapshot);
+    for (const revision of ['0', '7', MAX.toString()]) {
+        assert.deepEqual(compareSnapshot({accepted: null, incoming: publication(revision)}), comparison('apply'));
+        assert.deepEqual(compareSnapshot({accepted: null, incoming: currentReport(revision)}), comparison('request-publication'));
+    }
+});
+for (const [name, accepted, incoming, expected] of [
+    ['newer removal', snapshotState('9', ['a', 'b', 'c']), publication('10', ['a', 'c']), comparison('apply', ['b'])],
+    ['older no rollback', snapshotState('10', ['a']), publication('9', []), comparison('ignore-older')],
+    ['identical duplicate', snapshotState('10', ['a']), publication('10', ['a']), comparison('duplicate')],
+    ['empty duplicate', snapshotState('0'), publication('0'), comparison('duplicate')],
+    ['remove all', snapshotState('0', ['a', 'a_0', 'z']), publication('1'), comparison('apply', ['a', 'a_0', 'z'])],
+    ['add only', snapshotState('0', ['b']), publication('1', ['a', 'b', 'c']), comparison('apply')],
+    ['mixed merge', snapshotState('0', ['a', 'b', 'd', 'z']), publication('1', ['b', 'c', 'e']), comparison('apply', ['a', 'd', 'z'])],
+    ['skipped revisions no invented history', snapshotState('0', ['a']), publication('99', ['a']), comparison('apply')],
+    ['report above', snapshotState('9', ['a']), currentReport('10'), comparison('request-publication')],
+    ['report equal', snapshotState('9', ['a']), currentReport('9'), comparison('equal')],
+    ['beyond safe Number', snapshotState('9007199254740992'), publication('9007199254740993'), comparison('apply')],
+    ['MAX follows MAX-1', snapshotState((MAX - 1n).toString()), publication(MAX.toString()), comparison('apply')],
+]) test(`S6.1 ${name}`, () => {
+    const before = structuredClone({accepted, incoming});
+    const result = compareSnapshot({accepted, incoming});
+    assert.deepEqual(result, expected); assert(Object.isFrozen(result)); assert(Object.isFrozen(result.removedCodes));
+    assert.deepEqual({accepted, incoming}, before);
+    assert.throws(() => result.removedCodes.push('other'), TypeError);
+    assert.throws(() => {result.action = 'equal';}, TypeError);
+    if (result.action !== 'apply') assert.deepEqual(result.removedCodes, []);
+});
+for (const [name, incoming] of [
+    ['equal revision different hash', publication('9', [], [1], hashB)],
+    ['equal hash different bytes', publication('9', [], [2])],
+    ['equal hash different length', publication('9', [], [1, 2])],
+    ['report equal revision different hash', currentReport('9', hashB)],
+    ['fresh Desk report behind', currentReport('8')],
+]) test(`S6.1 conflict: ${name}`, () => {
+    fail(() => compareSnapshot({accepted: snapshotState('9'), incoming}), 'CONTENT_CONFLICT');
+});
+
+test('S6.1 same Code Definition change leaves Permission identity and internal array order intact', () => {
+    const accepted = snapshotState('1', ['a']), incoming = publication('2', ['a']);
+    incoming.snapshot.operations[0].definition.document = {constraints: ['second', 'first'], input: {required: ['z', 'a']}};
+    const before = structuredClone(incoming);
+    assert.deepEqual(compareSnapshot({accepted, incoming}), comparison('apply'));
+    assert.deepEqual(incoming, before);
+});
+
+test('S02/S03 reintroduction never restores Permission; duplicate after later manual grant has no deletions', () => {
+    let accepted = snapshotState('0', ['read', 'write']);
+    const permissions = new Set(['read', 'write']);
+    const accept = incoming => {
+        const result = compareSnapshot({accepted, incoming});
+        if (result.action === 'apply') {
+            for (const code of result.removedCodes) permissions.delete(code);
+            const {kind, ...state} = incoming; accepted = state;
+        }
+        return result;
+    };
+    assert.deepEqual(accept(publication('1', ['read'])), comparison('apply', ['write']));
+    assert.deepEqual([...permissions], ['read']);
+    assert.deepEqual(accept(publication('2', ['read', 'write'])), comparison('apply'));
+    assert(!permissions.has('write'));
+    permissions.add('write');
+    assert.deepEqual(accept(publication('2', ['read', 'write'])), comparison('duplicate'));
+    assert(permissions.has('write'));
+    // Repeat a removal publication after the Person explicitly grants again.
+    assert.deepEqual(accept(publication('3', ['read'])), comparison('apply', ['write']));
+    permissions.add('write');
+    assert.deepEqual(accept(publication('3', ['read'])), comparison('duplicate'));
+    assert(permissions.has('write'));
+});
+
+test('S6.1 independent Set/filter oracle over deterministic catalogs and exact revisions', () => {
+    const catalog = ['a', 'a_0', 'b', 'c', 'z'];
+    const revisions = ['0', '9', '10', '9007199254740992', '9007199254740993', MAX.toString()];
+    // An independent membership oracle, not production's linear merge.
+    for (let left = 0; left < 32; left++) for (let right = 0; right < 32; right++) {
+        const old = catalog.filter((_, i) => left & (1 << i));
+        const next = catalog.filter((_, i) => right & (1 << i));
+        const i = (left + right) % revisions.length, j = (left * 7 + right * 3) % revisions.length;
+        const accepted = snapshotState(revisions[i], old, [left]);
+        const incoming = publication(revisions[j], next, [right]);
+        const oldRevision = BigInt(revisions[i]), nextRevision = BigInt(revisions[j]);
+        if (nextRevision === oldRevision && left !== right) {
+            fail(() => compareSnapshot({accepted, incoming}), 'CONTENT_CONFLICT'); continue;
+        }
+        const action = nextRevision > oldRevision ? 'apply' : nextRevision < oldRevision ? 'ignore-older' : 'duplicate';
+        const membership = new Set(next);
+        const removed = action === 'apply' ? old.filter(code => !membership.has(code)) : [];
+        assert.deepEqual(compareSnapshot({accepted, incoming}), comparison(action, removed));
+    }
+});
+
+test('S6.1 invalid canonical revisions on either side are INVALID_INPUT without coercion', () => {
+    let calls = 0;
+    for (const revision of ['', '00', '01', '-1', '+1', '1.0', '1e1', '1 ', '1\n', '１２',
+        (MAX + 1n).toString(), '9'.repeat(10000), 0, 1n, null, undefined,
+        {toString() {calls++; return '0';}}]) {
+        fail(() => compareSnapshot({accepted: null, incoming: {...publication(), revision}}), 'INVALID_INPUT');
+        fail(() => compareSnapshot({accepted: {...snapshotState(), revision}, incoming: publication()}), 'INVALID_INPUT');
+        fail(() => compareSnapshot({accepted: null, incoming: currentReport(revision)}), 'INVALID_INPUT');
+    }
+    assert.equal(calls, 0);
+});
+
+test('S6.1 rejects unsorted, repeated and invalid Codes on both sides without repair', () => {
+    for (const codes of [['b', 'a'], ['a', 'a'], [''], ['A'], ['0a'], ['a-b'], ['a\n'], ['a'.repeat(33)], [1], [null]]) {
+        fail(() => compareSnapshot({accepted: null, incoming: publication('0', codes)}), 'INVALID_INPUT');
+        fail(() => compareSnapshot({accepted: snapshotState('2', codes), incoming: publication('1')}), 'INVALID_INPUT');
+    }
+    assert.deepEqual(compareSnapshot({accepted: null, incoming: publication('0', ['a'.repeat(32)])}), comparison('apply'));
+});
+
+test('S6.1 rejects unsafe byte storage on either side; intrinsic access bypasses shadow getters', () => {
+    const detached = new Uint8Array([1]); structuredClone(detached.buffer, {transfer: [detached.buffer]});
+    const resizable = new ArrayBuffer(2, {maxByteLength: 8});
+    class Subclass extends Uint8Array {}
+    const invalid = [null, [], {}, new Uint16Array([1]), new DataView(new ArrayBuffer(1)), Buffer.from([1]),
+        new Subclass([1]), new Uint8Array(new SharedArrayBuffer(1)), new Uint8Array(resizable), detached];
+    for (const canonicalBytes of invalid) {
+        fail(() => compareSnapshot({accepted: null, incoming: {...publication(), canonicalBytes}}), 'INVALID_INPUT');
+        fail(() => compareSnapshot({accepted: {...snapshotState(), canonicalBytes}, incoming: publication()}), 'INVALID_INPUT');
+    }
+    let calls = 0;
+    const bytes = new Uint8Array([8, 1, 2, 9]).subarray(1, 3);
+    for (const name of ['buffer', 'byteOffset', 'byteLength', 'length', Symbol.iterator, 'toJSON']) {
+        Object.defineProperty(bytes, name, {get() {calls++; throw new Error('secret');}});
+    }
+    assert.deepEqual(compareSnapshot({accepted: snapshotState('0', [], [1, 2]), incoming: {...publication(), canonicalBytes: bytes}}), comparison('duplicate'));
+    assert.equal(calls, 0);
+    assert.deepEqual(compareSnapshot({accepted: snapshotState('0', [], []), incoming: publication('0', [], [])}), comparison('duplicate'));
+});
+
+test('S6.1 closed DTOs, missing fields and accessors reject safely without callbacks', () => {
+    let calls = 0;
+    const accessor = (source, key) => Object.defineProperty(source, key, {enumerable: true, get() {calls++; throw new Error('secret');}});
+    const valid = () => ({accepted: snapshotState(), incoming: publication()});
+    const invalid = [null, {}, {...valid(), extra: true}, {accepted: undefined, incoming: publication()},
+        {accepted: null, incoming: currentReport(null, null)}, {accepted: null, incoming: {...currentReport('0'), kind: 'accepted'}},
+        accessor(valid(), 'incoming')];
+    for (const side of ['accepted', 'incoming']) {
+        for (const key of ['revision', 'contentHash', 'snapshot', 'canonicalBytes']) {
+            const missing = valid(); delete missing[side][key]; invalid.push(missing);
+            const hooked = valid(); accessor(hooked[side], key); invalid.push(hooked);
+        }
+        const operations = valid(); accessor(operations[side].snapshot, 'operations'); invalid.push(operations);
+        const code = valid(); code[side].snapshot.operations = [accessor({}, 'code')]; invalid.push(code);
+        const index = valid(); index[side].snapshot.operations = [null]; accessor(index[side].snapshot.operations, '0'); invalid.push(index);
+        const sparse = valid(); sparse[side].snapshot.operations = new Array(1); invalid.push(sparse);
+    }
+    for (const input of invalid) fail(() => compareSnapshot(input), 'INVALID_INPUT');
+    assert.equal(calls, 0);
+});
+
+test('S6.1 deterministic revision/catalog trace agrees with independent state and Permission model', () => {
+    let accepted = null, model = null;
+    const permissions = new Set(['a', 'b', 'c']);
+    const modelPermissions = new Set(permissions);
+    for (const [revision, codes] of [['0', ['a', 'b']], ['4', ['b', 'c']], ['4', ['b', 'c']],
+        ['3', ['a']], ['8', ['a', 'b', 'c']], ['10', []], ['12', ['b']], ['12', ['b']]]) {
+        const incoming = publication(revision, codes, codes.map(code => code.charCodeAt(0)));
+        let expected;
+        if (model === null || BigInt(revision) > model.revision) {
+            const membership = new Set(codes);
+            const removed = model === null ? [] : model.codes.filter(code => !membership.has(code));
+            expected = comparison('apply', removed);
+            for (const code of removed) modelPermissions.delete(code);
+            model = {revision: BigInt(revision), codes: [...codes]};
+        } else expected = comparison(BigInt(revision) === model.revision ? 'duplicate' : 'ignore-older');
+        const proposal = compareSnapshot({accepted, incoming});
+        assert.deepEqual(proposal, expected);
+        if (proposal.action === 'apply') {
+            for (const code of proposal.removedCodes) permissions.delete(code);
+            const {kind, ...state} = incoming; accepted = state;
+        }
+        assert.deepEqual(permissions, modelPermissions);
+    }
+});
+
+test('S6.1 invalid hashes and report/full-publication shape never reach a partial result', () => {
+    for (const contentHash of [null, undefined, 0, '', 'A'.repeat(42), 'A'.repeat(42) + 'B', 'A'.repeat(43) + '\n']) {
+        fail(() => compareSnapshot({accepted: null, incoming: {...publication(), contentHash}}), 'INVALID_INPUT');
+        fail(() => compareSnapshot({accepted: {...snapshotState(), contentHash}, incoming: publication()}), 'INVALID_INPUT');
+        fail(() => compareSnapshot({accepted: null, incoming: {...currentReport('0'), contentHash}}), 'INVALID_INPUT');
+    }
+    for (const incoming of [{...currentReport('0'), snapshot: {operations: []}},
+        {...currentReport('0'), canonicalBytes: new Uint8Array()},
+        {...publication(), snapshot: {}}, {...publication(), snapshot: {operations: {}}}]) {
+        fail(() => compareSnapshot({accepted: null, incoming}), 'INVALID_INPUT');
+    }
+    let calls = 0;
+    const incoming = publication();
+    Object.defineProperty(incoming, 'kind', {enumerable: true, get() {calls++; return 'publication';}});
+    fail(() => compareSnapshot({accepted: null, incoming}), 'INVALID_INPUT');
+    assert.equal(calls, 0);
 });

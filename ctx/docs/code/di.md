@@ -3,7 +3,7 @@
 - Path: `ctx/docs/code/di.md`
 - Changed: `20261020`
 
-Current iteration statuses are recorded in [acceptance and next implementation](../architecture/decisions.md): S1–S5 are ACCEPTED within their bounded package scope. Next is S6.1 Snapshot Comparison, then S6.2 Time Rules; neither is implemented. Host integration and full operational conformance remain unproven.
+Current iteration statuses are recorded in [acceptance and next implementation](../architecture/decisions.md): S1–S5 are ACCEPTED within their bounded package scope. S6.1 Snapshot Comparison is implemented and awaiting independent audit. S6.2 Time Rules is next and remains unimplemented. Host integration and full operational conformance remain unproven.
 
 **ACCEPTED:** all ordinary first-party modules receive internal, npm and provider dependencies through TeqFW DI. Static imports are confined to application Composition Roots. **ACCEPTED:** `Pde_Wire_` and replaceable Crypto provider architecture. Exact identifiers/provider/export signatures below remain **PROPOSED** where not explicitly selected; see [A12](../architecture/decisions.md).
 
@@ -26,6 +26,7 @@ The selected prefix is `Pde_Wire_`. Installed metadata uses `teqfw.fw.di.namespa
 | `Pde_Wire_Rules__checkSessionContext` | Implemented synchronous S5.1 Direct function; no producer invocation. |
 | `Pde_Wire_Rules__checkCommunicationContext` | Implemented synchronous S5.2 Direct comparison. |
 | `Pde_Wire_Rules__checkResult` | Implemented synchronous S5.2 original-attempt evidence comparison. |
+| `Pde_Wire_Rules__compareSnapshot` | Implemented synchronous S6.1 same-Authorization comparison and removal proposal. |
 | `Pde_Wire_Codec__decodeCommunication$` | Implemented named producer returning the synchronous twenty-two-kind decode function with Raw/Communication injected. |
 | `Pde_Wire_Codec__encodeCommunication$` | Implemented named producer returning the synchronous twenty-two-kind encode function with Communication injected. |
 | `Pde_Wire_Codec__decodeLogical$` | Implemented named producer returning the synchronous twelve-kind unsigned payload decoder, with Raw$/Internal_Logical$ injected. |
@@ -211,14 +212,14 @@ existing scalar/Code checks. No new public subpath or generic validation service
 
 ## S4 Rules Direct Resolution
 
-Pde_Wire_Rules returns the actual ESM namespace, whose six exports are advanceReplay,
-allocateSequence, checkHandshakeContext, checkSessionContext, checkCommunicationContext and checkResult. Pde_Wire_Rules__advanceReplay and
+Pde_Wire_Rules returns the actual ESM namespace, whose seven exports are advanceReplay,
+allocateSequence, checkHandshakeContext, checkSessionContext, checkCommunicationContext, checkResult and compareSnapshot. Pde_Wire_Rules__advanceReplay and
 Pde_Wire_Rules__allocateSequence return those same functions unchanged. Use no `$`:
 these functions perform a synchronous calculation when the host explicitly calls
 them, rather than producing another injected function. No __deps__ metadata exists.
 The /rules import selects that same module through the public package export;
 there is no runtime root aggregator. No new Container policy or dependency is needed.
-The existing single Composition Root verifies the namespace and all six named Direct identities locally
+The existing single Composition Root verifies the namespace and all seven named Direct identities locally
 and from the independently installed npm artifact.
 
 S5.2 also resolves Pde_Wire_Rules__checkCommunicationContext and Pde_Wire_Rules__checkResult

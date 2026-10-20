@@ -3,7 +3,7 @@
 - Path: `ctx/docs/verification/product/wire-conformance.md`
 - Changed: `20261020`
 
-Current iteration statuses are recorded in [acceptance and next implementation](../../architecture/decisions.md): S1–S5 are ACCEPTED within their bounded package scope. Next is S6.1 Snapshot Comparison, then S6.2 Time Rules; neither is implemented. Host integration and full operational conformance remain unproven.
+Current iteration statuses are recorded in [acceptance and next implementation](../../architecture/decisions.md): S1–S5 are ACCEPTED within their bounded package scope. S6.1 Snapshot Comparison is implemented and awaiting independent audit. S6.2 Time Rules is next and remains unimplemented. Host integration and full operational conformance remain unproven.
 
 ## Target and Authority
 
@@ -234,7 +234,7 @@ and context-correct selection through Security/S5 and the host, (3) actual atomi
 commit and handoff in Gate/Desk integration. A pure replay transition is not a replay
 reservation. Test-local fake state/order cannot prove concurrency, session lifecycle,
 absence of races or at-most-once execution. At the S4 baseline only advanceReplay/allocateSequence were implemented. S5.1/S5.2
-now add supplied-context comparisons; Snapshot comparison/time remain unimplemented. Installed artifact tests qualify Direct exports and declarations,
+now add supplied-context comparisons; S6.1 Snapshot comparison is implemented; S6.2 time remains unimplemented. Installed artifact tests qualify Direct exports and declarations,
 not full Wire v1 conformance. Actual run outcomes belong in ctx/agent.
 
 
@@ -259,7 +259,7 @@ establishment continuity, nonce consumption, atomic replay reservation and hando
 delete/reassociate/session-replacement races, current Grants/Permissions and execution.
 Rules sees a supplied snapshot and cannot determine whether the owner has invalidated
 it. Successful Acceptance creates neither a Session nor execution permission.
-S5.1 is independently ACCEPTED; S5.2 result/communication comparisons are implemented below; Snapshot comparison and S6 timing remain unimplemented. Run-specific evidence belongs in the S5.1 agent report.
+S5.1 is independently ACCEPTED; S5.2 result/communication comparisons are implemented below; S6.1 Snapshot comparison is implemented; S6.2 timing remains unimplemented. Run-specific evidence belongs in the S5.1 agent report.
 
 
 ## S5.2 Communication and Result Evidence Allocation
@@ -281,5 +281,25 @@ Missing keys/window, account deletion, deadline, current source trust, contradic
 actual dispatch, terminal exclusive nonforward/forward guard and atomic invalidation
 remain Gate/Desk/Office H/X/R obligations. No complete R03–R08, I06–I09, B01–B06 or
 P01–P13 claim follows. Test-host policy/counters do not authenticate real HTTP/Window
-sources or prove serialization. No Outcome projection, Snapshot comparison or S6 timing
-is implemented. S5.2 is independently ACCEPTED within its agreed package surface; run evidence belongs in its agent report.
+sources or prove serialization. No Outcome projection or S6.2 timing is implemented; S6.1 Snapshot comparison is allocated below. S5.2 is independently ACCEPTED within its agreed package surface; run evidence belongs in its agent report.
+
+
+## S6.1 Snapshot Comparison Evidence Allocation
+
+| Scenario | Bounded library U/K target | Remaining host obligation |
+| --- | --- | --- |
+| S01 | Existing complete shape/digest qualification plus strict sorted unique Code comparison; empty surfaces and complete native/baseline Definitions. | Desk granted-only completeness and actual export preparation. |
+| S02 | Exact sorted omitted Codes; Definition-only updates preserve identity; reintroduction proposes no inheritance. | Persist actual Permission deletion without automatic restoration. |
+| S03 | Equal hash and canonical bytes return duplicate/empty removals with a fresh logical seq; test model preserves later manual grants. | Actual no repeated Permission effects. |
+| S04 | Older publication ignores; equal revision/different hash or bytes conflicts; fresh lower Desk report conflicts. | Actual freshness, current stored state and no rollback. |
+| S05 | Skipped revisions compare only observed old/new surfaces with no inferred history. | Actual offline reconciliation/state continuity. |
+| S06 | Frozen proposals and untouched inputs only. | DEFERRED: true atomic acceptance/Permission removal, concurrency, reassociation and crash injection. S06 is not passed. |
+| S07 | Real Security/context rejects a former Office before comparison in a host-supplied context test. | Actual authenticated current association, revalidated at effect. |
+| S08 | Fresh equal current report returns equal without full retransmission or repeat effects in a test host. | Real optional acknowledgment loss and opportunistic reconciliation. |
+
+Rules compares qualified same-Authorization state and never proves context currency,
+Signature/digest provenance, full Definition validity or actual Permission effects.
+Installed artifact/strict declarations and deterministic reference models add package
+compatibility evidence only. No complete S scenario group, Gate integration, independent
+acceptance or full operational conformance follows. S6.1 awaits independent audit;
+S6.2 Time Rules remains unimplemented. Run-specific results belong in the S6.1 report.

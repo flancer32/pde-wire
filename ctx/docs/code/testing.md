@@ -3,7 +3,7 @@
 - Path: `ctx/docs/code/testing.md`
 - Changed: `20261020`
 
-Current iteration statuses are recorded in [acceptance and next implementation](../architecture/decisions.md): S1–S5 are ACCEPTED within their bounded package scope. Next is S6.1 Snapshot Comparison, then S6.2 Time Rules; neither is implemented. Host integration and full operational conformance remain unproven.
+Current iteration statuses are recorded in [acceptance and next implementation](../architecture/decisions.md): S1–S5 are ACCEPTED within their bounded package scope. S6.1 Snapshot Comparison is implemented and awaiting independent audit. S6.2 Time Rules is next and remains unimplemented. Host integration and full operational conformance remain unproven.
 
 ## Commands
 
@@ -406,3 +406,25 @@ EvidenceFixtures and ContextFixtures are copied only into the temporary host, ex
 from the packed artifact. PDE_WIRE_MIN_NODE still executes the identical consumer on
 actual Node 24.0.0; full checks must also run under that runtime and current Node 24.
 Actual run counts/SHAs are agent report evidence, not acceptance or runtime conformance.
+
+
+## S6.1 Snapshot Comparison Evidence
+
+The mirrored Rules unit module covers the full publication/current-report decision
+matrix, exact uint64 boundaries, hash/byte conflicts, sorted Codes, fixed backing
+storage, descriptor safety, freezing and unchanged inputs. An independent Set/filter
+oracle checks deterministic catalog pairs and sequential revision/Permission models;
+it does not copy the production merge. Duplicate publication after a later manual
+Permission grant produces no new removal proposal.
+
+Rules integration uses actual sign/verify, checkSessionContext, advanceReplay,
+snapshotDigest and compareSnapshot before a test-host decision. Normative native and
+baseline Definitions retain internal arrays and full content. Invalid signature/context
+stop before replay/comparison; a validly authenticated wrong hash stops after replay
+and before comparison. This explicit test ordering proves no real atomic transaction.
+
+Installed /rules and TeqFW Direct tests assert seven exact exports, positive/negative
+Snapshot decisions, readonly discriminated NodeNext declarations and all earlier S4/S5
+regressions. The artifact excludes tests/fixtures and uses no source checkout at runtime.
+[Conformance allocation](../verification/product/wire-conformance.md) limits S01–S05,
+S07–S08 to U/K; S06 remains an unproven Gate integration obligation.

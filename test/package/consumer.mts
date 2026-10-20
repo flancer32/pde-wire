@@ -548,6 +548,34 @@ const wrongFrame: FrameCommunicationContext = {mode: 'frame', path: 'message', c
 const missingContinuity: AuthenticatedResultDelivery = {account: '', office: '', desk: '', connection: '', association: {kind: 'reattached'}};
 // @ts-expect-error Office is not a VerifiedLogical source.
 const fakeDesk: DeskResultInput = officeSource;
-// @ts-expect-error No Snapshot comparison is exported in S5.2.
+// S6.1 extends the preserved S5.2 surface with Snapshot comparison.
 rules.compareSnapshot;
 void [communicationReturn, aliasCommunication, aliasResult, resultPromise, wrongResponse, wrongFrame, missingContinuity, fakeDesk];
+
+import type {AcceptedSnapshot, IncomingSnapshotPublication, IncomingSnapshotCurrentReport, CompareSnapshotInput,
+    SnapshotComparison, CompareSnapshot} from '@flancer32/pde-wire';
+import {compareSnapshot} from '@flancer32/pde-wire/rules';
+const compare: CompareSnapshot = compareSnapshot;
+const compareAlias: Pde_Wire_Rules__compareSnapshot = compare;
+declare const acceptedSnapshotState: AcceptedSnapshot;
+const publicationInput: IncomingSnapshotPublication = {kind: 'publication', ...acceptedSnapshotState};
+const currentInput: IncomingSnapshotCurrentReport = {kind: 'current-report', revision: '0', contentHash: 'A'.repeat(43)};
+const comparisonInput: CompareSnapshotInput = {accepted: null, incoming: publicationInput};
+const snapshotComparison: SnapshotComparison = compare(comparisonInput);
+compareAlias({accepted: acceptedSnapshotState, incoming: currentInput});
+// @ts-expect-error removal proposals are readonly.
+snapshotComparison.removedCodes.push('read');
+// @ts-expect-error result action is readonly.
+snapshotComparison.action = 'apply';
+// @ts-expect-error Desk reports cannot have null revision/hash.
+const noCurrent: IncomingSnapshotCurrentReport = {kind: 'current-report', revision: null, contentHash: null};
+// @ts-expect-error full publication requires canonical bytes and Snapshot.
+compare({accepted: null, incoming: {kind: 'publication', revision: '0', contentHash: 'A'.repeat(43)}});
+// @ts-expect-error accepted state must be explicit, nullable rather than optional.
+compare({incoming: currentInput});
+if (comparisonInput.incoming.kind === 'publication') {
+    const bytes: Uint8Array = comparisonInput.incoming.canonicalBytes;
+} else {
+    // @ts-expect-error current report contains no canonical bytes.
+    comparisonInput.incoming.canonicalBytes;
+}

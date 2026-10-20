@@ -302,3 +302,135 @@ test('Office source assertion through real Codec supports same-instance reconnec
     assert.deepEqual(hostDecision(input, {dispatched: true, trustedOffice: false, terminalSerialized: true, conflictingEvidence: false}), {uncertain: true});
     assert.deepEqual(hostDecision(input, {dispatched: false, trustedOffice: true, terminalSerialized: false, conflictingEvidence: false}), {uncertain: true});
 });
+
+// S6.1 test host: actual library collaborators, deliberately no database,
+// concurrency/crash atomicity, real account validity or Permission store claim.
+async function snapshotHost() {
+    const {security, rules} = await contextServices();
+    let accepted = null, window = {top: -1n, bitmap: 0n}, proposals = 0;
+    const permissions = new Set(['read', 'write']);
+    const source = vectors.records.find(item => item.name === 'snapshot');
+    const signed = async (snapshot, revision, seq, changes = {}) => {
+        const {contentHash} = await security.snapshotDigest({snapshot, limits});
+        return security.signLogical({message: {...source.payload, snapshot, revision, seq, contentHash, ...changes},
+            key: await signingKey('desk'), publicJwk: publicJwk('desk'), limits});
+    };
+    const handle = async (compact, options = {}) => {
+        const record = await security.verifySignature({compact, publicJwk: publicJwk('desk'), limits});
+        const context = sessionInput(vectors, record.message, 'desk', record);
+        if (options.office) context.session.office = options.office;
+        if (options.check) context.session.expected.check = options.check;
+        const scope = rules.checkSessionContext(context);
+        assert.deepEqual(scope, {signer: 'desk', domain: 'protocol'});
+        // In this single test host this is the selected protocol receive window.
+        // A logical hash refusal still consumes the authenticated sequence.
+        window = rules.advanceReplay({state: window, sequence: record.message.seq});
+        let incoming;
+        if (record.message.kind === 'snapshot.publish') {
+            const digest = await security.snapshotDigest({snapshot: record.message.snapshot, limits});
+            assert.equal(digest.contentHash, record.message.contentHash, 'test host refuses wrong contentHash');
+            incoming = {kind: 'publication', revision: record.message.revision,
+                snapshot: record.message.snapshot, ...digest};
+        } else {
+            assert.equal(record.message.kind, 'snapshot.revision');
+            assert.equal(record.message.view, 'current');
+            incoming = {kind: 'current-report', revision: record.message.revision, contentHash: record.message.contentHash};
+        }
+        proposals++;
+        const proposal = rules.compareSnapshot({accepted, incoming});
+        if (proposal.action === 'apply') {
+            for (const code of proposal.removedCodes) permissions.delete(code);
+            const {kind, ...state} = incoming;
+            accepted = state;
+        }
+        return proposal;
+    };
+    return {security, rules, source, signed, handle, permissions,
+        get accepted() {return accepted;}, get proposals() {return proposals;}, get window() {return window;}};
+}
+
+test('S01-S05/S08 signed Snapshot sequence preserves full Definition and proposes only observed deletions', async () => {
+    const host = await snapshotHost();
+    const source = structuredClone(host.source.payload.snapshot);
+    const definition = source.operations[0].definition;
+    const snapshot = codes => ({operations: codes.map(code => ({code, definition: structuredClone(definition)}))});
+    const initial = snapshot(['read', 'write']);
+    // Qualify and preserve meaningful ordered arrays inside an authenticated Definition.
+    initial.operations[0].definition.document.constraints = ['Second requirement.', 'First requirement.'];
+    const before = structuredClone(initial);
+    assert.deepEqual(await host.handle(await host.signed(initial, '7', '1')), {action: 'apply', removedCodes: []});
+    assert.deepEqual(initial, before); assert.deepEqual(JSON.parse(JSON.stringify(host.accepted.snapshot)), initial);
+    assert.deepEqual(await host.handle(await host.signed(snapshot(['read']), '8', '2')), {action: 'apply', removedCodes: ['write']});
+    assert(!host.permissions.has('write'));
+    assert.deepEqual(await host.handle(await host.signed(snapshot(['read', 'write']), '9', '3')), {action: 'apply', removedCodes: []});
+    assert(!host.permissions.has('write'));
+    host.permissions.add('write');
+    assert.deepEqual(await host.handle(await host.signed(snapshot(['read', 'write']), '9', '4')), {action: 'duplicate', removedCodes: []});
+    assert(host.permissions.has('write'));
+    assert.deepEqual(await host.handle(await host.signed(snapshot([]), '8', '5')), {action: 'ignore-older', removedCodes: []});
+    assert(host.permissions.has('write')); assert.equal(host.accepted.revision, '9');
+    assert.deepEqual(await host.handle(await host.signed(snapshot(['read', 'write']), '99', '6')), {action: 'apply', removedCodes: []});
+    const changed = snapshot(['read', 'write']); changed.operations[0].definition.document.description += ' Updated.';
+    assert.deepEqual(await host.handle(await host.signed(changed, '100', '7')), {action: 'apply', removedCodes: []});
+    await assert.rejects(host.handle(await host.signed(snapshot([]), '100', '8')), {code: 'CONTENT_CONFLICT'});
+    assert.equal(host.accepted.revision, '100');
+    // Optional snapshot.accepted delivery is absent; fresh equal revision still reconciles.
+    const current = async (revision, seq, contentHash = host.accepted.contentHash) => {
+        const {snapshot, ...base} = host.source.payload;
+        return host.security.signLogical({message: {...base, kind: 'snapshot.revision', check: otherDigest,
+            view: 'current', revision, seq, contentHash}, key: await signingKey('desk'), publicJwk: publicJwk('desk'), limits});
+    };
+    assert.deepEqual(await host.handle(await current('100', '9')), {action: 'equal', removedCodes: []});
+    assert.deepEqual(await host.handle(await current('101', '10')), {action: 'request-publication', removedCodes: []});
+    await assert.rejects(host.handle(await current('99', '11')), {code: 'CONTENT_CONFLICT'});
+    const wrongCheck = await current('100', '12');
+    const count = host.proposals, window = host.window;
+    await assert.rejects(host.handle(wrongCheck, {check: vectors.derived.session}), {code: 'CONTEXT_MISMATCH'});
+    assert.equal(host.proposals, count); assert.equal(host.window, window);
+    assert.equal(host.accepted.revision, '100'); assert(host.permissions.has('write'));
+});
+
+test('S6.1 signature, hash and stale Office/context failures cannot reach an apply proposal (S07 library boundary)', async () => {
+    const host = await snapshotHost();
+    const snapshot = structuredClone(host.source.payload.snapshot);
+    const valid = await host.signed(snapshot, '0', '1');
+    const parts = valid.split('.');
+    const message = JSON.parse(Buffer.from(parts[1], 'base64url'));
+    parts[1] = Buffer.from(JSON.stringify({...message, revision: '1'})).toString('base64url');
+    await assert.rejects(host.handle(parts.join('.')), {code: 'SIGNATURE_INVALID'});
+    assert.equal(host.proposals, 0); assert.deepEqual(host.window, {top: -1n, bitmap: 0n});
+    await assert.rejects(host.handle(valid, {office: otherUuid}), {code: 'CONTEXT_MISMATCH'});
+    assert.equal(host.proposals, 0); assert.deepEqual(host.window, {top: -1n, bitmap: 0n});
+    const badSession = await host.signed(snapshot, '0', '1', {session: otherDigest});
+    await assert.rejects(host.handle(badSession), {code: 'CONTEXT_MISMATCH'});
+    assert.equal(host.proposals, 0);
+    const wrongHash = await host.signed(snapshot, '0', '1', {contentHash: otherDigest});
+    await assert.rejects(host.handle(wrongHash), {code: 'ERR_ASSERTION'});
+    assert.equal(host.proposals, 0); assert.equal(host.accepted, null);
+    assert.deepEqual(host.window, {top: 1n, bitmap: 1n});
+    assert.equal((await host.handle(await host.signed(snapshot, '0', '2'))).action, 'apply');
+});
+
+test('S6.1 real Snapshot qualification preserves native/baseline arrays and rejects unprepared catalogs', async () => {
+    const host = await snapshotHost();
+    const original = structuredClone(host.source.payload.snapshot);
+    const originalCopy = structuredClone(original);
+    const digest = await host.security.snapshotDigest({snapshot: original, limits});
+    assert.equal(digest.contentHash, vectors.derived.contentHash);
+    const accepted = {revision: '0', snapshot: original, ...digest};
+    const reordered = value => Array.isArray(value) ? value.map(reordered) : value && typeof value === 'object' ?
+        Object.fromEntries(Object.entries(value).reverse().map(([key, child]) => [key, reordered(child)])) : value;
+    const same = reordered(original);
+    assert.deepEqual(host.rules.compareSnapshot({accepted, incoming: {kind: 'publication', revision: '0', snapshot: same,
+        ...await host.security.snapshotDigest({snapshot: same, limits})}}), {action: 'duplicate', removedCodes: []});
+    const changed = structuredClone(original);
+    changed.operations[0].definition.document.resourceSpecific.customMetadata.reverse();
+    const changedDigest = await host.security.snapshotDigest({snapshot: changed, limits});
+    assert.notEqual(changedDigest.contentHash, digest.contentHash);
+    assert.throws(() => host.rules.compareSnapshot({accepted, incoming: {kind: 'publication', revision: '0', snapshot: changed, ...changedDigest}}), {code: 'CONTENT_CONFLICT'});
+    assert.deepEqual(host.rules.compareSnapshot({accepted, incoming: {kind: 'publication', revision: '1', snapshot: changed, ...changedDigest}}), {action: 'apply', removedCodes: []});
+    for (const operations of [[...original.operations].reverse(), [original.operations[0], original.operations[0]]]) {
+        await assert.rejects(host.security.snapshotDigest({snapshot: {operations}, limits}), {code: 'MALFORMED'});
+    }
+    assert.deepEqual(original, originalCopy);
+});

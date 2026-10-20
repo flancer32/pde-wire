@@ -10,7 +10,7 @@ export interface Limits {
  * unavailability or permission to retry. SIGNATURE_INVALID requires reliable evidence
  * of a completed invalid-signature result; PROVIDER_UNAVAILABLE requires independent
  * evidence of provider failure or unavailability. */
-export type WireFailureCode = 'INVALID_INPUT' | 'MALFORMED' | 'UNSUPPORTED' | 'LIMIT_EXCEEDED' | 'VERIFICATION_FAILED' | 'SIGNATURE_INVALID' | 'PROVIDER_UNAVAILABLE' | 'CONTEXT_MISMATCH' | 'REPLAY_REJECTED' | 'SEQUENCE_EXHAUSTED';
+export type WireFailureCode = 'INVALID_INPUT' | 'MALFORMED' | 'UNSUPPORTED' | 'LIMIT_EXCEEDED' | 'VERIFICATION_FAILED' | 'SIGNATURE_INVALID' | 'PROVIDER_UNAVAILABLE' | 'CONTEXT_MISMATCH' | 'REPLAY_REJECTED' | 'SEQUENCE_EXHAUSTED' | 'CONTENT_CONFLICT';
 /** Ordinary Error carrying a fixed code and bounded message. */
 export interface WireFailure extends Error {readonly code: WireFailureCode}
 /** Canonical scalar strings are checked at runtime; types do not confer authority. */
@@ -415,7 +415,7 @@ declare global {
     type Pde_Wire_Rules__checkSessionContext = CheckSessionContext;
     type Pde_Wire_Rules = {readonly advanceReplay: AdvanceReplay; readonly allocateSequence: AllocateSequence;
         readonly checkHandshakeContext: CheckHandshakeContext; readonly checkSessionContext: CheckSessionContext; readonly checkCommunicationContext: CheckCommunicationContext;
-        readonly checkResult: CheckResult};
+        readonly checkResult: CheckResult; readonly compareSnapshot: CompareSnapshot};
 }
 
 
@@ -563,4 +563,31 @@ declare global {
     type Pde_Wire_CheckResult = CheckResult;
     type Pde_Wire_Rules__checkResult = CheckResult;
     type Pde_Wire_ResultEvidence = ResultEvidence;
+}
+
+/** Trusted accepted state within the same host-selected Authorization as incoming. */
+export interface AcceptedSnapshot {
+    readonly revision: Counter; readonly contentHash: Digest;
+    readonly snapshot: Snapshot; readonly canonicalBytes: Uint8Array;
+}
+/** Fully qualified, authenticated publication with Security.snapshotDigest correspondence. */
+export interface IncomingSnapshotPublication extends AcceptedSnapshot {readonly kind: 'publication'}
+/** Authenticated Desk current view bound by the host to a live revision check. */
+export interface IncomingSnapshotCurrentReport {
+    readonly kind: 'current-report'; readonly revision: Counter; readonly contentHash: Digest;
+}
+export interface CompareSnapshotInput {
+    readonly accepted: AcceptedSnapshot | null;
+    readonly incoming: IncomingSnapshotPublication | IncomingSnapshotCurrentReport;
+}
+/** Frozen proposal only; no Snapshot application or Permission mutation. */
+export interface SnapshotComparison {
+    readonly action: 'apply' | 'duplicate' | 'ignore-older' | 'request-publication' | 'equal';
+    readonly removedCodes: readonly string[];
+}
+export type CompareSnapshot = (input: CompareSnapshotInput) => SnapshotComparison;
+declare global {
+    type Pde_Wire_CompareSnapshotInput = CompareSnapshotInput;
+    type Pde_Wire_SnapshotComparison = SnapshotComparison;
+    type Pde_Wire_Rules__compareSnapshot = CompareSnapshot;
 }

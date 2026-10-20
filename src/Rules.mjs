@@ -504,3 +504,94 @@ export function checkResult(input) {
     return kind === 'desk' ? Object.freeze({message, signer: 'desk', domain: 'protocol'}) :
         Object.freeze({message, signer: null, domain: null});
 }
+
+/** Canonical local uint64 revision; unlike a received wire sequence, bad DTOs are INVALID_INPUT.
+ * @param {unknown} value @returns {bigint} */
+function revision(value) {
+    if (typeof value !== 'string' || value.length > 20 ||
+        !/^(?:0|[1-9][0-9]*)(?![\s\S])/.test(value)) fail('INVALID_INPUT');
+    const result = BigInt(value);
+    if (result > MAX) fail('INVALID_INPUT');
+    return result;
+}
+/** Inspect only the catalog identity needed here; Definition qualification belongs to Codec/Security.
+ * @param {unknown} snapshot @returns {Array<string>} */
+function snapshotCodes(snapshot) {
+    const operations = array(field(snapshot, 'operations'));
+    const codes = [];
+    for (const operation of operations) {
+        const code = field(operation, 'code');
+        if (typeof code !== 'string' || code.length > 32 ||
+            !/^[a-z][a-z0-9_]*(?![\s\S])/.test(code) ||
+            codes.length > 0 && codes[codes.length - 1] >= code) fail('INVALID_INPUT');
+        codes.push(code);
+    }
+    return codes;
+}
+/** Capture intrinsic byte storage without consulting submitted properties or callbacks.
+ * No shared, resizable, detached, subclass or custom backing storage is accepted.
+ * @param {unknown} source @returns {Uint8Array} */
+function canonicalView(source) {
+    if (!(source instanceof Uint8Array) || Object.getPrototypeOf(source) !== Uint8Array.prototype) fail('INVALID_INPUT');
+    try {
+        const typed = Object.getPrototypeOf(Uint8Array.prototype);
+        const buffer = Object.getOwnPropertyDescriptor(typed, 'buffer')?.get?.call(source);
+        const offset = Object.getOwnPropertyDescriptor(typed, 'byteOffset')?.get?.call(source);
+        const length = Object.getOwnPropertyDescriptor(typed, 'byteLength')?.get?.call(source);
+        if (Object.getPrototypeOf(buffer) !== ArrayBuffer.prototype ||
+            Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, 'resizable')?.get?.call(buffer)) fail('INVALID_INPUT');
+        return new Uint8Array(buffer, offset, length);
+    } catch { return fail('INVALID_INPUT'); }
+}
+/** Propose Snapshot handling within one host-selected current Authorization.
+ * Inputs already carry verified signatures, complete shapes, digest correspondence and current context.
+ * This neither requalifies those facts nor applies content or Permission effects.
+ * @param {Pde_Wire_CompareSnapshotInput} input @returns {Pde_Wire_SnapshotComparison} */
+export function compareSnapshot(input) {
+    const args = record(input, ['accepted', 'incoming']);
+    const kind = field(args.incoming, 'kind');
+    if (kind !== 'publication' && kind !== 'current-report') fail('INVALID_INPUT');
+    const incoming = record(args.incoming, kind === 'publication' ?
+        ['kind', 'revision', 'contentHash', 'snapshot', 'canonicalBytes'] : ['kind', 'revision', 'contentHash']);
+    const nextRevision = revision(incoming.revision);
+    digest(incoming.contentHash);
+    const nextCodes = kind === 'publication' ? snapshotCodes(incoming.snapshot) : [];
+    const nextBytes = kind === 'publication' ? canonicalView(incoming.canonicalBytes) : null;
+    const accepted = args.accepted === null ? null :
+        record(args.accepted, ['revision', 'contentHash', 'snapshot', 'canonicalBytes']);
+    const oldRevision = accepted === null ? null : revision(accepted.revision);
+    /** @type {Array<string>} */
+    let oldCodes = [];
+    /** @type {Uint8Array | null} */
+    let oldBytes = null;
+    if (accepted !== null) {
+        digest(accepted.contentHash);
+        oldCodes = snapshotCodes(accepted.snapshot);
+        oldBytes = canonicalView(accepted.canonicalBytes);
+    }
+    /** @type {Pde_Wire_SnapshotComparison['action']} */
+    let action;
+    const removedCodes = [];
+    if (kind === 'current-report') {
+        if (oldRevision === null || nextRevision > oldRevision) action = 'request-publication';
+        else {
+            if (nextRevision < oldRevision || incoming.contentHash !== accepted?.contentHash) fail('CONTENT_CONFLICT');
+            action = 'equal';
+        }
+    } else if (oldRevision === null || nextRevision > oldRevision) {
+        action = 'apply';
+        let j = 0;
+        for (const code of oldCodes) {
+            while (j < nextCodes.length && nextCodes[j] < code) j++;
+            if (j === nextCodes.length || nextCodes[j] !== code) removedCodes.push(code);
+        }
+    } else if (nextRevision < oldRevision) action = 'ignore-older';
+    else {
+        if (incoming.contentHash !== accepted?.contentHash || nextBytes?.length !== oldBytes?.length) fail('CONTENT_CONFLICT');
+        for (let i = 0; i < /** @type {Uint8Array} */ (nextBytes).length; i++) {
+            if (nextBytes?.[i] !== oldBytes?.[i]) fail('CONTENT_CONFLICT');
+        }
+        action = 'duplicate';
+    }
+    return Object.freeze({action, removedCodes: Object.freeze(removedCodes)});
+}

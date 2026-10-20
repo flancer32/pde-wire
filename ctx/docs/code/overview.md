@@ -3,7 +3,7 @@
 - Path: `ctx/docs/code/overview.md`
 - Changed: `20261020`
 
-Current iteration statuses are recorded in [acceptance and next implementation](../architecture/decisions.md): S1–S5 are ACCEPTED within their bounded package scope. Next is S6.1 Snapshot Comparison, then S6.2 Time Rules; neither is implemented. Host integration and full operational conformance remain unproven.
+Current iteration statuses are recorded in [acceptance and next implementation](../architecture/decisions.md): S1–S5 are ACCEPTED within their bounded package scope. S6.1 Snapshot Comparison is implemented and awaiting independent audit. S6.2 Time Rules is next and remains unimplemented. Host integration and full operational conformance remain unproven.
 
 Refines [architecture](../architecture/overview.md); describes conventions for the implemented [Raw boundary](raw.md), [twenty-two-kind Codec](codec.md), [Definition qualification](definition.md) and future capability modules.
 
@@ -107,7 +107,7 @@ frozen replacements without retaining input or selecting a scope. No runtime
 imports, dependencies, storage, clock, locking or ingress coordinator are added.
 [Contracts](contracts.md#implemented-s4-rules-boundary) defines safe error classes;
 [state/time](state-time.md) separates arithmetic from host atomic reservation and
-invalidation/handoff. S5.1 adds handshake/session comparisons; S5.2 communication/result context is implemented; Snapshot/time functions remain unimplemented.
+invalidation/handoff. S5.1 adds handshake/session comparisons; S5.2 communication/result context is implemented; S6.1 Snapshot comparison is implemented; S6.2 time functions remain unimplemented.
 
 
 ## S5.1 Handshake and Session Context
@@ -119,7 +119,7 @@ and authenticated delivery. Exact readonly unions and key pins live in types.d.t
 /rules declarations expose the functions without source analysis or transpilation.
 Successful checks return frozen signer/domain only and do not confer current authority,
 consume nonces, activate a session or reserve replay. S5.1 is independently ACCEPTED;
-S5.2 communication/result comparisons are implemented; Snapshot comparison and S6 time arithmetic remain unimplemented.
+S5.2 communication/result comparisons are implemented; S6.1 Snapshot comparison is implemented; S6.2 time arithmetic remains unimplemented.
 
 S5.2 adds checkCommunicationContext/checkResult in the same source module, declarations
 and mirrored Rules unit test. [Detailed DTOs and the complete fixed route matrix](context/communication-result.md)
@@ -129,6 +129,17 @@ manager, result manager, authority transition or new production dependency is ad
 
 ## Current Rules Surface
 
-Exactly six synchronous named Direct exports are implemented and accepted: advanceReplay, allocateSequence, checkHandshakeContext, checkSessionContext, checkCommunicationContext and checkResult. Their TeqFW names are Pde_Wire_Rules__ followed by the exact export name, without `$`; [DI](di.md) records each identifier. There is no default export.
+Exactly seven synchronous named Direct exports are implemented: advanceReplay, allocateSequence, checkHandshakeContext, checkSessionContext, checkCommunicationContext, checkResult and compareSnapshot. The first six are independently accepted; S6.1 compareSnapshot awaits independent audit. Their TeqFW names are Pde_Wire_Rules__ followed by the exact export name, without `$`; [DI](di.md) records each identifier. There is no default export.
 
 checkCommunicationContext returns undefined. checkResult returns a frozen wrapper retaining the original message: Desk evidence has signer desk/domain protocol; Office evidence has null signer/domain. This validates supplied original-attempt evidence, not a Tool Outcome or current authorization. The host guarantees VerifiedLogical provenance, authenticated transport and same-original-Office continuity across changing connection labels, then owns replay reservation and effects.
+
+
+## S6.1 Snapshot Comparison
+
+The seventh Rules export compares host-qualified same-Authorization publication/current
+report data and returns a frozen action/removal proposal. Exact canonical bytes resolve
+equal-revision publication equality alongside the hash; BigInt orders uint64 revisions.
+One linear merge yields sorted omitted Codes only for apply. No JCS, hashing, deep
+Definition validation, host identity choice, storage or Permission mutation is added.
+[State/time](state-time.md) specifies actions, safe DTO/storage checks and Gate atomicity.
+S6.2 deskTime/officeTime remains the next unimplemented iteration.

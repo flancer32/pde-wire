@@ -1,4 +1,4 @@
-import type {AdvanceReplay, AllocateSequence, CheckHandshakeContext, CheckSessionContext, CheckCommunicationContext, CheckResult} from './types.js';
+import type {AdvanceReplay, AllocateSequence, CheckHandshakeContext, CheckSessionContext, CheckCommunicationContext, CheckResult, CompareSnapshot} from './types.js';
 /** Pure proposals only; the host selects, preserves, serializes and commits state. */
 export declare const advanceReplay: AdvanceReplay;
 export declare const allocateSequence: AllocateSequence;
@@ -10,3 +10,6 @@ export declare const checkSessionContext: CheckSessionContext;
 /** Supplied transport applicability and original-attempt evidence; no authority transition. */
 export declare const checkCommunicationContext: CheckCommunicationContext;
 export declare const checkResult: CheckResult;
+
+/** Same-Authorization content comparison only; host owns atomic Permission effects. */
+export declare const compareSnapshot: CompareSnapshot;
