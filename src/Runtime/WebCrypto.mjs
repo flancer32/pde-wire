@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * @namespace Pde_Wire_Runtime_WebCrypto
- * @description Explicit global Web Crypto / JOSE adapter; ambiguous verification failures preserve uncertainty.
+ * @description Explicit global Web Crypto / JOSE adapter; JOSE verification distinguishes invalid signatures from provider failures.
  */
 
 /**
@@ -59,9 +59,10 @@ export default function WebCrypto({webCrypto, jose}) {
         if (code === 'ERR_JOSE_ALG_NOT_ALLOWED' || code === 'ERR_JOSE_NOT_SUPPORTED' ||
             error instanceof DOMException && error.name === 'NotSupportedError') return fail('UNSUPPORTED');
         if (code === 'ERR_JWS_INVALID' || code === 'ERR_JOSE_INVALID') return fail('MALFORMED');
-        // JOSE discards whether subtle.verify returned false or threw.
-        // Preserve that uncertainty for verification and post-sign key binding.
-        if (code === 'ERR_JWS_SIGNATURE_VERIFICATION_FAILED') return fail('VERIFICATION_FAILED');
+        // JOSE 6.2.13 attaches an own cause even when subtle.verify throws undefined.
+        if (code === 'ERR_JWS_SIGNATURE_VERIFICATION_FAILED') {
+            return fail(error !== null && typeof error === 'object' && Object.hasOwn(error, 'cause') ? 'PROVIDER_UNAVAILABLE' : 'SIGNATURE_INVALID');
+        }
         return fail('PROVIDER_UNAVAILABLE');
     };
     /** @param {string} compact @param {Pde_Wire_PublicJwk} jwk @returns {Promise<Uint8Array>} */
@@ -110,7 +111,14 @@ export default function WebCrypto({webCrypto, jose}) {
                 throw joseFailure(error);
             }
             // Mandatory key binding, without exporting or retaining private material.
-            await verify(compact, jwk);
+            try {
+                await verify(compact, jwk);
+            } catch (error) {
+                if (error && typeof error === 'object' && 'code' in error && error.code === 'SIGNATURE_INVALID') {
+                    throw fail('INVALID_INPUT');
+                }
+                throw error;
+            }
             return compact;
         },
         /** @param {unknown} input */

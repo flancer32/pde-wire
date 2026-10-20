@@ -227,27 +227,24 @@ proposal status above without implementing Security/Rules, JCS or host authority
 The adapter accepts private Ed25519 CryptoKey capabilities and verifies signing-key
 binding under the supplied exact public JWK without private export.
 
-The architect's S1.1 correction approves VERIFICATION_FAILED for JOSE's ambiguous
-ERR_JWS_SIGNATURE_VERIFICATION_FAILED. JOSE 6.2.12 remains selected. Rejection is safe;
-precise signature-versus-provider attribution is an accepted implementation limitation,
-contingent on S1.1 verification. This code proves neither peer fault nor provider
-unavailability and grants no authenticity or automatic retry permission.
-SIGNATURE_INVALID remains available only to implementations with reliable evidence
-of a completed invalid-signature result; this adapter does not emit it. Independently
-established provider failures retain PROVIDER_UNAVAILABLE. Mandatory post-signing
-key binding remains in place and propagates the same indeterminate rejection.
-Future supported JOSE behavior may improve diagnostics without changing the Crypto
-API. Upstream issue #908 is not claimed resolved. No alternate verification, fork,
-new dependency or global Crypto replacement is approved. Verified S1.1 is a candidate
-for architectural review and human acceptance, not an independent S1 acceptance or
-full Wire v1 conformance claim.
+The historical S1.1 correction approved VERIFICATION_FAILED for ambiguous failures
+in jose 6.2.12, preserving uncertainty without granting authenticity or retries.
+
+The S1.2 task authorizes exact jose 6.2.13. Its own cause property distinguishes
+exceptions from completed false verification results: the former become sanitized
+PROVIDER_UNAVAILABLE, the latter SIGNATURE_INVALID. In mandatory post-sign key
+binding only a completed false result becomes INVALID_INPUT. Provider errors remain
+provider errors. No cause or native message is exposed. VERIFICATION_FAILED stays
+in the public vocabulary for alternative providers with indeterminate diagnostics.
+Upstream issue #908 is addressed by PR #909/release 6.2.13. No Crypto contract,
+DI architecture, fallback or retry changes. S1.2 requires independent acceptance.
 
 
 ## Implemented Decision: S2 Security JWS Profile
 
 The human architect's explicit S2 task accepts the complete structural Codec, S1
 and S1.1, and authorizes the first /security producer and its two operations.
-The existing JOSE 6.2.12 pin and accepted VERIFICATION_FAILED limitation remain.
+The original JOSE 6.2.12/S1.1 limitation is historical; S1.2 supersedes it with 6.2.13.
 S2 reuses Crypto, Logical encoder/decoder and strict Raw exactly through the four
 proposed DI dependencies; no deviation or new production dependency is necessary.
 One new production module owns bounded Compact framing/canonical base64url,
@@ -269,7 +266,7 @@ accept S2 or claim complete Wire conformance. Run evidence is in the S2 agent re
 The explicit S3 task accepts S2 and authorizes the six remaining Security methods,
 one exact compatible JCS dependency, narrow private Snapshot reuse, commit and normal
 push on main. Security exposes exactly eight operations and retains S2 byte/signature
-behavior and JOSE 6.2.12's approved VERIFICATION_FAILED uncertainty.
+behavior; S1.2 subsequently refines the JOSE error classification.
 
 Selected canonicalize 5.1.0: Apache-2.0, native ESM default, Node >=22, no runtime
 transitive dependencies. npm metadata, installed exports/source and normative plus
@@ -309,4 +306,4 @@ shared state; retained result-only contexts reuse their original receive windows
 Library arithmetic tests, authenticated/context-correct selection and real atomic
 commit/handoff are separate evidence levels. No R03 or host lifecycle conformance
 follows from deterministic math or test-local ordering. S5/S6 remain unimplemented.
-The result requires a separate architectural/code audit; S4 is not independently accepted.
+The S1.2 instruction confirms S4 acceptance after independent audit. S5 is not implemented.

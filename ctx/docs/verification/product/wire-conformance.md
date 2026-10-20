@@ -157,7 +157,7 @@ their original acceptance gates; complete structure closes none of those groups.
 | Obligation | Crypto evidence boundary | Remaining obligation |
 | --- | --- | --- |
 | C01 | Fourteen exact Compact records, correct explicit Gate/Desk keys, original payload bytes and deterministic signatures; Compact SHA-256. | Full Security structural/header/kid binding and independent endpoint exchange. |
-| C02 | Wrong key, curve, algorithm and mutated input fail closed. | Accepted S1.1 diagnostic limitation: ambiguous verification rejects with VERIFICATION_FAILED; kid/context binding belongs to S2. |
+| C02 | Wrong key, curve, algorithm and mutated input fail closed. | S1.2: false verification rejects SIGNATURE_INVALID; exceptions reject PROVIDER_UNAVAILABLE; kid/context binding belongs to S2. |
 | C03 | EdDSA/none rejected, wrong curves rejected; signing rejects b64/crit overrides. | Full protected-header closure, detached/unencoded payload profile rejection and kid binding in S2. |
 | C04 | Exact input passed to JOSE; original decoded bytes returned; reordered payload without resigning rejects. | Actual transport relay and Security strict framing/base64url. |
 | C05 | SHA-256 primitive only. | Thumbprints, domains, sessions, authorization and JCS are S3. |
@@ -168,11 +168,10 @@ their original acceptance gates; complete structure closes none of those groups.
 Six of the eight signed negative records are intentionally accepted cryptographically:
 duplicate-payload-key, escaped-duplicate-key, duplicate-header-key, unsafe-integer,
 lone-surrogate and gate-identity-mismatch. Deprecated-algorithm is UNSUPPORTED;
-invalid-signature fails closed with VERIFICATION_FAILED under the approved S1.1
-classification. The same code covers hidden provider verification exceptions; neither
-peer fault nor provider unavailability is established. SIGNATURE_INVALID remains
-reserved for implementations with reliable narrower evidence. Runtime pass
-records do not imply S1 acceptance, Security, replay safety or authorization.
+invalid-signature fails closed with SIGNATURE_INVALID under S1.2
+classification. Provider verification exceptions instead fail PROVIDER_UNAVAILABLE;
+post-sign negative verification fails INVALID_INPUT. Runtime pass records do not
+imply S1.2 acceptance, replay safety or authorization.
 
 
 ## S2 Security Evidence Allocation
@@ -189,7 +188,7 @@ verification target is [S2 contracts](../../code/contracts.md#implemented-s2-bou
 | W03 | Validly signed duplicate payload/header and escaped duplicate fixtures reject through actual Raw/Codec. | Host ingress/effect integration. |
 | W04 | Canonical unpadded Compact/pad bits, signature length, strict UTF-8/BOM/surrogates/unsafe lexemes and configured exact ceilings. | Deployment ceilings and full runtime/browser corpus. |
 | C01 | Fourteen exact signatures/payloads/Compact hashes and both RFC 7638 thumbprints; deterministic fixture-byte signing and fresh-key round trips. | Independent implementation exchange and broader S3 derivations. |
-| C02 | Mutated signatures/payloads, wrong key/kid and post-sign key mismatch fail closed; JOSE uncertainty remains VERIFICATION_FAILED. | Host replay/authority and independently qualified provider edge behavior. |
+| C02 | Mutated signatures/payloads, wrong key/kid and post-sign key mismatch fail closed; S1.2 distinguishes SIGNATURE_INVALID, PROVIDER_UNAVAILABLE and local key mismatch INVALID_INPUT. | Host replay/authority and independently qualified provider edge behavior. |
 | C03 | Closed PDE profile, extra/remote headers, none/EdDSA, typ/curve/private JWK, detached payload, padding and encoding rejection. | Host key custody/selection and browser/provider qualification. |
 | C04 | Original received Compact is passed unchanged; reordered bytes without resigning reject, newly signed equivalent member order accepts. | Real Office/transport preservation. |
 
@@ -216,6 +215,9 @@ Run evidence belongs in the S3 agent report; actual H/X/R remains deferred.
 
 
 ## S4 Sequence and Replay Evidence Allocation
+
+S4 is accepted after independent audit, as confirmed by the S1.2 instruction.
+S5 remains unimplemented; host lifecycle/atomicity evidence stays deferred.
 
 | Obligation | Library arithmetic / bounded U/K evidence | Remaining authenticated selection and H/X/R work |
 | --- | --- | --- |

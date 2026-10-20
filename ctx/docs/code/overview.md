@@ -65,10 +65,10 @@ new runtime dependency, registry or authority-bearing output is introduced.
 ## S1 Crypto Increment
 
 src/Runtime/WebCrypto.mjs implements the default four-operation producer via injected
-Web Crypto and jose 6.2.12; /crypto/webcrypto and crypto-webcrypto.d.mts are public.
-S2/S3 Security and JCS derivations are implemented; Rules remains future work. Earlier scope descriptions
-above are historical for the Codec increments. S1.1 preserves the accepted diagnostic
-uncertainty of JOSE with VERIFICATION_FAILED;
+Web Crypto and jose 6.2.13; /crypto/webcrypto and crypto-webcrypto.d.mts are public.
+S2/S3 Security, JCS derivations and S4 Rules replay/allocation are implemented; S5 remains future work. Earlier scope descriptions
+above are historical for the Codec increments. S1.1 historically preserved JOSE 6.2.12 uncertainty with VERIFICATION_FAILED;
+S1.2 on 6.2.13 distinguishes SIGNATURE_INVALID, provider failure and local key mismatch;
 see [the actual failure contract](contracts.md#s1-crypto-adapter-limits-and-failure-contract).
 
 
@@ -92,7 +92,7 @@ snapshotDigest and nonce to the preserved S2 methods. Exact canonicalize 5.1.0 i
 injected for qualified RFC 8785 data; existing Logical validation is reused privately.
 Hashes identify cryptographic inputs only. Session activation, approval records,
 current Grants, replay, persistence, transport and execution remain host-owned.
-The explicit S4 task accepts S3 and previous increments; S4 requires separate architectural/code review.
+The explicit S4 task accepts S3 and previous increments; S4 is accepted following independent audit; S5 remains unimplemented.
 
 
 ## S4 Rules Sequence and Replay

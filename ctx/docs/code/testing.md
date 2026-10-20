@@ -239,20 +239,19 @@ Known-answer SHA-256 and CSPRNG length/quota/input checks are independent operat
 The exact vectors.json copy and crypto-source.json manifest pin source SHA/path/hash;
 CryptoFixtures.mjs imports public deterministic fixture seeds only in tests. The
 npm artifact excludes all fixtures and test code. Negative allocation is explicit:
-deprecated algorithm rejects, invalid signature fails closed with the indeterminate
-VERIFICATION_FAILED classification, and the other six validly signed malformed
-logical/header/context records return original payload bytes for future S2 validation.
-RFC 8032 noncanonical S+L and an invalid point are bounded provider rejection cases,
-not a complete Ed25519 edge corpus or independent interoperability qualification.
+deprecated algorithm rejects, invalid signature fails SIGNATURE_INVALID, and the
+other six validly signed malformed logical/header/context records return original
+payload bytes for S2 validation. RFC 8032 noncanonical S+L and invalid-point cases
+remain bounded rejection evidence, not complete interoperability qualification.
 
-Injected digest/sign/CSPRNG failures retain sanitized PROVIDER_UNAVAILABLE.
-A native signature-byte mutation, a different valid public key, post-sign key mismatch
-and test-only OperationError injection at subtle.verify must all reject with
-VERIFICATION_FAILED, never return a verified payload or successful signed result.
-The injected false and exception paths explicitly prove JOSE's identical errors and
-that the adapter claims neither SIGNATURE_INVALID nor PROVIDER_UNAVAILABLE for them.
-Only test code injects faults; production performs no additional verification or probes.
-This verifies the approved accepted diagnostic limitation, not precise attribution.
+S1.2 fault injection independently checks native false versus exceptions from
+subtle.verify, including OperationError, NotSupportedError, Error, undefined, null
+and zero. Own cause presence is asserted against real JOSE 6.2.13; public errors
+are sanitized. False becomes SIGNATURE_INVALID for verification and INVALID_INPUT
+for post-sign binding. Exceptions remain PROVIDER_UNAVAILABLE in both paths;
+DOMException names alone do not establish unsupported operations. Digest, sign
+and CSPRNG failures retain sanitized PROVIDER_UNAVAILABLE. All fourteen positive
+and eight negative frozen JWS vectors remain in the test corpus.
 The independent tarball consumer imports the public default producer, resolves
 actual provider and abstract capability through ordinary policy, performs real
 sign/verify/hash/randomness and compiles strict NodeNext in both optional-property

@@ -32,6 +32,7 @@ test('packed artifact works in an independent installed host with strict NodeNex
         assert.equal(lock.packages['node_modules/@flancer32/pde-wire'].link, undefined);
         assert.equal(lock.packages['node_modules/@teqfw/di'].version, '2.11.0');
         assert.equal(lock.packages['node_modules/canonicalize'].version, '5.1.0');
+        assert.equal(lock.packages['node_modules/jose'].version, '6.2.13');
         const current = run(process.execPath, ['consumer.mjs'], temporary);
         assert.match(current, /Installed Raw consumer passed/);
         assert.match(current, /Installed Crypto consumer passed/);

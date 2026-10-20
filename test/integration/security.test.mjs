@@ -54,7 +54,7 @@ for (const record of vectors.records) test(`S2 frozen ${record.name}: exact sign
 });
 for (const record of vectors.negatives) test(`S2 negative fixture ${record.name}`, async () => {
     const {security} = await setup();
-    const code = record.name === 'invalid-signature' ? 'VERIFICATION_FAILED' : record.name === 'deprecated-algorithm' ? 'UNSUPPORTED' : 'MALFORMED';
+    const code = record.name === 'invalid-signature' ? 'SIGNATURE_INVALID' : record.name === 'deprecated-algorithm' ? 'UNSUPPORTED' : 'MALFORMED';
     await assert.rejects(security.verifySignature({compact: record.compact, publicJwk: publicJwk('gate'), limits}), {code});
 });
 
@@ -72,7 +72,7 @@ test('fresh nonextractable key, independent Containers and complete Resource rou
     assert.deepEqual(JSON.parse(JSON.stringify(result.message)), message);
     assert.equal(result.signerKey, gate); assert.equal(result.messageHash, hash(compact));
     frozen(result.message);
-    await assert.rejects(first.security.signLogical({message, key: await signingKey('gate'), publicJwk: jwk, limits}), {code: 'VERIFICATION_FAILED'});
+    await assert.rejects(first.security.signLogical({message, key: await signingKey('gate'), publicJwk: jwk, limits}), {code: 'INVALID_INPUT'});
 });
 
 test('valid signatures cannot bypass strict header, UTF-8, duplicate or Logical validation', async () => {
@@ -106,7 +106,7 @@ test('valid signatures cannot bypass strict header, UTF-8, duplicate or Logical 
     assert.equal((await security.verifySignature({compact: reordered, publicJwk: publicJwk('gate'), limits})).compact, reordered);
     const parts = vectors.records[0].compact.split('.');
     parts[1] = b64(bytes(JSON.stringify(Object.fromEntries(Object.entries(vectors.records[0].payload).reverse()))));
-    await assert.rejects(security.verifySignature({compact: parts.join('.'), publicJwk: publicJwk('gate'), limits}), {code: 'VERIFICATION_FAILED'});
+    await assert.rejects(security.verifySignature({compact: parts.join('.'), publicJwk: publicJwk('gate'), limits}), {code: 'SIGNATURE_INVALID'});
 });
 
 test('Compact rejects padding, alphabet, framing, signature sizes and unused pad bits in every segment', async () => {
@@ -137,9 +137,9 @@ test('local JWKs are exact, getter-free and canonical; wrong explicit key cannot
     }
     assert.equal(reads, 0);
     await assert.rejects(security.verifySignature({compact: vectors.records[0].compact, publicJwk: publicJwk('desk'), limits}), {code: 'MALFORMED'});
-    // A valid wrong key with its matching kid reaches primitive verification and retains uncertainty.
+    // A valid wrong key with its matching kid reaches primitive verification and returns SIGNATURE_INVALID.
     const parts = vectors.records[0].compact.split('.'); parts[0] = b64(bytes(JSON.stringify({...header, kid: vectors.keys.desk.thumbprint})));
-    await assert.rejects(security.verifySignature({compact: parts.join('.'), publicJwk: publicJwk('desk'), limits}), {code: 'VERIFICATION_FAILED'});
+    await assert.rejects(security.verifySignature({compact: parts.join('.'), publicJwk: publicJwk('desk'), limits}), {code: 'SIGNATURE_INVALID'});
 });
 
 test('fixed Gate identity, embedded keys and revision view constrain signing and verification', async () => {
@@ -244,4 +244,26 @@ test('signed header JSON obeys explicit depth/token ceilings and invalid UTF-8; 
             key: await signingKey('gate'), publicJwk: publicJwk('gate'), limits}), {code: 'MALFORMED'});
     }
     assert.equal(reads, 0);
+});
+
+
+test('S1.2 native verification provider failures survive Security verification and post-sign binding', async () => {
+    const {security} = await setup();
+    const key = await signingKey('gate');
+    const publicKey = publicJwk('gate');
+    const nativeVerify = crypto.subtle.verify;
+    try {
+        crypto.subtle.verify = async () => { throw new Error('private provider diagnostic'); };
+        for (const operation of [
+            () => security.verifySignature({compact: vectors.records[0].compact, publicJwk: publicKey, limits}),
+            () => security.signLogical({message: vectors.records[0].payload, key, publicJwk: publicKey, limits}),
+        ]) {
+            await assert.rejects(operation(), error => {
+                assert.equal(error.code, 'PROVIDER_UNAVAILABLE');
+                assert.equal(Object.hasOwn(error, 'cause'), false);
+                assert(!error.message.includes('private provider diagnostic'));
+                return true;
+            });
+        }
+    } finally { crypto.subtle.verify = nativeVerify; }
 });

@@ -38,7 +38,7 @@ test('Compact hash requires framing only and accepts an incorrect signature and 
     const {security} = await setup();
     const bad = vectors.negatives.find(item => item.name === 'invalid-signature').compact;
     assert.equal(await security.compactHash({compact: bad, limits}), hash(bad));
-    await assert.rejects(security.verifySignature({compact: bad, publicJwk: publicJwk('gate'), limits}), {code: 'VERIFICATION_FAILED'});
+    await assert.rejects(security.verifySignature({compact: bad, publicJwk: publicJwk('gate'), limits}), {code: 'SIGNATURE_INVALID'});
     const opaque = 'eA.eQ.' + Buffer.alloc(64).toString('base64url');
     assert.equal(await security.compactHash({compact: opaque, limits}), hash(opaque));
     for (const compact of ['', 'a.b.c', opaque + '=', opaque + '\n', opaque.replace('eA.', 'eB.'), opaque.replace('.eQ.', '.eR.'),
@@ -101,7 +101,7 @@ test('session rejects wrong signatures, keys, embedded keys, malformed JSON/mode
     const {security} = await setup();
     const base = transcript();
     const parts = base.confirm.split('.'); const sig = Buffer.from(parts[2], 'base64url'); sig[0] ^= 1; parts[2] = sig.toString('base64url');
-    await assert.rejects(security.deriveSession({...base, confirm: parts.join('.')}), {code: 'VERIFICATION_FAILED'});
+    await assert.rejects(security.deriveSession({...base, confirm: parts.join('.')}), {code: 'SIGNATURE_INVALID'});
     for (const key of ['gateKey', 'deskKey']) await assert.rejects(security.deriveSession({...base,
         [key]: publicJwk(key === 'gateKey' ? 'desk' : 'gate')}), {code: 'MALFORMED'});
     for (const [name, patch, signer] of [['hello', {gateKey: publicJwk('desk')}, 'gate'],
@@ -113,7 +113,7 @@ test('session rejects wrong signatures, keys, embedded keys, malformed JSON/mode
     const malformed = JSON.stringify(record('hello').payload).replace('"lv":1', '"lv":1,"lv":1');
     await assert.rejects(security.deriveSession({...base, hello: await signed(malformed, 'gate')}), {code: 'MALFORMED'});
     const reordered = base.hello.split('.'); reordered[1] = Buffer.from(JSON.stringify(record('hello').payload, null, 2)).toString('base64url');
-    await assert.rejects(security.deriveSession({...base, hello: reordered.join('.')}), {code: 'VERIFICATION_FAILED'});
+    await assert.rejects(security.deriveSession({...base, hello: reordered.join('.')}), {code: 'SIGNATURE_INVALID'});
     await assert.rejects(security.deriveSession({...base, hello: await signed({...record('hello').payload, lv: 2}, 'gate')}), {code: 'UNSUPPORTED'});
     await assert.rejects(security.deriveSession({...base, limits: {...limits, maxBytes: 10}}), {code: 'LIMIT_EXCEEDED'});
 });

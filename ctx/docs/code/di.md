@@ -97,7 +97,7 @@ There are no generated imports, hidden loaders, runtime Containers or service lo
 ## Host Composition and Capabilities
 
 Gate, Desk or Office owns the Composition Root, Container, namespace roots and implementation selection. Configure JSON-safe policy/mappings before first get; production substitution uses preprocessors, never test register or an invented bindings option. A producer supplying a host capability must not depend on its own substituted token. Node discovery uses only public `@teqfw/di/node/registry/package` and `/node/registry/namespace`; convert registry output to `{prefix,target,defaultExt}`. Browser composition uses pinned URL-backed roots or a verified bundle/import mapping, with no Node registries. npm resolution must use the host's supported runtime route, never an implicit CDN download.
-Standard TextEncoder/TextDecoder/URL/BigInt primitives are platform operations, not module dependencies. The qualified Web Crypto object is explicitly supplied. The first-party JOSE adapter requires `webCrypto === globalThis.crypto` because JOSE 6.2.12 uses that unavoidable runtime global. It rejects mismatch, never captures it at module loading or replaces it. Alternative hardware/crypto uses another injected Crypto implementation. Availability is not qualification.
+Standard TextEncoder/TextDecoder/URL/BigInt primitives are platform operations, not module dependencies. The qualified Web Crypto object is explicitly supplied. The first-party JOSE adapter requires `webCrypto === globalThis.crypto` because JOSE 6.2.13 uses that unavoidable runtime global. It rejects mismatch, never captures it at module loading or replaces it. Alternative hardware/crypto uses another injected Crypto implementation. Availability is not qualification.
 Wire creates no Container, registry, service locator, global bindings or runtime dynamic-import mechanism. Qualified clocks/state remain explicit inputs, not hidden services. Independent third-party JavaScript implementations may use adapters; TeqFW is our implementation mechanism, not a Wire interoperability condition.
 
 ## Types and Verification
@@ -182,7 +182,7 @@ exportName='webCrypto', lifestyle='S'. These carrier fields are checked against
 installed DI 2.11.0, not promised as an independent stable DTO API. The installed
 consumer copies this Composition Root and resolves real package namespace metadata.
 The default public producer and returned Crypto capability remain distinct types.
-Ambiguous verification rejects with VERIFICATION_FAILED under the approved S1.1 decision in contracts.md; host selection and capability injection are unchanged.
+Verification uses the S1.2 classification in contracts.md; host selection and capability injection are unchanged.
 
 
 ## S2/S3 Security Product

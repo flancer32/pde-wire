@@ -50,7 +50,7 @@ test('invalid signature at MAX rejects before replay; a subsequent valid low seq
     const host = receiver(services, state);
     const parts = request.compact.split('.');
     parts[1] = Buffer.from(JSON.stringify({...request.payload, seq: MAX.toString()})).toString('base64url');
-    await assert.rejects(host.propose(parts.join('.')), {code: 'VERIFICATION_FAILED'});
+    await assert.rejects(host.propose(parts.join('.')), {code: 'SIGNATURE_INVALID'});
     assert.equal(host.calculations, 0); assert.deepEqual(state, {top: -1n, bitmap: 0n});
     assert.deepEqual(await host.propose(request.compact), {top: BigInt(request.payload.seq), bitmap: 1n});
     assert.equal(host.calculations, 1);

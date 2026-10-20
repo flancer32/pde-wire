@@ -70,7 +70,7 @@ test('exact public JWK, compatible key handle and explicit algorithm', async () 
     const pending = subject.signCompact(args); args.payloadBytes.fill(42); args.protectedHeader.alg = 'none';
     const compact = await pending;
     assert.deepEqual(await subject.verifyCompact({compact, publicJwk: args.publicJwk}), new Uint8Array([0, 255, 128]));
-    await assert.rejects(subject.signCompact({...args, protectedHeader: {alg: 'Ed25519', typ: 'pde+jws'}, publicJwk: publicJwk('desk')}), code('VERIFICATION_FAILED'));
+    await assert.rejects(subject.signCompact({...args, protectedHeader: {alg: 'Ed25519', typ: 'pde+jws'}, publicJwk: publicJwk('desk')}), code('INVALID_INPUT'));
 });
 
 test('JOSE collaborator errors are bounded; verification pins explicit algorithms and original Compact', async () => {
@@ -91,7 +91,7 @@ test('JOSE collaborator errors are bounded; verification pins explicit algorithm
     await assert.rejects(subject.verifyCompact({compact: 5, publicJwk: publicJwk('gate')}), code('INVALID_INPUT'));
 });
 
-test('known provider faults remain distinct from indeterminate JOSE verification failures', async () => {
+test('native false and injected provider exceptions remain distinct with sanitized errors', async () => {
     const subject = await producer(), subtle = crypto.subtle;
     const compact = vectors.records[0].compact;
     const nativeVerify = subtle.verify, nativeDigest = subtle.digest, nativeSign = subtle.sign;
@@ -110,18 +110,25 @@ test('known provider faults remain distinct from indeterminate JOSE verification
         subtle.sign = nativeSign;
         const observed = [];
         let verifyCalls = 0;
-        for (const result of [false, new DOMException('provider unavailable', 'OperationError')]) {
-            subtle.verify = async () => { verifyCalls++; if (result instanceof Error) throw result; return result; };
+        for (const result of [false, new DOMException('provider unavailable', 'OperationError'),
+            new DOMException('not proof of unsupported capability', 'NotSupportedError'), new Error('sensitive'), undefined, null, 0]) {
+            subtle.verify = async () => { verifyCalls++; if (result !== false) throw result; return false; };
             await assert.rejects(jose.compactVerify(compact, imported, {algorithms: ['Ed25519']}), error => {
+                assert.equal(Object.hasOwn(error, 'cause'), result !== false);
                 observed.push({code: error.code, message: error.message, cause: error.cause}); return true;
             });
-            await assert.rejects(subject.verifyCompact({compact, publicJwk: publicJwk('gate')}), code('VERIFICATION_FAILED'));
+            await assert.rejects(subject.verifyCompact({compact, publicJwk: publicJwk('gate')}), code(result === false ? 'SIGNATURE_INVALID' : 'PROVIDER_UNAVAILABLE'));
+            assert.equal(observed.at(-1).cause, result === false ? undefined : result);
         }
-        assert.equal(verifyCalls, 4);
+        assert.equal(verifyCalls, 14);
         await assert.rejects(subject.signCompact({payloadBytes: new Uint8Array([1]), key: await signingKey('gate'),
-            publicJwk: publicJwk('gate'), protectedHeader: {alg: 'Ed25519', typ: 'pde+jws'}}), code('VERIFICATION_FAILED'));
-        assert.equal(verifyCalls, 5);
-        assert.deepEqual(observed[0], observed[1]);
+            publicJwk: publicJwk('gate'), protectedHeader: {alg: 'Ed25519', typ: 'pde+jws'}}), code('PROVIDER_UNAVAILABLE'));
+        assert.equal(verifyCalls, 15);
+        assert.equal(observed[0].cause, undefined);
+        assert.equal(observed[1].cause.name, 'OperationError');
+        subtle.verify = async () => false;
+        await assert.rejects(subject.signCompact({payloadBytes: new Uint8Array([1]), key: await signingKey('gate'),
+            publicJwk: publicJwk('gate'), protectedHeader: {alg: 'Ed25519', typ: 'pde+jws'}}), code('INVALID_INPUT'));
         assert.equal(observed[0].code, 'ERR_JWS_SIGNATURE_VERIFICATION_FAILED');
     } finally {
         subtle.verify = nativeVerify; subtle.digest = nativeDigest; subtle.sign = nativeSign;
@@ -136,8 +143,8 @@ test('native invalid signature and wrong public key reject without verified outp
     const signature = Buffer.from(parts[2], 'base64url');
     signature[0] ^= 1;
     parts[2] = signature.toString('base64url');
-    await assert.rejects(subject.verifyCompact({compact: parts.join('.'), publicJwk: publicJwk('gate')}), code('VERIFICATION_FAILED'));
-    await assert.rejects(subject.verifyCompact({compact, publicJwk: publicJwk('desk')}), code('VERIFICATION_FAILED'));
+    await assert.rejects(subject.verifyCompact({compact: parts.join('.'), publicJwk: publicJwk('gate')}), code('SIGNATURE_INVALID'));
+    await assert.rejects(subject.verifyCompact({compact, publicJwk: publicJwk('desk')}), code('SIGNATURE_INVALID'));
     assert.deepEqual(await subject.verifyCompact({compact, publicJwk: publicJwk('gate')}),
         new Uint8Array(Buffer.from(parts[1], 'base64url')));
 });

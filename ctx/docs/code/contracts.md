@@ -3,7 +3,7 @@
 - Path: `ctx/docs/code/contracts.md`
 - Changed: `20261020`
 
-**Accepted capability architecture:** Codec, Security, Rules and a replaceable Crypto provider. **S1 Crypto:** the WebCrypto producer preserves indeterminate verification failures under the approved S1.1 decision below. **S2/S3 Security:** `/security` implements JWS signing/verification and six deterministic derivations. The explicit S4 task accepts S3, S2, S1/S1.1 and the complete structural Codec. **Remaining detailed executable proposals:** future signatures, provider requirements, exports and dependency details below retain their own approval gates; see [A12](../architecture/decisions.md). The [Raw contract](raw.md), [Definition contract](definition.md) and [structural Codec contract](codec.md) are implemented, including their types and INVALID_INPUT/MALFORMED/UNSUPPORTED/LIMIT_EXCEEDED codes. The complete twelve-kind SupportedLogicalMessage union is implemented; S4 replay/allocation calculations are implemented; remaining Rules functions are proposed; S2 VerifiedLogical and the S3 derivations are implemented. Read [architecture](../architecture/structure.md) and [state/time contracts](state-time.md) together. Wire shapes remain upstream-owned.
+**Accepted capability architecture:** Codec, Security, Rules and a replaceable Crypto provider. **S1 Crypto:** the WebCrypto producer applies the S1.2 classification below. **S2/S3 Security:** `/security` implements JWS signing/verification and six deterministic derivations. The explicit S4 task accepts S3, S2, S1/S1.1 and the complete structural Codec. **Remaining detailed executable proposals:** future signatures, provider requirements, exports and dependency details below retain their own approval gates; see [A12](../architecture/decisions.md). The [Raw contract](raw.md), [Definition contract](definition.md) and [structural Codec contract](codec.md) are implemented, including their types and INVALID_INPUT/MALFORMED/UNSUPPORTED/LIMIT_EXCEEDED codes. The complete twelve-kind SupportedLogicalMessage union is implemented; S4 replay/allocation calculations are implemented; remaining Rules functions are proposed; S2 VerifiedLogical and the S3 derivations are implemented. Read [architecture](../architecture/structure.md) and [state/time contracts](state-time.md) together. Wire shapes remain upstream-owned.
 
 ## Validation Boundaries
 
@@ -18,7 +18,7 @@ Do not apply those closed protocol schemas to arbitrary trusted internal JavaScr
 | `@flancer32/pde-wire/codec` | Implemented named DI producers `decodeCommunication`, `encodeCommunication` for twenty-two communication kinds; implemented `checkDefinition`; `decodeLogical`/`encodeLogical` for all twelve logical kinds; no default export. |
 | `@flancer32/pde-wire/security` | Implemented default DI producer `Security`; its frozen product implements exactly the eight operations below. |
 | `@flancer32/pde-wire/rules` | Implemented named synchronous Direct functions advanceReplay and allocateSequence; remaining [state/time](state-time.md) and context/evidence functions are proposed. No default export. |
-| `@flancer32/pde-wire/crypto/webcrypto` | Implemented default DI producer `WebCrypto`; Ambiguous verification rejects with VERIFICATION_FAILED under accepted S1.1. |
+| `@flancer32/pde-wire/crypto/webcrypto` | Implemented default DI producer `WebCrypto`; S1.2 distinguishes completed negative verification from provider failure. |
 | `@flancer32/pde-wire` | Type-only named exports through the canonical root type map; no aggregate runtime that eagerly imports providers. |
 
 The implemented /codec path maps to `src/Codec.mjs` with `codec.d.mts` declarations. Security maps to src/Security.mjs with security.d.mts; WebCrypto maps to src/Runtime/WebCrypto.mjs with crypto-webcrypto.d.mts. Rules maps to src/Rules.mjs with rules.d.mts and exactly two named functions. Do not publish wildcard internal paths. Future subpaths must verify usable declaration resolution, while keeping root `types.d.ts` canonical; do not point every differently shaped subpath at an unrelated shared declaration merely to suppress checker errors.
@@ -114,7 +114,7 @@ size is preflighted and provider output is checked for profile, kid and exact pa
 Inbound order is framing, strict Raw header/profile, explicit-key thumbprint/kid,
 verification of the unchanged Compact, exact returned-payload comparison, Logical
 Codec, determinable identity checks and exact Compact SHA-256. Invalid kid is MALFORMED;
-a wrong signature with matching explicit kid retains VERIFICATION_FAILED from JOSE.
+a wrong signature with matching explicit kid fails SIGNATURE_INVALID.
 Unexpected collaborator exceptions and invalid byte outputs are sanitized as
 PROVIDER_UNAVAILABLE. Known Wire codes, including SIGNATURE_INVALID from capable
 alternative providers, are preserved without native messages, stack or cause.
@@ -147,7 +147,7 @@ crypto.randomBytes({length}); // Uint8Array; nonce caller requests exactly 32
 ```
 
 JOSE provider binds exact `algorithms:['Ed25519']`, uses explicit key imports, no arbitrary resolver, returns raw verified payload. Security owns strict profile checks independently. Provider key import may be internally cached only by exact full immutable public key and provider instance, never by unverified kid/account; private handles have no global cache. No app/session authority is stored in provider caches.
-WebCrypto producer inputs are `{webCrypto, jose}`: the host supplies a qualified Crypto object and the selected JOSE module namespace. Security sees only the injected Crypto contract. The first-party JOSE adapter specifically requires webCrypto to be the current globalThis.crypto object: reviewed jose 6.2.12 uses the runtime global crypto.subtle and offers no arbitrary SubtleCrypto injection parameter. Reject a mismatch with UNSUPPORTED; never replace globals or claim JOSE is using a supplied independent provider. Custom hardware/alternate crypto uses a different Crypto implementation. Source modules perform no capability capture at import time. SHA-256 uses subtle.digest, Ed25519 through JOSE, randomness through getRandomValues. No custom primitive/ECDH/encryption/key derivation/rotation. Constructing a provider is no clock qualification.
+WebCrypto producer inputs are `{webCrypto, jose}`: the host supplies a qualified Crypto object and the selected JOSE module namespace. Security sees only the injected Crypto contract. The first-party JOSE adapter specifically requires webCrypto to be the current globalThis.crypto object: reviewed jose 6.2.13 uses the runtime global crypto.subtle and offers no arbitrary SubtleCrypto injection parameter. Reject a mismatch with UNSUPPORTED; never replace globals or claim JOSE is using a supplied independent provider. Custom hardware/alternate crypto uses a different Crypto implementation. Source modules perform no capability capture at import time. SHA-256 uses subtle.digest, Ed25519 through JOSE, randomness through getRandomValues. No custom primitive/ECDH/encryption/key derivation/rotation. Constructing a provider is no clock qualification.
 
 ## Rules: Proposed Context and Evidence (S5, Unimplemented)
 
@@ -213,30 +213,32 @@ framing/header syntax failures. Messages are fixed `Wire crypto: <code>` with no
 native cause, key, Compact or payload. Unexpected primitive/library failures become
 PROVIDER_UNAVAILABLE. All rejections fail closed; no cache or authority state exists.
 
-**Accepted implementation limitation (S1.1):** jose 6.2.12 catches subtle.verify
-exceptions and emits ERR_JWS_SIGNATURE_VERIFICATION_FAILED for both exceptions and
-false results. The adapter maps only that ambiguous code to VERIFICATION_FAILED,
-including invalid signatures, wrong keys and failed post-signing key binding.
-Verification did not establish a valid signature; available evidence does not establish
-whether the cause was an invalid signature or a verification-provider failure.
-This always rejects, returns no verified payload or trusted context, establishes no
-authenticity, peer fault or provider unavailability, and authorizes no automatic retry.
+**Historical S1.1 decision:** jose 6.2.12 discarded verification exceptions and
+returned the same error for false results. VERIFICATION_FAILED correctly preserved
+that uncertainty. This remains a public code for alternative providers with the
+same limitation; it is no longer emitted by the first-party adapter.
+
+**S1.2 classification:** exact jose 6.2.13 preserves exceptions from subtle.verify
+as an own cause on ERR_JWS_SIGNATURE_VERIFICATION_FAILED. Absence of that property
+proves a completed negative check; its presence means provider failure, including
+when the thrown value is undefined. Cause truthiness, DOMException names and
+message text are insufficient to classify a verification failure.
 
 | Code | Evidence and meaning |
 | --- | --- |
-| VERIFICATION_FAILED | Signature validity not established; cause indeterminate. |
-| SIGNATURE_INVALID | Reliable evidence that verification completed with an invalid-signature result; retained for other/future implementations, never emitted by this JOSE adapter. |
-| PROVIDER_UNAVAILABLE | Independently established provider failure/unavailability, including direct digest/sign/CSPRNG failures and missing capabilities. |
+| VERIFICATION_FAILED | Alternative provider cannot determine the verification failure cause. |
+| SIGNATURE_INVALID | JOSE verification completed with false, without an own cause. |
+| PROVIDER_UNAVAILABLE | JOSE verification threw, or another primitive/provider failed. |
 | MALFORMED | Invalid encoding/structure at the responsible boundary. |
-| UNSUPPORTED | Unsupported algorithm, profile or runtime capability. |
-| INVALID_INPUT | Invalid local API arguments. |
+| UNSUPPORTED | Established unsupported algorithm, profile or runtime capability. |
+| INVALID_INPUT | Invalid local arguments, including post-sign verification returning false for inconsistent signing/public keys. |
 
-The architect approved this uncertainty-preserving classification without changing
-the Crypto API or dependency. S1.1 verification makes the implementation a candidate
-for architectural review and human acceptance, not independently accepted S1.
-Upstream [issue #908](https://github.com/panva/jose/issues/908) is not claimed resolved.
-Future supported JOSE behavior may improve classification without changing Crypto.
-No custom or additional verification operation diagnoses the lost distinction.
+Post-sign verification preserves provider failures; it converts only a completed
+negative verification into INVALID_INPUT. Errors expose only a fixed code/message,
+never the native cause or provider messages. No fallback, retry or extra diagnostic
+verification is introduced. Upstream [issue #908](https://github.com/panva/jose/issues/908)
+is addressed by [PR #909](https://github.com/panva/jose/pull/909) and release 6.2.13.
+S1.2 implementation remains subject to separate review and acceptance.
 Successful signature verification establishes no approval, trust, session, replay
 acceptance or authorization. S4 replay/allocation arithmetic is implemented; context checks remain unimplemented; S2/S3 Security and JCS are described above.
 
@@ -249,7 +251,7 @@ local wrappers, limits and explicit JWKs fail INVALID_INPUT. Invalid protocol va
 fail MALFORMED; configured bounds fail LIMIT_EXCEEDED. Authenticated transcript kind,
 tuple, attempt, reference, Desk pin and timestamp-order inconsistencies fail
 CONTEXT_MISMATCH. Earlier S2 structural/identity failures keep their classifications.
-JOSE 6.2.12 retains the accepted VERIFICATION_FAILED uncertainty. Unexpected Crypto
+JOSE 6.2.13 uses the S1.2 classification above. Unexpected Crypto
 or JCS faults and invalid provider byte outputs fail sanitized PROVIDER_UNAVAILABLE.
 
 S3 canonicalization uses exact canonicalize 5.1.0, Apache-2.0, Node >=22. The dependency
