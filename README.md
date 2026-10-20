@@ -130,8 +130,17 @@ may reach a runtime stack ceiling and return `LIMIT_EXCEEDED` below host maxima.
 - TeqFW DI integration in the consuming host for runtime component resolution.
 - Apache-2.0 license; see [LICENSE](LICENSE).
 
-Runtime dependencies are `ajv` (8.20.0) and `ajv-formats` (3.0.1). `@teqfw/di`
-(2.11.0), TypeScript and `@types/node` are development/test dependencies; the consuming
+Direct runtime dependencies are:
+
+| Dependency | Version |
+| --- | --- |
+| `@noble/curves` | `2.4.0` |
+| `ajv` | `8.20.0` |
+| `ajv-formats` | `3.0.1` |
+| `canonicalize` | `5.1.0` |
+| `jose` | `6.2.13` |
+
+`@teqfw/di` (2.11.0), TypeScript and `@types/node` are development/test dependencies; the consuming
 host installs its DI runtime and discovers the package's `Pde_Wire_` namespace.
 No `.env` configuration or environment loader is required.
 

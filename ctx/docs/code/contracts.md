@@ -138,7 +138,9 @@ registry marks serialized or caller-created records as authority evidence.
 
 ## Crypto Provider Contract
 
-Implemented default producer `WebCrypto({webCrypto,jose})` returns this capability.
+Implemented default producer `WebCrypto({webCrypto, jose, ed25519})` returns this capability.
+TeqFW DI supplies the dependencies; alternative Crypto providers may use their own
+implementations while satisfying the same capability contract.
 All operations below are asynchronous except randomness; adapters may use host-held hardware references instead of CryptoKey if they satisfy the same behavior.
 
 ```js
@@ -149,7 +151,7 @@ crypto.randomBytes({length}); // Uint8Array; nonce caller requests exactly 32
 ```
 
 JOSE provider binds exact `algorithms:['Ed25519']`, uses explicit key imports, no arbitrary resolver, returns raw verified payload. Security owns strict profile checks independently. Provider key import may be internally cached only by exact full immutable public key and provider instance, never by unverified kid/account; private handles have no global cache. No app/session authority is stored in provider caches.
-WebCrypto producer inputs are `{webCrypto, jose, ed25519}`: the host supplies a qualified Crypto object, the JOSE namespace and the pinned Noble Ed25519 namespace for public-point qualification. Security sees only the injected Crypto contract. The first-party JOSE adapter specifically requires webCrypto to be the current globalThis.crypto object: reviewed jose 6.2.13 uses the runtime global crypto.subtle and offers no arbitrary SubtleCrypto injection parameter. Reject a mismatch with UNSUPPORTED; never replace globals or claim JOSE is using a supplied independent provider. Custom hardware/alternate crypto uses a different Crypto implementation. Source modules perform no capability capture at import time. SHA-256 uses subtle.digest, Ed25519 through JOSE, randomness through getRandomValues. No custom primitive/ECDH/encryption/key derivation/rotation. Constructing a provider is no clock qualification.
+WebCrypto producer inputs are `{webCrypto, jose, ed25519}`: the host supplies a qualified Crypto object, the JOSE namespace and the pinned `ed25519` object from `@noble/curves/ed25519.js` for public-point qualification. Signing and signature verification continue through JOSE/WebCrypto. Security sees only the injected Crypto contract. The first-party JOSE adapter specifically requires webCrypto to be the current globalThis.crypto object: reviewed jose 6.2.13 uses the runtime global crypto.subtle and offers no arbitrary SubtleCrypto injection parameter. Reject a mismatch with UNSUPPORTED; never replace globals or claim JOSE is using a supplied independent provider. Custom hardware/alternate crypto uses a different Crypto implementation. Source modules perform no capability capture at import time. SHA-256 uses subtle.digest, Ed25519 through JOSE, randomness through getRandomValues. No custom primitive/ECDH/encryption/key derivation/rotation. Constructing a provider is no clock qualification.
 
 ## Rules: Implemented S5.1 and S5.2 Context and Evidence
 
