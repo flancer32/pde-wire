@@ -286,8 +286,32 @@ Security through ordinary host policy, signs/verifies fresh keys, verifies all f
 positives/negatives, rejects a validly signed duplicate payload and changed signature,
 and compares VerifiedLogical fields/hash/detachment. Test fixtures are copied into
 the temporary host only, never published. Strict NodeNext tests cover Security
-producer/product/dependencies/input/result/header types and unavailable S3 methods,
+producer/product/dependencies/input/result/header types and the six S3 methods,
 with exactOptionalPropertyTypes both off and on. Root remains type-only, private
 subpaths unavailable. The same host executes on the explicit minimum Node binary.
 Evidence qualifies S2 library portions of W01–W04/C01–C04; owner side effects,
 browser/provider qualification and independent implementation exchange remain unproven.
+
+
+## S3 Security Derivation Qualification
+
+Security unit tests substitute Crypto, Raw, Codec, Logical and JCS through the sole
+Composition Root. They check fixed zero-byte domains, qualified-data handoff, byte
+outputs, provider/JCS errors and nonce length. Mirrored Logical tests check the
+shared Snapshot path, single detachment/qualification and publication regressions.
+
+Integration tests use actual Crypto/Codec/JCS and all pinned Compact hashes,
+thumbprints, three transcript modes, approval/authorization and Snapshot expectations.
+Individually valid inconsistent signatures must fail correlation. Signed malformed
+JSON, wrong keys/pins/modes/readings, exact-byte tampering, sorted Operations/Grants,
+complete Definitions, Unicode UTF-16 ordering, I-JSON/resource ceilings and caller
+mutation are covered. All three general JCS fixtures test canonicalize independently;
+1e30 is valid in that isolated test and still rejects as unsafe Wire/Snapshot data.
+Independent RFC numeric/string/control/key cases supplement the fixtures.
+
+The packed independent host resolves exact canonicalize 5.1.0 through real DI,
+exercises all six methods, frozen records, mutable detached canonical bytes and
+representative negatives, while preserving all existing consumer checks. Strict
+NodeNext checks distinguish session public JWKs from authorization thumbprints.
+Both full Node 24.0.0 and current available 24.x pipelines remain required.
+Nonce sampling checks allocations/representation, never certifies deployment entropy.

@@ -24,7 +24,7 @@ The selected prefix is `Pde_Wire_`. Installed metadata uses `teqfw.fw.di.namespa
 | `Pde_Wire_Codec__decodeLogical$` | Implemented named producer returning the synchronous twelve-kind unsigned payload decoder, with Raw$/Internal_Logical$ injected. |
 | `Pde_Wire_Codec__encodeLogical$` | Implemented named producer returning the synchronous twelve-kind encoder, with Internal_Logical$/Internal_Json injected. |
 | `Pde_Wire_Codec__checkDefinition$` | Implemented named producer injecting Pde_Wire_Internal_Definition$, returning the synchronous Definition callable. |
-| `Pde_Wire_Security$` | Implemented default producer product with Crypto, decodeLogical, encodeLogical and Raw only. No key/session custody. |
+| `Pde_Wire_Security$` | Implemented default producer product with Crypto, decodeLogical, encodeLogical, Raw, Logical and JCS. No key/session custody. |
 | `Pde_Wire_Api_Crypto$` | Contract token mapped by host preprocessor to `Pde_Wire_Runtime_WebCrypto$` or another implementation; no permissive placeholder. |
 | `Pde_Wire_Api_WebCrypto` | Explicit qualified host Crypto capability mapped to a host named export or producer product, never an unselected namespace. |
 | `npm:jose`, `npm:@humanwhocodes/momoa` | Direct npm namespaces, injected only where needed. |
@@ -182,14 +182,19 @@ The default public producer and returned Crypto capability remain distinct types
 Ambiguous verification rejects with VERIFICATION_FAILED under the approved S1.1 decision in contracts.md; host selection and capability injection are unchanged.
 
 
-## S2 Security Product
+## S2/S3 Security Product
 
 Resolve Pde_Wire_Security$ using the same host Crypto selection. The public
 /security default export is the producer; Direct DI returns that same module export.
-Its frozen export-scoped metadata contains exactly the four identities above.
-No direct JOSE/JCS dependency, new preprocessor, Container or service locator exists.
+Its frozen export-scoped metadata contains the six identities above.
+canonicalize 5.1.0 is an ESM default function selected Direct by npm:canonicalize__default,
+never invoked as a DI producer. Real installed-package tests verify this selection.
+No direct JOSE dependency, new preprocessor, Container or service locator exists.
 Root types distinguish SecurityProducer/SecurityDependencies from the Security product;
 Pde_Wire_Security is the product alias and Pde_Wire_Security__Producer is the producer.
 The sole Composition Root resolves real collaborators for integration and installed
 consumers, and registers explicit collaborator substitutions for Security unit tests.
-S3 helpers and Rules have no placeholder exports.
+S3 implements the six derivations on the same product; Rules remains absent.
+Internal/Logical exposes private validateSnapshot and validateAuthorization methods.
+Snapshot shares Definition qualification with publication; authorization reuses the
+existing scalar/Code checks. No new public subpath or generic validation service exists.

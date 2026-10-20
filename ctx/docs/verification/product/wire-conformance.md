@@ -198,3 +198,18 @@ composition; successful local checks do not establish full Wire v1 conformance.
 S3 general derivations/JCS, S4 state calculations and S5 trusted context remain deferred;
 Person approval, current authority, replay reservation and effects remain host-owned.
 Run-specific outcomes and commit identities belong in ctx/agent, not this specification.
+
+
+## S3 Derivation Evidence Allocation
+
+| Obligation | Bounded package U/K evidence | Remaining H/X/R work |
+| --- | --- | --- |
+| C05 | Exact RFC 7638 thumbprints, Compact hashes, all three JCS cases, fixed zero-byte domains, initial/continue/existing sessions and approval/authorization/Snapshot known answers. | Independent implementation exchange and deployed provider qualification. |
+| T01–T03, T07–T09 | All three real signatures, explicit keys, kinds/tuple/attempt/transcript references, mode nullability, Desk pins and reading order; validly signed inconsistencies reject. Stable approval fingerprint across fresh transcripts. | Live nonce freshness/consumption, retained pending context, actual Person approval and relationship continuity. |
+| D01, S01 | Shared complete Snapshot/Definition validation; sorted unique Operations; exact canonical bytes/hash; Resource extensions and internal arrays preserved. | Granted-only export, revision/application/Permission atomicity and real projection. |
+| W04, O02 | Descriptor-only inputs, limits, safe JSON, immutable records, detached bytes and sanitized collaborator failures. | Host diagnostics, lifecycle and deployment resource policy. |
+
+These are partial scenario allocations. Hashes prove matching inputs, not current
+authority. No complete T/S/D/W/C group, entropy certification, full conformance or
+independent endpoint interoperability follows from this package's fixture results.
+Run evidence belongs in the S3 agent report; actual H/X/R remains deferred.

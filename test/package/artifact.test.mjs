@@ -31,10 +31,12 @@ test('packed artifact works in an independent installed host with strict NodeNex
         const lock = JSON.parse(await fs.readFile(path.join(temporary, 'package-lock.json'), 'utf8'));
         assert.equal(lock.packages['node_modules/@flancer32/pde-wire'].link, undefined);
         assert.equal(lock.packages['node_modules/@teqfw/di'].version, '2.11.0');
+        assert.equal(lock.packages['node_modules/canonicalize'].version, '5.1.0');
         const current = run(process.execPath, ['consumer.mjs'], temporary);
         assert.match(current, /Installed Raw consumer passed/);
         assert.match(current, /Installed Crypto consumer passed/);
         assert.match(current, /Installed Security consumer passed/);
+        assert.match(current, /Installed S3 derivations passed/);
         assert.match(current, /Installed Codec consumer passed/);
         assert.match(current, /Installed complete 22-kind communication consumer passed/);
         assert.match(current, /Installed stabilization regressions passed/);
@@ -55,6 +57,7 @@ test('packed artifact works in an independent installed host with strict NodeNex
             assert.match(minimum, /Installed Raw consumer passed on v24\.0\.0/);
             assert.match(minimum, /Installed Crypto consumer passed on v24\.0\.0/);
             assert.match(minimum, /Installed Security consumer passed on v24\.0\.0/);
+            assert.match(minimum, /Installed S3 derivations passed on v24\.0\.0/);
             assert.match(minimum, /Installed Codec consumer passed on v24\.0\.0/);
             assert.match(minimum, /Installed complete 22-kind communication consumer passed/);
             assert.match(minimum, /Installed stabilization regressions passed/);

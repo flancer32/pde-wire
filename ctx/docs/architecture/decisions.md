@@ -13,7 +13,7 @@
 | A4 | Invocation budget starts at normalized Gate Core entry before Core checks/async work; pre-entry external authentication/parsing excluded. All later Core work/Timeout determination/preparation counts. This is already accepted upstream, not awaiting approval. |
 | A5 | No automatic Invocation retry/alternate route/queue; current Desk authority survives neither revocation nor deletion merely because Admission occurred. Timely admitted continuation and bounded original-result exceptions remain required. Account deletion blocks Gate results. |
 | A6 | TeqFW first-party modular monoliths with native ESM, explicit injection, application-owned Composition Roots; independent implementations interoperate through Wire, without npm/TeqFW adoption. Correctness/security → simplicity → rapid evolution → availability. |
-| A7 | Strict Raw, all twenty-two Communication and twelve Logical structures, Definition qualification, S1/S1.1 Crypto and S2 Security are implemented in the bounded increments below; Rules and S3/S4/S5 remain future scope. Accepted capability architecture is distinct from implementation evidence. |
+| A7 | Strict Raw, all twenty-two Communication and twelve Logical structures, Definition qualification, S1/S1.1 Crypto and S2/S3 Security are implemented in the bounded increments below; Rules and S4/S5 remain future scope. Accepted capability architecture is distinct from implementation evidence. |
 | A8 | Node >=24.0.0, stable native APIs, ESM and Web Crypto; no obsolete-runtime compatibility pipeline/fallback. Development Node declarations use major 24. |
 | A9 | All ordinary first-party modules use TeqFW DI for internal, npm and provider dependencies; static imports only at application Composition Roots. No second dependency mechanism. |
 | A10 | Pure utility named exports have no redundant default-object duplicates. Dependency-bearing functions use supported injected producers, not classes solely for DI. |
@@ -262,3 +262,29 @@ Grants, replay, session and live authority remain with S5/hosts. Public S3 deriv
 methods, generic JCS and stateful coordination are deliberately absent.
 The implementation is a review candidate; this record does not independently
 accept S2 or claim complete Wire conformance. Run evidence is in the S2 agent report.
+
+
+## Implemented Decision: S3 Security Derivations
+
+The explicit S3 task accepts S2 and authorizes the six remaining Security methods,
+one exact compatible JCS dependency, narrow private Snapshot reuse, commit and normal
+push on main. Security exposes exactly eight operations and retains S2 byte/signature
+behavior and JOSE 6.2.12's approved VERIFICATION_FAILED uncertainty.
+
+Selected canonicalize 5.1.0: Apache-2.0, native ESM default, Node >=22, no runtime
+transitive dependencies. npm metadata, installed exports/source and normative plus
+independent RFC 8785 cases qualify this selection. Direct npm:canonicalize__default
+injection works in actual DI and the independent installed host. Bounded I-JSON
+qualification always precedes canonicalization; no custom general canonicalizer exists.
+
+Internal/Logical shares one Snapshot/Definition qualification function between its
+existing publication path and the new private standalone Snapshot boundary. Each
+boundary detaches once. The private authorization checker reuses existing digest,
+UUID and Code validators directly. No fabricated Logical message or duplicate schema
+engine is introduced. CONTEXT_MISMATCH denotes authenticated transcript inconsistency;
+earlier S2 malformed identity and profile classifications remain unchanged.
+
+Derivations acquire no authority or storage. Current pending approval/Mount/session,
+nonce consumption, replay, Grants, revision application, timers and execution stay
+with their existing owners and future increments. S3 is a review candidate, not
+independently accepted and not full PDE Wire v1 conformance.

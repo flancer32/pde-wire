@@ -48,7 +48,7 @@ complete cv:1 interoperability for a Gate, Office or Desk. No other kind is part
 handled, forwarded, repaired or automatically answered. Structural validation
 establishes no channel readiness, identity, trust, authorization or delivery.
 [Definition checking](definition.md) is implemented separately. Signature/profile processing is implemented separately by S2 Security over S1 Crypto.
-JCS, replay/session Rules, routing, transport, storage and host administration effects remain future.
+S3 Security implements JCS derivations; replay/session Rules, routing, transport, storage and host administration effects remain future.
 
 ## Shape, Scalars and Data
 
@@ -259,3 +259,12 @@ for fields, Hello conditions and the structural/authenticated boundary.
 kinds, Snapshot/Definition handling, Resource preservation, scoped lexical integers,
 conditional results, limits, types and DI. Public products share this /codec subpath;
 complete unsigned structure does not establish full Wire v1 conformance.
+
+
+## Private Snapshot Reuse for S3
+
+Internal/Logical.validateSnapshot detaches bounded I-JSON once, then calls the same
+closed Snapshot/Operation and complete Definition qualifier as snapshot.publish.
+Publication already detached the full message and calls the qualifier without recopying.
+Both preserve unknown permitted metadata/internal array order and reject unsorted or
+duplicate Codes. This adds no public Codec method or synthesized Logical envelope.

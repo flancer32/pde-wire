@@ -19,6 +19,8 @@ const setup = async (overrides = {}) => {
         decodeLogical: input => {calls.push(['decode', input]); return message;},
         encodeLogical: input => {calls.push(['encode', input]); return payload.slice();},
         raw: {parse: input => {calls.push(['header', input]); return header;}},
+        logical: {validateSnapshot() {throw new Error('unexpected S3 call');}, validateAuthorization() {throw new Error('unexpected S3 call');}},
+        jcs() {throw new Error('unexpected S3 call');},
         ...overrides,
     };
     const container = await compose({substitutions: [
@@ -26,6 +28,8 @@ const setup = async (overrides = {}) => {
         ['Pde_Wire_Codec__decodeLogical$', collaborators.decodeLogical],
         ['Pde_Wire_Codec__encodeLogical$', collaborators.encodeLogical],
         ['Pde_Wire_Internal_Raw$', collaborators.raw],
+        ['Pde_Wire_Internal_Logical$', collaborators.logical],
+        ['npm:canonicalize__default', collaborators.jcs],
     ]});
     return {subject: await container.get('Pde_Wire_Security$'), calls, collaborators};
 };
@@ -47,7 +51,7 @@ test('verification delegates original Compact once and decodes only authenticate
     assert.deepEqual(calls[3][1].bytes, payload); assert.deepEqual(calls[4][1], new TextEncoder().encode(compact));
     assert.equal(result.message, message); assert.equal(result.signerKey, signer);
     assert.deepEqual(result.payloadBytes, payload); assert.notEqual(result.payloadBytes, payload);
-    assert.deepEqual(Object.keys(subject).sort(), ['signLogical', 'verifySignature']);
+    assert.deepEqual(Object.keys(subject).sort(), ['compactHash', 'deriveAuthorization', 'deriveSession', 'nonce', 'signLogical', 'snapshotDigest', 'thumbprint', 'verifySignature']);
 });
 test('signing encodes once before hashing or signing and checks returned header/payload without reserialization', async () => {
     const {subject, calls} = await setup();
@@ -163,4 +167,90 @@ test('header and payload canonical pad-bit validation completes before any colla
     const parts = compact.split('.'); parts[2] = parts[2].slice(0, -1) + 'B';
     await assert.rejects(subject.verifySignature({...input(), compact: parts.join('.')}), sanitized('MALFORMED'));
     assert.equal(calls.length, 0);
+});
+
+const s3Setup = async (overrides = {}) => {
+    const calls = [];
+    const data = Object.freeze({initialGrants: Object.freeze(['a']), gate: signer});
+    const snapshot = Object.freeze({operations: Object.freeze([])});
+    const collaborators = {
+        crypto: {sha256: async ({bytes}) => {calls.push(['hash', bytes.slice()]); return new Uint8Array(32);},
+            randomBytes: input => {calls.push(['random', input]); return new Uint8Array(32).fill(255);}},
+        logical: {validateSnapshot: (value, limits) => {calls.push(['snapshot', value, limits]); return snapshot;},
+            validateAuthorization: value => {calls.push(['authorization', value]); return data;}},
+        jcs: value => {calls.push(['jcs', value]); return '{"qualified":true}';},
+        ...overrides,
+    };
+    return {...await setup(collaborators), calls, collaborators};
+};
+const auth = () => ({gate: signer, account: 'uuid', desk: 'uuid', gateKey: signer, deskKey: signer,
+    establishment: signer, authorizationNonce: signer, initialGrants: ['a']});
+
+test('S3 domains contain one zero byte and JCS sees only qualified collaborators', async () => {
+    const {subject, calls} = await s3Setup();
+    const input = {snapshot: {untrusted: true}, limits};
+    const output = await subject.snapshotDigest(input);
+    assert.deepEqual(calls.map(([name]) => name), ['snapshot', 'jcs', 'hash']);
+    assert.notEqual(calls[1][1], input.snapshot); assert(Object.isFrozen(calls[1][1]));
+    assert.deepEqual(calls[2][1], new TextEncoder().encode('PDE3-WIRE1/snapshot\0{"qualified":true}'));
+    assert.deepEqual(output.canonicalBytes, new TextEncoder().encode('{"qualified":true}'));
+    assert(Object.isFrozen(output));
+    calls.length = 0;
+    assert.deepEqual(await subject.deriveAuthorization(auth()), {approvalHash: signer, authorization: signer});
+    assert.deepEqual(calls.map(([name]) => name), ['authorization', 'jcs', 'hash', 'jcs', 'hash']);
+    assert.equal(new TextDecoder().decode(calls[2][1]), 'PDE3-WIRE1/approval\0{"qualified":true}');
+    assert.equal(new TextDecoder().decode(calls[4][1]), 'PDE3-WIRE1/authorization\0{"qualified":true}');
+});
+test('S3 no canonicalizer or hash executes on failed input qualification', async () => {
+    for (const code of ['MALFORMED', 'LIMIT_EXCEEDED', 'UNSUPPORTED', 'INVALID_INPUT']) {
+        const {subject, calls} = await s3Setup({logical: {validateSnapshot() {throw {code, message: 'secret'};},
+            validateAuthorization() {throw {code, message: 'secret'};}}});
+        await assert.rejects(subject.snapshotDigest({snapshot: {}, limits}), sanitized(code));
+        await assert.rejects(subject.deriveAuthorization(auth()), sanitized(code));
+        assert.deepEqual(calls, []);
+    }
+});
+test('S3 sanitizes JCS and SHA faults, invalid canonicalizer output and malformed provider bytes', async () => {
+    for (const failure of [new Error('secret payload and internal paths'), {code: 'NOT_WIRE', message: 'secret'}]) {
+        const {subject} = await s3Setup({jcs() {throw failure;}});
+        await assert.rejects(subject.snapshotDigest({snapshot: {}, limits}), sanitized('PROVIDER_UNAVAILABLE'));
+        await assert.rejects(subject.deriveAuthorization(auth()), sanitized('PROVIDER_UNAVAILABLE'));
+    }
+    for (const output of [undefined, null, 1, {}, '\ud800']) {
+        const {subject} = await s3Setup({jcs: () => output});
+        await assert.rejects(subject.snapshotDigest({snapshot: {}, limits}), sanitized('PROVIDER_UNAVAILABLE'));
+    }
+    for (const bytes of [new Uint8Array(31), new Uint8Array(33), new Uint8Array(new SharedArrayBuffer(32)),
+        new Uint8Array(new ArrayBuffer(32, {maxByteLength: 64})), new Uint16Array(32)]) {
+        const {subject} = await s3Setup({crypto: {sha256: async () => bytes}});
+        await assert.rejects(subject.snapshotDigest({snapshot: {}, limits}), sanitized('PROVIDER_UNAVAILABLE'));
+        await assert.rejects(subject.compactHash({compact, limits}), sanitized('PROVIDER_UNAVAILABLE'));
+        await assert.rejects(subject.thumbprint({publicJwk: jwk}), sanitized('PROVIDER_UNAVAILABLE'));
+    }
+    const {subject} = await s3Setup({crypto: {sha256: async () => {throw new Error('secret native cause');}}});
+    for (const operation of [() => subject.compactHash({compact, limits}), () => subject.thumbprint({publicJwk: jwk}),
+        () => subject.deriveAuthorization(auth()), () => subject.snapshotDigest({snapshot: {}, limits})]) {
+        await assert.rejects(operation(), sanitized('PROVIDER_UNAVAILABLE'));
+    }
+});
+test('nonce delegates exactly 32 bytes and returns canonical independent strings', async () => {
+    const {subject, calls} = await s3Setup();
+    assert.equal(await subject.nonce(), Buffer.alloc(32, 255).toString('base64url'));
+    assert.equal(await subject.nonce(), Buffer.alloc(32, 255).toString('base64url'));
+    assert.deepEqual(calls, [['random', {length: 32}], ['random', {length: 32}]]);
+    const detached = new Uint8Array(32); structuredClone(detached.buffer, {transfer: [detached.buffer]});
+    for (const output of [new Uint8Array(31), new Uint8Array(33), new Uint8Array(new SharedArrayBuffer(32)),
+        new Uint8Array(new ArrayBuffer(32, {maxByteLength: 64})), new Uint16Array(32), detached, Buffer.alloc(32), null]) {
+        const {subject} = await s3Setup({crypto: {randomBytes: () => output}});
+        await assert.rejects(subject.nonce(), sanitized('PROVIDER_UNAVAILABLE'));
+    }
+    for (const failure of [new Error('native secret'), {code: 'PROVIDER_UNAVAILABLE', message: 'secret'}, {code: 'UNSUPPORTED'}]) {
+        const {subject} = await s3Setup({crypto: {randomBytes() {throw failure;}}});
+        await assert.rejects(subject.nonce(), sanitized(failure.code || 'PROVIDER_UNAVAILABLE'));
+    }
+});
+test('Snapshot canonical output is independent of provider byte mutation', async () => {
+    const {subject} = await s3Setup({crypto: {sha256: async ({bytes}) => {bytes.fill(0); return new Uint8Array(32);}}});
+    const result = await subject.snapshotDigest({snapshot: {}, limits});
+    assert.equal(new TextDecoder().decode(result.canonicalBytes), '{"qualified":true}');
 });

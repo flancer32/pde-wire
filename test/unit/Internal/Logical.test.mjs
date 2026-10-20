@@ -118,3 +118,37 @@ test('Snapshot qualification receives exactly the detached Definition once per O
     for (let i = 0; i < 2; i++) assert.equal(calls[i], result.snapshot.operations[i].definition);
     assert.notEqual(calls[0], definition); assert.notEqual(calls[0], calls[1]);
 });
+
+test('standalone Snapshot and publication share one Definition qualification path and detach once', async () => {
+    const qualifications = [];
+    const container = await compose({substitutions: [['Pde_Wire_Internal_Definition__qualify$', definition => {
+        qualifications.push(definition); assert(Object.isFrozen(definition));
+        return {definition, support: 'translator-required', issues: ['FORMAT_UNSUPPORTED']};
+    }]]});
+    const logical = await container.get('Pde_Wire_Internal_Logical$');
+    const snapshot = {operations: [{code: 'a', definition: {format: 'urn:example:native', document: {array: [2, 1]}}}]};
+    const result = logical.validateSnapshot(snapshot, jsonLimits(snapshot));
+    assert.equal(qualifications.length, 1); assert.equal(qualifications[0], result.operations[0].definition);
+    assert.notEqual(result, snapshot); assert(Object.isFrozen(result));
+    const message = {...examples['snapshot.publish'], snapshot};
+    assert.deepEqual(logical.validate(message, jsonLimits(message)).snapshot, result);
+    assert.equal(qualifications.length, 2);
+    for (const bad of [{...snapshot, extra: true}, {operations: [snapshot.operations[0], snapshot.operations[0]]},
+        {operations: [{...snapshot.operations[0], timeoutMs: -1}]}, {operations: [{...snapshot.operations[0], extra: true}]}]) {
+        assert.throws(() => logical.validateSnapshot(bad, limits), {code: 'MALFORMED'});
+        assert.throws(() => logical.validate({...message, snapshot: bad}, limits), {code: 'MALFORMED'});
+    }
+});
+test('standalone Snapshot uses bounded descriptor-only detachment before qualification', async () => {
+    const calls = [];
+    const container = await compose({substitutions: [['Pde_Wire_Internal_Definition__qualify$', value => calls.push(value)]]});
+    const logical = await container.get('Pde_Wire_Internal_Logical$');
+    let reads = 0;
+    const snapshot = {operations: [{code: 'a', definition: {format: 'urn:x:y', document: {get value() {reads++;}}}}]};
+    assert.throws(() => logical.validateSnapshot(snapshot, limits), {code: 'MALFORMED'});
+    assert.equal(reads, 0); assert.equal(calls.length, 0);
+    const good = examples['snapshot.publish'].snapshot;
+    const exact = jsonLimits(good);
+    logical.validateSnapshot(good, exact);
+    for (const key of Object.keys(exact)) assert.throws(() => logical.validateSnapshot(good, {...exact, [key]: exact[key] - 1}), {code: 'LIMIT_EXCEEDED'});
+});

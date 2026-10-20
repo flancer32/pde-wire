@@ -66,7 +66,7 @@ new runtime dependency, registry or authority-bearing output is introduced.
 
 src/Runtime/WebCrypto.mjs implements the default four-operation producer via injected
 Web Crypto and jose 6.2.12; /crypto/webcrypto and crypto-webcrypto.d.mts are public.
-S2 Security is implemented; Rules and JCS remain future work. Earlier scope descriptions
+S2/S3 Security and JCS derivations are implemented; Rules remains future work. Earlier scope descriptions
 above are historical for the Codec increments. S1.1 preserves the accepted diagnostic
 uncertainty of JOSE with VERIFICATION_FAILED;
 see [the actual failure contract](contracts.md#s1-crypto-adapter-limits-and-failure-contract).
@@ -75,11 +75,21 @@ see [the actual failure contract](contracts.md#s1-crypto-adapter-limits-and-fail
 ## S2 Security JWS Profile
 
 The explicit S2 instruction accepts the prior Codec/S1/S1.1 work and authorizes
-src/Security.mjs, /security and security.d.mts. Only signLogical and verifySignature
+src/Security.mjs, /security and security.d.mts. The S2 operations signLogical and verifySignature
 are implemented. [Contracts](contracts.md#implemented-s2-boundary) owns validation,
 identity, byte preservation and result/error semantics; [DI](di.md#s2-security-product)
 owns the exact four dependencies. The accepted Crypto/Raw/Logical implementations
 are reused unchanged. No new dependency or generic canonicalization is introduced.
 VerifiedLogical establishes signature possession and structural validity only.
-S3 derivations, S4 replay calculations and S5 context/authority checks remain future;
+S3 derivations are implemented below; S4 replay calculations and S5 context/authority checks remain future;
 hosts retain Person approval, current Grants, session and execution authority.
+
+
+## S3 Security Derivations
+
+Security adds compactHash, thumbprint, deriveSession, deriveAuthorization,
+snapshotDigest and nonce to the preserved S2 methods. Exact canonicalize 5.1.0 is
+injected for qualified RFC 8785 data; existing Logical validation is reused privately.
+Hashes identify cryptographic inputs only. Session activation, approval records,
+current Grants, replay, persistence, transport and execution remain host-owned.
+The explicit S3 task accepts S2; S3 remains a candidate for separate architectural review.

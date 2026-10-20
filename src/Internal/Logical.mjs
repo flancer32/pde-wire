@@ -203,7 +203,52 @@ const closed = function (value, required, optional = []) {
  * @returns {Pde_Wire_Internal_Logical}
  */
 export default function Logical({json, qualifier}) {
-    return {readLimits, validate: function (message, limits) {
+    /** Qualify a graph already detached by either Logical or the Snapshot boundary.
+     * @param {any} snapshot @returns {Pde_Wire_Snapshot} */
+    const qualifySnapshot = function (snapshot) {
+        closed(snapshot, ['operations']);
+        if (!Array.isArray(snapshot.operations)) fail('MALFORMED');
+        let previous = '';
+        for (const operation of snapshot.operations) {
+            closed(operation, ['code', 'definition'], ['timeoutMs']);
+            validateCode(operation.code);
+            if (operation.code <= previous) fail('MALFORMED');
+            previous = operation.code;
+            if (Object.hasOwn(operation, 'timeoutMs')) millis(operation.timeoutMs);
+            qualifier(operation.definition);
+        }
+        return snapshot;
+    };
+    return {readLimits,
+        validateSnapshot: function (snapshot, limits) {
+            return qualifySnapshot(json.detach(snapshot, limits, true));
+        },
+        validateAuthorization: function (input) {
+            const names = ['gate', 'account', 'desk', 'gateKey', 'deskKey', 'establishment', 'authorizationNonce', 'initialGrants'];
+            const fields = record(input, names);
+            const data = Object.create(null);
+            for (const name of names) data[name] = fields[name].value;
+            for (const name of ['gate', 'gateKey', 'deskKey', 'establishment', 'authorizationNonce']) digest(data[name]);
+            uuid(data.account); uuid(data.desk);
+            const grants = data.initialGrants;
+            if (data.gate !== data.gateKey || !Array.isArray(grants) || Object.getPrototypeOf(grants) !== Array.prototype) fail('MALFORMED');
+            const length = Object.getOwnPropertyDescriptor(grants, 'length')?.value;
+            if (Reflect.ownKeys(grants).length !== length + 1) fail('MALFORMED');
+            const codes = [];
+            let previous = '';
+            for (let index = 0; index < length; index++) {
+                const field = Object.getOwnPropertyDescriptor(grants, String(index));
+                if (!field || !Object.hasOwn(field, 'value') || !field.enumerable) fail('MALFORMED');
+                const code = field.value;
+                validateCode(code);
+                if (code <= previous) fail('MALFORMED');
+                previous = code;
+                codes.push(code);
+            }
+            data.initialGrants = Object.freeze(codes);
+            return /** @type {Pde_Wire_DeriveAuthorizationInput} */ (Object.freeze(data));
+        },
+        validate: function (message, limits) {
         // Read only the dispatch descriptors before touching an arbitrary graph.
         if (message === null || typeof message !== 'object' ||
             ![null, Object.prototype].includes(Object.getPrototypeOf(message))) fail('MALFORMED');
@@ -252,18 +297,7 @@ export default function Logical({json, qualifier}) {
             } else {
                 counter(data.revision); digest(data.contentHash);
                 if (kind === 'snapshot.publish') {
-                    closed(data.snapshot, ['operations']);
-                    if (!Array.isArray(data.snapshot.operations)) fail('MALFORMED');
-                    let previous = '';
-                    for (const operation of data.snapshot.operations) {
-                        closed(operation, ['code', 'definition'], ['timeoutMs']);
-                        validateCode(operation.code);
-                        if (operation.code <= previous) fail('MALFORMED');
-                        previous = operation.code;
-                        if (Object.hasOwn(operation, 'timeoutMs')) millis(operation.timeoutMs);
-                        // Already detached immutable JSON: qualify without another copy.
-                        qualifier(operation.definition);
-                    }
+                    qualifySnapshot(data.snapshot);
                 }
             }
         } else if (kind.startsWith('invocation.')) {

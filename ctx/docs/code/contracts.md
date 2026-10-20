@@ -3,7 +3,7 @@
 - Path: `ctx/docs/code/contracts.md`
 - Changed: `20261020`
 
-**Accepted capability architecture:** Codec, Security, Rules and a replaceable Crypto provider. **S1 Crypto:** the WebCrypto producer preserves indeterminate verification failures under the approved S1.1 decision below. **S2 Security:** `/security` implements only `signLogical` and `verifySignature`; the explicit S2 task accepts S1/S1.1 and the complete structural Codec. **Remaining detailed executable proposals:** future signatures, provider requirements, exports and dependency details below retain their own approval gates; see [A12](../architecture/decisions.md). The [Raw contract](raw.md), [Definition contract](definition.md) and [structural Codec contract](codec.md) are implemented, including their types and INVALID_INPUT/MALFORMED/UNSUPPORTED/LIMIT_EXCEEDED codes. The complete twelve-kind SupportedLogicalMessage union is implemented; Rules and S3 derivations below remain proposals; S2 VerifiedLogical is implemented. Read [architecture](../architecture/structure.md) and [state/time contracts](state-time.md) together. Wire shapes remain upstream-owned.
+**Accepted capability architecture:** Codec, Security, Rules and a replaceable Crypto provider. **S1 Crypto:** the WebCrypto producer preserves indeterminate verification failures under the approved S1.1 decision below. **S2/S3 Security:** `/security` implements JWS signing/verification and six deterministic derivations. The explicit S3 task accepts S2, S1/S1.1 and the complete structural Codec. **Remaining detailed executable proposals:** future signatures, provider requirements, exports and dependency details below retain their own approval gates; see [A12](../architecture/decisions.md). The [Raw contract](raw.md), [Definition contract](definition.md) and [structural Codec contract](codec.md) are implemented, including their types and INVALID_INPUT/MALFORMED/UNSUPPORTED/LIMIT_EXCEEDED codes. The complete twelve-kind SupportedLogicalMessage union is implemented; Rules remains proposed; S2 VerifiedLogical and the S3 derivations are implemented. Read [architecture](../architecture/structure.md) and [state/time contracts](state-time.md) together. Wire shapes remain upstream-owned.
 
 ## Validation Boundaries
 
@@ -16,7 +16,7 @@ Do not apply those closed protocol schemas to arbitrary trusted internal JavaScr
 | Package subpath (implemented or proposed) | Public exports |
 | --- | --- |
 | `@flancer32/pde-wire/codec` | Implemented named DI producers `decodeCommunication`, `encodeCommunication` for twenty-two communication kinds; implemented `checkDefinition`; `decodeLogical`/`encodeLogical` for all twelve logical kinds; no default export. |
-| `@flancer32/pde-wire/security` | Implemented default DI producer `Security`; its product implements signLogical and verifySignature only. |
+| `@flancer32/pde-wire/security` | Implemented default DI producer `Security`; its frozen product implements exactly the eight operations below. |
 | `@flancer32/pde-wire/rules` | Proposed named dependency-free pure functions in this document and [state/time](state-time.md); no default export. |
 | `@flancer32/pde-wire/crypto/webcrypto` | Implemented default DI producer `WebCrypto`; Ambiguous verification rejects with VERIFICATION_FAILED under accepted S1.1. |
 | `@flancer32/pde-wire` | Type-only named exports through the canonical root type map; no aggregate runtime that eagerly imports providers. |
@@ -65,12 +65,12 @@ safe issues. No result certifies external projection or validates Resource insta
 ## Security Service
 
 ```js
-// Implemented S2 product; its exact dependency set is in di.md.
+// Implemented S2/S3 product; its exact dependency set is in di.md.
 await security.signLogical({message, key, publicJwk, limits}); // -> compact ASCII string
 await security.verifySignature({compact, publicJwk, limits}); // -> VerifiedLogical
 ```
 
-The following methods remain future S3 proposals and are absent from the runtime and declarations:
+The following six S3 methods extend the preserved S2 behavior:
 
 ```js
 await security.compactHash({compact, limits}); // -> H(ASCII(exact Compact string)); no signature claim
@@ -97,10 +97,10 @@ Verify checks exactly three nonempty Compact ASCII segments, strict unpadded bas
 
 ### Implemented S2 boundary
 
-Security uses only Crypto, encodeLogical, decodeLogical and Raw. It introduces no
-additional dependencies, general canonicalizer, alternate Codec or application state.
+S2 behavior uses Crypto, encodeLogical, decodeLogical and Raw. S3 additionally injects
+Internal/Logical and the exact canonicalize default function; no alternate Codec or application state.
 The sole internal thumbprint construction hashes the literal RFC 7638 required-member
-serialization for the exact OKP/Ed25519 public JWK. No public thumbprint helper exists.
+serialization for the exact OKP/Ed25519 public JWK; public thumbprint reuses it.
 Crypto's signCompact declaration now uses package-owned ProtectedHeader instead of
 JOSE's open header type; Crypto runtime behavior and mandatory post-sign binding are unchanged.
 
@@ -238,4 +238,40 @@ Upstream [issue #908](https://github.com/panva/jose/issues/908) is not claimed r
 Future supported JOSE behavior may improve classification without changing Crypto.
 No custom or additional verification operation diagnoses the lost distinction.
 Successful signature verification establishes no approval, trust, session, replay
-acceptance or authorization. Security/Rules and JCS remain unimplemented.
+acceptance or authorization. Rules remains unimplemented; S2/S3 Security and JCS are described above.
+
+
+## Implemented S3 Derivation Boundary
+
+The Security product has exactly eight asynchronous operations. New local argument
+records are closed plain/null-prototype own enumerable data descriptors. Invalid
+local wrappers, limits and explicit JWKs fail INVALID_INPUT. Invalid protocol values
+fail MALFORMED; configured bounds fail LIMIT_EXCEEDED. Authenticated transcript kind,
+tuple, attempt, reference, Desk pin and timestamp-order inconsistencies fail
+CONTEXT_MISMATCH. Earlier S2 structural/identity failures keep their classifications.
+JOSE 6.2.12 retains the accepted VERIFICATION_FAILED uncertainty. Unexpected Crypto
+or JCS faults and invalid provider byte outputs fail sanitized PROVIDER_UNAVAILABLE.
+
+S3 canonicalization uses exact canonicalize 5.1.0, Apache-2.0, Node >=22. The dependency
+receives detached qualified JSON only; it never traverses caller objects first.
+Generated domain records contain only validated scalar values and frozen Grants.
+Domains are private fixed session/approval/authorization/snapshot labels with one
+zero byte. There is no generic public canonicalizer or arbitrary-domain API.
+Snapshot canonicalBytes excludes the domain prefix and is a detached mutable byte
+array in a frozen result; protocol/result records and readings are readonly/frozen.
+The complete Snapshot walker detaches once and reuses Logical's Definition qualifier.
+The publication path calls that same qualifier on its already detached Snapshot.
+
+Session inputs are exact signed strings and explicit JWKs. All three verify through
+S2 before correlation. new/continue/existing structural rules remain Codec-owned.
+Gate identity and embedded keys are checked; continue/existing pin the Desk thumbprint.
+Readings require D3>=D2 and G4>=G1 without comparing independent clock epochs.
+No live handshake is consumed, activated, retained or restored. Host approval,
+pending state, current relationship, clock qualification and replay remain required.
+
+Authorization inputs gateKey/deskKey are thumbprint strings. Their canonical scalars,
+gate===gateKey and strictly increasing ASCII Codes are validated directly with the
+existing Logical scalar checks, without a fabricated envelope or silent sorting.
+Approval fingerprints do not certify approval existence, validity or current Grants.
+nonce asks Crypto.randomBytes for exactly 32 bytes and validates the ordinary detached
+nonshared/nonresizable byte result; it stores no nonce history or fallback entropy.

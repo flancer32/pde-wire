@@ -404,9 +404,7 @@ returnedPayload[0] = 0; // Caller-owned mutable bytes; readonly applies to the p
 record.header.kid = 'changed';
 // @ts-expect-error Returned Logical data is readonly.
 record.message.gate = 'changed';
-// @ts-expect-error S3 derivations are absent from the public S2 service.
 securityService.thumbprint({publicJwk: publicKey});
-// @ts-expect-error S3 Compact hash helper is not exported.
 securityService.compactHash({compact: 'x', limits});
 // @ts-expect-error The PDE header rejects EdDSA alias.
 const aliasHeader: ProtectedHeader = {alg: 'EdDSA', typ: 'pde+jws', kid: 'x'};
@@ -416,3 +414,21 @@ cryptoCapability.signCompact({payloadBytes: new Uint8Array(), protectedHeader: {
 const producerAsService: Security = SecurityProducerDefault;
 const token: 'Pde_Wire_Api_Crypto$' = securityMetadata.default.crypto;
 void [producerAlias, abstractCryptoAlias, signedLogical, verifiedRecord, supportedMessage, token, aliasHeader, producerAsService];
+
+import type {DerivedSession, DeriveSessionInput, DeriveAuthorizationInput, DerivedAuthorization, SnapshotDigest} from '@flancer32/pde-wire';
+declare const sessionDerivationInput: DeriveSessionInput;
+declare const approvalInput: DeriveAuthorizationInput;
+const sessionDerivation: Promise<DerivedSession> = securityService.deriveSession(sessionDerivationInput);
+const authorizationDerivation: Promise<DerivedAuthorization> = securityService.deriveAuthorization(approvalInput);
+const snapshotDerivation: Promise<SnapshotDigest> = securityService.snapshotDigest({snapshot, limits});
+const nonceValue: Promise<string> = securityService.nonce();
+// @ts-expect-error Session derivation takes public JWKs, not thumbprint strings.
+securityService.deriveSession({...sessionDerivationInput, gateKey: 'thumbprint'});
+// @ts-expect-error Authorization derivation takes thumbprints, not public JWKs.
+securityService.deriveAuthorization({...approvalInput, deskKey: publicKey});
+declare const derived: DerivedSession;
+// @ts-expect-error Derived readings are readonly.
+derived.readings.g1Ms = 0;
+// @ts-expect-error No generic caller-selected domain API.
+securityService.hashDomain('arbitrary', {});
+void [sessionDerivation, authorizationDerivation, snapshotDerivation, nonceValue];

@@ -1,7 +1,7 @@
 # Proposed State and Time Calculations
 
 - Path: `ctx/docs/code/state-time.md`
-- Changed: `20261019`
+- Changed: `20261020`
 
 **PROPOSED — awaiting human architectural approval.** These synchronous Rules exports refine [state ownership](../architecture/structure.md), using the value/error policy in [contracts](contracts.md). They perform no reads, writes, locking, clock sampling, timers or execution. All local state is host-owned, including its serialization format.
 
@@ -92,3 +92,11 @@ await owner.withCurrentSession(async (current) => {
 ```
 
 `withCurrentSession`, window and reserveAndHandle are illustrative host operations, not proposed library exports or a prescribed store API. Ordinary unit fakes can test calculations; actual owner integration must prove ordering and sampling at effect. Post-Admission confirmation/execution remains under current Desk authority and may continue after expiry; no second executor deadline, replay retry or automatic recovery is added.
+
+
+## S3 Inputs Do Not Own State
+
+Security now derives matching authenticated transcripts, approval fingerprints and
+canonical Snapshot bytes/hash. These immutable derivation records do not activate a
+session, prove a retained approval, compare revisions, reserve replay state or apply
+Permissions. The proposed Rules and atomic host procedures above remain separate.

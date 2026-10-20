@@ -10,7 +10,7 @@ export interface Limits {
  * unavailability or permission to retry. SIGNATURE_INVALID requires reliable evidence
  * of a completed invalid-signature result; PROVIDER_UNAVAILABLE requires independent
  * evidence of provider failure or unavailability. */
-export type WireFailureCode = 'INVALID_INPUT' | 'MALFORMED' | 'UNSUPPORTED' | 'LIMIT_EXCEEDED' | 'VERIFICATION_FAILED' | 'SIGNATURE_INVALID' | 'PROVIDER_UNAVAILABLE';
+export type WireFailureCode = 'INVALID_INPUT' | 'MALFORMED' | 'UNSUPPORTED' | 'LIMIT_EXCEEDED' | 'VERIFICATION_FAILED' | 'SIGNATURE_INVALID' | 'PROVIDER_UNAVAILABLE' | 'CONTEXT_MISMATCH';
 /** Ordinary Error carrying a fixed code and bounded message. */
 export interface WireFailure extends Error {readonly code: WireFailureCode}
 /** Canonical scalar strings are checked at runtime; types do not confer authority. */
@@ -230,6 +230,8 @@ export type DecodeLogical = (input: {readonly bytes: Uint8Array; readonly limits
 export type EncodeLogical = (input: {readonly message: SupportedLogicalMessage; readonly limits: Limits}) => Uint8Array;
 export interface LogicalValidator {
     validate(message: unknown, limits?: Limits): SupportedLogicalMessage;
+    validateSnapshot(snapshot: unknown, limits: Limits): Snapshot;
+    validateAuthorization(input: unknown): DeriveAuthorizationInput;
     readLimits(limits: unknown): Limits;
 }
 export type DecodeLogicalProducer = (dependencies: {raw: RawBoundary; logical: LogicalValidator}) => DecodeLogical;
@@ -331,16 +333,49 @@ export interface VerifiedLogical {
     readonly compact: string; readonly header: ProtectedHeader; readonly message: SupportedLogicalMessage;
     readonly payloadBytes: Uint8Array; readonly messageHash: Digest; readonly signerKey: Digest;
 }
+export interface CompactHashInput {readonly compact: string; readonly limits: Limits}
+export interface DeriveSessionInput {
+    readonly hello: string; readonly challenge: string; readonly confirm: string;
+    readonly gateKey: PublicJwk; readonly deskKey: PublicJwk; readonly limits: Limits;
+}
+/** Matching authenticated inputs only; no live session or approval claim. */
+export interface DerivedSession {
+    readonly session: Digest; readonly helloHash: Digest; readonly challengeHash: Digest; readonly confirmHash: Digest;
+    readonly readings: Readonly<{g1Ms: Millis; d2Ms: Millis; d3Ms: Millis; g4Ms: Millis}>;
+}
+export interface DeriveAuthorizationInput {
+    readonly gate: Digest; readonly account: UUID; readonly desk: UUID;
+    readonly gateKey: Digest; readonly deskKey: Digest; readonly establishment: Digest;
+    readonly authorizationNonce: Digest; readonly initialGrants: readonly Code[];
+}
+/** Fingerprints only; the host independently verifies current trusted approval. */
+export interface DerivedAuthorization {readonly approvalHash: Digest; readonly authorization: Digest}
+export interface SnapshotDigestInput {readonly snapshot: Snapshot; readonly limits: Limits}
+export interface SnapshotDigest {readonly canonicalBytes: Uint8Array; readonly contentHash: Digest}
 export interface Security {
     signLogical(input: SignLogicalInput): Promise<string>;
     verifySignature(input: VerifySignatureInput): Promise<VerifiedLogical>;
+    compactHash(input: CompactHashInput): Promise<Digest>;
+    thumbprint(input: {readonly publicJwk: PublicJwk}): Promise<Digest>;
+    deriveSession(input: DeriveSessionInput): Promise<DerivedSession>;
+    deriveAuthorization(input: DeriveAuthorizationInput): Promise<DerivedAuthorization>;
+    snapshotDigest(input: SnapshotDigestInput): Promise<SnapshotDigest>;
+    nonce(): Promise<string>;
 }
 export interface SecurityDependencies {
     readonly crypto: Crypto; readonly decodeLogical: DecodeLogical;
     readonly encodeLogical: EncodeLogical; readonly raw: RawBoundary;
+    readonly logical: LogicalValidator; readonly jcs: typeof import('canonicalize').default;
 }
 export type SecurityProducer = (dependencies: SecurityDependencies) => Security;
 declare global {
+    type Pde_Wire_Internal_SecurityDomain = 'session' | 'approval' | 'authorization' | 'snapshot';
+    type Pde_Wire_Internal_SecurityJcs = typeof import('canonicalize').default;
+    type Pde_Wire_CompactHashInput = CompactHashInput;
+    type Pde_Wire_DeriveSessionInput = DeriveSessionInput;
+    type Pde_Wire_DeriveAuthorizationInput = DeriveAuthorizationInput;
+    type Pde_Wire_SnapshotDigestInput = SnapshotDigestInput;
+    type Pde_Wire_Snapshot = Snapshot;
     type Pde_Wire_Internal_SecurityCompact = {compact: string; headerBytes: Uint8Array; payloadBytes: Uint8Array};
     type Pde_Wire_Internal_SecurityIdentity = {kind: string; gate: string; view: string | undefined; embedded: string | undefined};
     type Pde_Wire_Api_Crypto = Crypto;

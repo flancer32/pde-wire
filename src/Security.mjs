@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * @namespace Pde_Wire_Security
- * @description Strict PDE Compact JWS signing and verification; no trust, session or authority state.
+ * @description Strict PDE Compact JWS and verified deterministic derivations; no authority state.
  */
 
 /**
@@ -10,9 +10,11 @@
  * @param {Pde_Wire_DecodeLogical} deps.decodeLogical
  * @param {Pde_Wire_EncodeLogical} deps.encodeLogical
  * @param {Pde_Wire_Internal_Raw} deps.raw
+ * @param {Pde_Wire_Internal_Logical} deps.logical
+ * @param {Pde_Wire_Internal_SecurityJcs} deps.jcs
  * @returns {Pde_Wire_Security}
  */
-export default function Security({crypto, decodeLogical, encodeLogical, raw}) {
+export default function Security({crypto, decodeLogical, encodeLogical, raw, logical, jcs}) {
     const encoder = new TextEncoder();
     const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
     const typed = Object.getPrototypeOf(Uint8Array.prototype);
@@ -26,7 +28,7 @@ export default function Security({crypto, decodeLogical, encodeLogical, raw}) {
     const sanitize = function (error) {
         const code = error && typeof error === 'object' ? Object.getOwnPropertyDescriptor(error, 'code')?.value : undefined;
         if (['INVALID_INPUT', 'MALFORMED', 'UNSUPPORTED', 'LIMIT_EXCEEDED', 'VERIFICATION_FAILED',
-            'SIGNATURE_INVALID', 'PROVIDER_UNAVAILABLE'].includes(code)) fail(code);
+            'SIGNATURE_INVALID', 'PROVIDER_UNAVAILABLE', 'CONTEXT_MISMATCH'].includes(code)) fail(code);
         return fail('PROVIDER_UNAVAILABLE');
     };
     /** @param {unknown} input @param {string} name @returns {any} */
@@ -35,6 +37,19 @@ export default function Security({crypto, decodeLogical, encodeLogical, raw}) {
         const descriptor = Object.getOwnPropertyDescriptor(input, name);
         if (!descriptor || !Object.hasOwn(descriptor, 'value')) fail('INVALID_INPUT');
         return descriptor.value;
+    };
+    /** New derivation argument records are closed local descriptors.
+     * @param {unknown} input @param {Array<string>} names @returns {any} */
+    const argumentsOf = function (input, names) {
+        if (!input || typeof input !== 'object' || ![null, Object.prototype].includes(Object.getPrototypeOf(input))) fail('INVALID_INPUT');
+        const keys = Reflect.ownKeys(input);
+        if (keys.length !== names.length || keys.some(key => typeof key !== 'string' || !names.includes(key))) fail('INVALID_INPUT');
+        const result = Object.create(null);
+        for (const name of names) {
+            result[name] = field(input, name);
+            if (!Object.getOwnPropertyDescriptor(input, name)?.enumerable) fail('INVALID_INPUT');
+        }
+        return result;
     };
     /** @param {unknown} input @returns {Pde_Wire_Limits} */
     const readLimits = function (input) {
@@ -139,7 +154,95 @@ export default function Security({crypto, decodeLogical, encodeLogical, raw}) {
         // Other fixed Desk directions have no independently pinned Desk key in S2 inputs.
         // relationship.status requires trusted requested-direction context at S5.
     };
-    return Object.freeze({
+    /** Only detached validated data may reach this injected RFC 8785 serializer.
+     * @param {unknown} value @returns {Uint8Array} */
+    const canonicalBytes = function (value) {
+        const text = jcs(value);
+        if (typeof text !== 'string' || !text.isWellFormed()) fail('PROVIDER_UNAVAILABLE');
+        return encoder.encode(text);
+    };
+    /** The label is private and fixed by the four call sites.
+     * @param {Pde_Wire_Internal_SecurityDomain} label
+     * @param {Uint8Array} bytes @returns {Promise<string>} */
+    const domain = async function (label, bytes) {
+        const prefix = encoder.encode(`PDE3-WIRE1/${label}\u0000`);
+        const combined = new Uint8Array(prefix.length + bytes.length);
+        combined.set(prefix); combined.set(bytes, prefix.length);
+        return hash(combined);
+    };
+    const service = Object.freeze({
+        /** @param {Pde_Wire_CompactHashInput} input */
+        async compactHash(input) {
+            try {
+                const data = argumentsOf(input, ['compact', 'limits']);
+                const received = framing(data.compact, readLimits(data.limits));
+                return await hash(encoder.encode(received.compact));
+            } catch (error) { return sanitize(error); }
+        },
+        /** @param {{publicJwk: Pde_Wire_PublicJwk}} input */
+        async thumbprint(input) {
+            try { return await thumbprint(publicKey(argumentsOf(input, ['publicJwk']).publicJwk)); }
+            catch (error) { return sanitize(error); }
+        },
+        /** @param {Pde_Wire_DeriveSessionInput} input */
+        async deriveSession(input) {
+            try {
+                const data = argumentsOf(input, ['hello', 'challenge', 'confirm', 'gateKey', 'deskKey', 'limits']);
+                const limits = readLimits(data.limits);
+                const gateKey = publicKey(data.gateKey), deskKey = publicKey(data.deskKey);
+                // Preflight every local argument before asynchronous verification; snapshot all inputs.
+                const hello = framing(data.hello, limits).compact;
+                const challenge = framing(data.challenge, limits).compact;
+                const confirm = framing(data.confirm, limits).compact;
+                const h = await service.verifySignature({compact: hello, publicJwk: gateKey, limits});
+                const c = await service.verifySignature({compact: challenge, publicJwk: deskKey, limits});
+                const f = await service.verifySignature({compact: confirm, publicJwk: gateKey, limits});
+                const hm = h.message, cm = c.message, fm = f.message;
+                if (hm.kind !== 'session.hello' || cm.kind !== 'session.challenge' || fm.kind !== 'session.confirm') fail('CONTEXT_MISMATCH');
+                for (const message of [cm, fm]) {
+                    if (message.gate !== hm.gate || message.account !== hm.account || message.desk !== hm.desk ||
+                        message.attempt !== hm.attempt) fail('CONTEXT_MISMATCH');
+                }
+                if (hm.gate !== h.signerKey || hm.gateKey.x !== gateKey.x || cm.deskKey.x !== deskKey.x ||
+                    hm.mode !== 'new' && hm.deskKey !== c.signerKey ||
+                    cm.helloHash !== h.messageHash || fm.helloHash !== h.messageHash || fm.challengeHash !== c.messageHash ||
+                    cm.d3Ms < cm.d2Ms || fm.g4Ms < hm.g1Ms) fail('CONTEXT_MISMATCH');
+                const hashes = Object.freeze({helloHash: h.messageHash, challengeHash: c.messageHash, confirmHash: f.messageHash});
+                const readings = Object.freeze({g1Ms: hm.g1Ms, d2Ms: cm.d2Ms, d3Ms: cm.d3Ms, g4Ms: fm.g4Ms});
+                const session = await domain('session', canonicalBytes(hashes));
+                return Object.freeze({session, ...hashes, readings});
+            } catch (error) { return sanitize(error); }
+        },
+        /** @param {Pde_Wire_DeriveAuthorizationInput} input */
+        async deriveAuthorization(input) {
+            try {
+                const data = argumentsOf(input, ['gate', 'account', 'desk', 'gateKey', 'deskKey', 'establishment', 'authorizationNonce', 'initialGrants']);
+                const qualified = logical.validateAuthorization(data);
+                const {initialGrants, ...binding} = qualified;
+                const approvalHash = await domain('approval', canonicalBytes(Object.freeze({initialGrants})));
+                const authorization = await domain('authorization', canonicalBytes(Object.freeze({...binding, approvalHash})));
+                return Object.freeze({approvalHash, authorization});
+            } catch (error) { return sanitize(error); }
+        },
+        /** @param {Pde_Wire_SnapshotDigestInput} input */
+        async snapshotDigest(input) {
+            try {
+                const data = argumentsOf(input, ['snapshot', 'limits']);
+                const limits = readLimits(data.limits);
+                const snapshot = logical.validateSnapshot(data.snapshot, limits);
+                const bytes = canonicalBytes(snapshot);
+                if (bytes.length > limits.maxBytes) fail('LIMIT_EXCEEDED');
+                const contentHash = await domain('snapshot', bytes);
+                return Object.freeze({canonicalBytes: bytes, contentHash});
+            } catch (error) { return sanitize(error); }
+        },
+        async nonce() {
+            try {
+                const bytes = copyBytes(crypto.randomBytes({length: 32}), 'PROVIDER_UNAVAILABLE');
+                if (bytes.length !== 32) fail('PROVIDER_UNAVAILABLE');
+                return encode(bytes);
+            } catch (error) { return sanitize(error); }
+        },
         /** @param {Pde_Wire_SignLogicalInput} input */
         async signLogical(input) {
             try {
@@ -183,10 +286,11 @@ export default function Security({crypto, decodeLogical, encodeLogical, raw}) {
             } catch (error) { return sanitize(error); }
         },
     });
+    return service;
 }
 
 export const __deps__ = Object.freeze({
     default: Object.freeze({crypto: 'Pde_Wire_Api_Crypto$',
         decodeLogical: 'Pde_Wire_Codec__decodeLogical$', encodeLogical: 'Pde_Wire_Codec__encodeLogical$',
-        raw: 'Pde_Wire_Internal_Raw$'}),
+        raw: 'Pde_Wire_Internal_Raw$', logical: 'Pde_Wire_Internal_Logical$', jcs: 'npm:canonicalize__default'}),
 });

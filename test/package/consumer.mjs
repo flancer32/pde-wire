@@ -35,7 +35,7 @@ for (const subpath of ['src/Internal/Raw.mjs', 'Internal/Raw', 'Internal/Communi
 }
 await assert.rejects(import('@flancer32/pde-wire'), {code: 'ERR_PACKAGE_PATH_NOT_EXPORTED'});
 const pkg = JSON.parse(await fs.readFile('node_modules/@flancer32/pde-wire/package.json', 'utf8'));
-assert.deepEqual(pkg.dependencies, {ajv: '8.20.0', 'ajv-formats': '3.0.1', jose: '6.2.12'});
+assert.deepEqual(pkg.dependencies, {ajv: '8.20.0', 'ajv-formats': '3.0.1', canonicalize: '5.1.0', jose: '6.2.12'});
 assert.equal(pkg.engines.node, '>=24.0.0');
 assert.equal(pkg.license, 'Apache-2.0');
 assert.equal((await fs.lstat('node_modules/@flancer32/pde-wire')).isSymbolicLink(), false);
@@ -486,7 +486,7 @@ const {default: Security} = await import('@flancer32/pde-wire/security');
 assert.deepEqual(Object.keys(await import('@flancer32/pde-wire/security')).sort(), ['__deps__', 'default']);
 assert.equal((await cryptoContainer.get('Pde_Wire_Security')).default, Security);
 const security = await cryptoContainer.get('Pde_Wire_Security$');
-assert.deepEqual(Object.keys(security).sort(), ['signLogical', 'verifySignature']);
+assert.deepEqual(Object.keys(security).sort(), ['compactHash', 'deriveAuthorization', 'deriveSession', 'nonce', 'signLogical', 'snapshotDigest', 'thumbprint', 'verifySignature']);
 const securityLimits = {maxBytes: 100000, maxDepth: 100, maxTokens: 10000};
 const {createHash} = await import('node:crypto');
 const compactHash = value => createHash('sha256').update(value).digest('base64url');
@@ -519,3 +519,34 @@ for (const record of frozenVectors.negatives) {
     await assert.rejects(security.verifySignature({compact: record.compact, publicJwk: frozenVectors.keys.gate.jwk, limits: securityLimits}), {code});
 }
 console.log(`Installed Security consumer passed on ${process.version}; 14 frozen positives and 8 negatives checked`);
+
+const jcsDependency = JSON.parse(await fs.readFile(new URL('./node_modules/canonicalize/package.json', import.meta.url), 'utf8'));
+assert.equal(jcsDependency.version, '5.1.0'); assert.equal(jcsDependency.license, 'Apache-2.0');
+const jcs = await cryptoContainer.get('npm:canonicalize__default');
+for (const fixture of frozenVectors.jcsCases) {assert.equal(jcs(fixture.value), fixture.canonical); assert.equal(compactHash(fixture.canonical), fixture.sha256);}
+for (const signer of ['gate', 'desk']) assert.equal(await security.thumbprint({publicJwk: frozenVectors.keys[signer].jwk}), frozenVectors.keys[signer].thumbprint);
+const fixtureRecord = name => frozenVectors.records.find(record => record.name === name);
+assert.equal(await security.compactHash({compact: fixtureRecord('hello').compact, limits: securityLimits}), frozenVectors.derived.hashes.helloHash);
+assert.equal(await security.compactHash({compact: frozenVectors.negatives.find(record => record.name === 'invalid-signature').compact, limits: securityLimits}),
+    compactHash(frozenVectors.negatives.find(record => record.name === 'invalid-signature').compact));
+const sessionInput = {hello: fixtureRecord('hello').compact, challenge: fixtureRecord('challenge').compact,
+    confirm: fixtureRecord('confirm').compact, gateKey: frozenVectors.keys.gate.jwk, deskKey: frozenVectors.keys.desk.jwk, limits: securityLimits};
+const derivedSession = await security.deriveSession(sessionInput);
+assert.equal(derivedSession.session, frozenVectors.derived.session); assert(Object.isFrozen(derivedSession)); assert(Object.isFrozen(derivedSession.readings));
+await assert.rejects(security.deriveSession({...sessionInput, confirm: fixtureRecord('continue.confirm').compact}), {code: 'CONTEXT_MISMATCH'});
+const {approvalHash: fixtureApproval, ...authorizationBinding} = frozenVectors.derived.authorizationInput;
+const authorizationInput = {...authorizationBinding, initialGrants: fixtureRecord('acceptance').payload.initialGrants};
+const derivedAuthorization = await security.deriveAuthorization(authorizationInput);
+assert.deepEqual(derivedAuthorization, {approvalHash: fixtureApproval, authorization: frozenVectors.derived.authorization});
+assert(Object.isFrozen(derivedAuthorization));
+await assert.rejects(security.deriveAuthorization({...authorizationInput, initialGrants: ['z', 'a']}), {code: 'MALFORMED'});
+const snapshotInput = fixtureRecord('snapshot').payload.snapshot;
+const digestResult = await security.snapshotDigest({snapshot: snapshotInput, limits: securityLimits});
+assert.equal(digestResult.contentHash, frozenVectors.derived.contentHash); assert(Object.isFrozen(digestResult));
+assert.equal(new TextDecoder().decode(digestResult.canonicalBytes), jcs(snapshotInput));
+digestResult.canonicalBytes.fill(0);
+assert.equal((await security.snapshotDigest({snapshot: snapshotInput, limits: securityLimits})).contentHash, frozenVectors.derived.contentHash);
+await assert.rejects(security.snapshotDigest({snapshot: {...snapshotInput, extra: true}, limits: securityLimits}), {code: 'MALFORMED'});
+const nonce1 = await security.nonce(), nonce2 = await security.nonce(); assert.notEqual(nonce1, nonce2);
+assert.equal(Buffer.from(nonce1, 'base64url').length, 32); assert.match(nonce1, /^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/);
+console.log(`Installed S3 derivations passed on ${process.version}; canonicalize 5.1.0, exact JCS/session/authorization/Snapshot fixtures`);
