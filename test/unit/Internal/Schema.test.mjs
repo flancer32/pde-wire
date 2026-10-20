@@ -75,3 +75,45 @@ test('reports semantic support independently from meta validity', async () => {
     assert.deepEqual([...issues].sort(), ['ASSERTION_UNSUPPORTED', 'REFERENCE_UNSUPPORTED', 'VOCABULARY_UNSUPPORTED']);
     assert.throws(() => check({$schema: 'https://example.invalid/dialect'}, new Set()), {code: 'MALFORMED'});
 });
+
+test('repeated refs meta-check each unique target once per call, with no cross-call state', async () => {
+    const calls = [];
+    const {check} = await setup(value => {calls.push(value); return true;});
+    const custom = {allOf: Array.from({length: 100}, () => ({type: 'string'}))};
+    const root = {type: 'object', custom, properties: Object.fromEntries(
+        Array.from({length: 100}, (_, i) => ['p' + i, {$ref: '#/custom'}]))};
+    for (let i = 0; i < 2; i++) {
+        const issues = new Set(); check(root, issues);
+        assert.deepEqual([...issues], ['REFERENCE_UNSUPPORTED']);
+        assert.equal(calls.length, (i + 1) * 2);
+        assert.equal(calls.at(-2), root); assert.equal(calls.at(-1), custom);
+    }
+    const next = structuredClone(root);
+    check(next, new Set());
+    assert.equal(calls.length, 6);
+    assert.equal(calls[4], next); assert.equal(calls[5], next.custom);
+    assert.equal(root.custom.allOf.length, 100);
+});
+
+test('distinct targets remain independent and repeated malformed targets always reject', async () => {
+    const good = {}, bad = {type: 1}, calls = [];
+    const {check} = await setup(value => {calls.push(value); return value !== bad;});
+    const root = {custom: {good, bad}, allOf: [{$ref: '#/custom/bad'}, {$ref: '#/custom/good'},
+        {$ref: '#/custom/bad'}, {$ref: '#/custom/good'}]};
+    assert.throws(() => check(root, new Set()), {code: 'MALFORMED'});
+    assert(calls.includes(good)); assert(calls.includes(bad));
+    assert.equal(calls.filter(value => value === good).length, 1);
+    assert.equal(calls.filter(value => value === bad).length, 1);
+    assert.throws(() => check(root, new Set()), {code: 'MALFORMED'});
+    assert.equal(calls.filter(value => value === bad).length, 2);
+});
+
+test('equal-valued distinct targets are not coalesced', async () => {
+    const calls = [];
+    const {check} = await setup(value => {calls.push(value); return true;});
+    const root = {a: {}, b: {}, allOf: [{$ref: '#/a'}, {$ref: '#/b'}, {$ref: '#/a'}]};
+    const issues = new Set(); check(root, issues);
+    assert.equal(calls.length, 3);
+    assert(calls.includes(root.a)); assert(calls.includes(root.b));
+    assert.deepEqual([...issues], ['REFERENCE_UNSUPPORTED']);
+});

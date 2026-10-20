@@ -261,3 +261,20 @@ test('Definition shared JSON failures retain sanitized contextual messages throu
         verify(() => check({definition, limits: {...exact, [key]: exact[key] - 1}}), 'LIMIT_EXCEEDED');
     }
 });
+
+test('A1-02 repeated targets preserve the full Definition, issues and malformed rejection', () => {
+    const custom = {allOf: Array.from({length: 100}, () => ({type: 'string'}))};
+    const input = {type: 'object', custom, properties: Object.fromEntries(
+        Array.from({length: 100}, (_, i) => ['p' + i, {$ref: '#/custom'}]))};
+    const definition = make(input, {annotations: {preserved: ['z', 'a']}});
+    const before = JSON.stringify(definition);
+    for (let i = 0; i < 2; i++) {
+        const result = check({definition, limits});
+        assert.deepEqual(result.issues, ['REFERENCE_UNSUPPORTED']);
+        assert.equal(result.support, 'translator-required');
+        assert.equal(JSON.stringify(result.definition), before);
+        assert.equal(JSON.stringify(definition), before);
+    }
+    definition.document.input.custom.allOf[0].type = 1;
+    for (let i = 0; i < 2; i++) assert.throws(() => check({definition, limits}), {code: 'MALFORMED'});
+});

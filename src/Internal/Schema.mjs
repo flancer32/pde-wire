@@ -41,6 +41,9 @@ export default function Schema({Ajv, addFormats}) {
     if (!meta) fail('UNSUPPORTED');
 
     return function (root, issues) {
+        // A reference may repeatedly reach one large non-schema-position object.
+        // Remember successful checks only inside this qualification call.
+        const validated = new Set();
         /** @type {Map<any, {root: any, anchors: Map<string, any>, id: string}>} */
         const locations = new Map();
         /** @type {Array<{node: any, resource: {root: any, anchors: Map<string, any>, id: string}}> } */
@@ -51,8 +54,10 @@ export default function Schema({Ajv, addFormats}) {
         const pending = [{node: root, resource: initial}];
         /** @param {any} schema */
         const validateMeta = function (schema) {
+            if (validated.has(schema)) return;
             try {
                 if (!/** @type {NonNullable<typeof meta>} */ (meta)(schema)) fail('MALFORMED');
+                validated.add(schema);
             } catch (error) {
                 if (error instanceof RangeError) fail('LIMIT_EXCEEDED');
                 fail('MALFORMED');
