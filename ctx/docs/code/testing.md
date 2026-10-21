@@ -1,7 +1,13 @@
 # Package Validation
 
+## Phase II.2 Repository Verification
+
+Run `npm run verify` against the installed lockfile graph. [Canonical verification and compatibility](https://github.com/flancer32/pde-skill/blob/main/skills/pde-skill/references/implementation/verification-and-compatibility.md) owns L1–L4 and development Git policy. No sibling sources or remote-main freshness are needed. Group ownership belongs to Apps; historical prototype records are evidence, not current ownership.
+
+L1 includes all Wire suites, strict installed consumers using offline npm, types, topology, source ESM, context and packing. The public Node-only `./delivery/browser-assets` entry supplies a closed installed-source asset map; it is never browser reachable. Source ESM validation follows this package convention; strict declaration consumers check public types separately. The root validator currently produces false positives for builtin never/Error types and legacy ambient aliases; source checks are not a claim that root type-map validation passes.
+
 - Path: `ctx/docs/code/testing.md`
-- Changed: `20261020`
+- Changed: `20261021`
 
 Current iteration statuses are recorded in [acceptance and next implementation](../architecture/decisions.md): S1–S6.2 are independently ACCEPTED within their bounded package scope, including S6.1 Snapshot Comparison and S6.2 Time Rules. Host integration and full operational conformance remain unproven.
 

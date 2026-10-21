@@ -36,7 +36,7 @@ for (const subpath of ['src/Internal/Raw.mjs', 'Internal/Raw', 'Internal/Communi
 }
 await assert.rejects(import('@flancer32/pde-wire'), {code: 'ERR_PACKAGE_PATH_NOT_EXPORTED'});
 const pkg = JSON.parse(await fs.readFile('node_modules/@flancer32/pde-wire/package.json', 'utf8'));
-assert.deepEqual(pkg.dependencies, {'@noble/curves': '2.4.0', ajv: '8.20.0', 'ajv-formats': '3.0.1', canonicalize: '5.1.0', jose: '6.2.13'});
+assert.deepEqual(pkg.dependencies, {'@noble/hashes': '2.4.0', '@noble/curves': '2.4.0', ajv: '8.20.0', 'ajv-formats': '3.0.1', canonicalize: '5.1.0', jose: '6.2.13'});
 assert.equal(pkg.engines.node, '>=24.0.0');
 assert.equal(pkg.license, 'Apache-2.0');
 assert.equal((await fs.lstat('node_modules/@flancer32/pde-wire')).isSymbolicLink(), false);
@@ -736,3 +736,8 @@ for (const evidence of [{kind: 'prepared', epoch: 'office', oReadyMs: 1000, gate
     assert.throws(() => rules.officeTime(input), {code: 'INVALID_INPUT'});
 }
 console.log(`Installed S6.2 time rules passed on ${process.version}`);
+
+const {wireAssets} = await import("@flancer32/pde-wire/delivery/browser-assets");
+const delivered = await wireAssets();
+assert.ok(delivered.has("/vendor/Codec.mjs"));
+assert.equal(delivered.has("/vendor/NotAllowed.mjs"), false);

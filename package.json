@@ -22,7 +22,8 @@
     "resources/json-schema-2020-12",
     "crypto-webcrypto.d.mts",
     "security.d.mts",
-    "rules.d.mts"
+    "rules.d.mts",
+    "delivery/"
   ],
   "engines": {
     "node": ">=24.0.0"
@@ -32,7 +33,12 @@
     "test:integration": "node --test test/integration/*.test.mjs",
     "test:package": "node --test test/package/*.test.mjs",
     "test": "npm run test:unit && npm run test:integration && npm run test:package",
-    "typecheck": "tsc -p jsconfig.json --noEmit"
+    "typecheck": "tsc -p jsconfig.json --noEmit",
+    "check:context": "adsm-ctx validate",
+    "check:platform": "teqfw-platform .",
+    "check:esm": "teqfw-esm-validator src",
+    "pack:check": "npm pack --dry-run --ignore-scripts",
+    "verify": "npm run test && npm run typecheck && npm run check:platform && npm run check:esm && npm run check:context && npm run pack:check"
   },
   "devDependencies": {
     "@teqfw/di": "2.11.0",
@@ -59,6 +65,9 @@
     "./rules": {
       "types": "./rules.d.mts",
       "import": "./src/Rules.mjs"
+    },
+    "./delivery/browser-assets": {
+      "import": "./delivery/browser-assets.mjs"
     }
   },
   "teqfw": {
@@ -79,6 +88,7 @@
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",
     "canonicalize": "5.1.0",
-    "jose": "6.2.13"
+    "jose": "6.2.13",
+    "@noble/hashes": "2.4.0"
   }
 }

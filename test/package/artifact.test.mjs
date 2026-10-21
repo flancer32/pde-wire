@@ -15,10 +15,10 @@ test('packed artifact works in an independent installed host with strict NodeNex
     try {
         const [packed] = JSON.parse(run('npm', ['pack', '--json', '--ignore-scripts', '--pack-destination', temporary], repo));
         assert.deepEqual(packed.files.map(file => file.path).sort(),
-            ['CHANGELOG.md', 'LICENSE', 'README.md', 'codec.d.mts', 'crypto-webcrypto.d.mts', 'package.json', 'resources/json-schema-2020-12/LICENSE', 'resources/json-schema-2020-12/source.json', 'src/Codec.mjs', 'src/Runtime/WebCrypto.mjs', 'src/Security.mjs', 'security.d.mts', 'src/Rules.mjs', 'rules.d.mts',
+            ['delivery/browser-assets.mjs', 'CHANGELOG.md', 'LICENSE', 'README.md', 'codec.d.mts', 'crypto-webcrypto.d.mts', 'package.json', 'resources/json-schema-2020-12/LICENSE', 'resources/json-schema-2020-12/source.json', 'src/Codec.mjs', 'src/Runtime/WebCrypto.mjs', 'src/Security.mjs', 'security.d.mts', 'src/Rules.mjs', 'rules.d.mts',
                 'src/Internal/Communication.mjs', 'src/Internal/Definition.mjs', 'src/Internal/Json.mjs', 'src/Internal/Logical.mjs', 'src/Internal/Raw.mjs', 'src/Internal/Schema.mjs', 'types.d.ts'].sort());
         await fs.writeFile(path.join(temporary, 'package.json'), JSON.stringify({name: 'pde-wire-independent-consumer', version: '1.0.0', private: true, type: 'module'}));
-        const output = run('npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund',
+        const output = run('npm', ['install', '--offline', '--ignore-scripts', '--no-audit', '--no-fund',
             path.join(temporary, packed.filename), '@teqfw/di@2.11.0'], temporary);
         assert(output.includes('added'));
         for (const [source, target] of [['test/Composition.mjs', 'Composition.mjs'], ['test/ContextFixtures.mjs', 'ContextFixtures.mjs'], ['test/EvidenceFixtures.mjs', 'EvidenceFixtures.mjs'],
