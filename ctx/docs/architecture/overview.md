@@ -1,7 +1,7 @@
 # Package Architecture
 
 - Path: `ctx/docs/architecture/overview.md`
-- Changed: `20261020`
+- Changed: `20261021`
 
 ## Accepted Direction
 
@@ -28,3 +28,7 @@ Codec/Security/Rules and replaceable Crypto, including the implemented signature
 Security is a constructed service; Codec dependency-bearing named producers return pure functions using injected parser/validator components. Rules exposes dependency-free named pure functions. A replaceable WebCrypto/JOSE adapter supplies real primitives. [Structure](structure.md) allocates internals; [integration](integration.md) defines verification/effect boundaries; [code contracts](../code/contracts.md) own signatures.
 
 Pure calculations cannot authorize host actions. There is no universal message envelope, one class per message, generic protocol engine, event bus, retry coordinator or internal session registry. First-party ordinary modules receive every dependency through TeqFW DI, including internal helpers and npm libraries; only the application Composition Root may use static imports. No dynamic-import bypass, service locator or global dependency registry is permitted. Independent implementations may use suitable adapters without adopting TeqFW. Dependency-free pure utilities remain named functions without redundant default objects. Node >=24.0.0, native ESM and Apache-2.0 for owned material are accepted decisions.
+
+## Package Boundary
+
+The accepted [package architecture](https://github.com/flancer32/pde-skill/blob/main/skills/pde-skill/references/implementation/package-architecture.md) classifies this existing package as common Protocol infrastructure. It depends on no Gate, Office or Desk application logic, TeqFW web host or Resource adapter. Runtime-specific integration must preserve the framework-independent protocol contract. Public consumers must need neither private Git credentials nor dependency-private context; required version-matched consumer contracts/fixtures belong in distributable artifacts with provenance from canonical pde-skill. This direction does not claim current publication readiness.
