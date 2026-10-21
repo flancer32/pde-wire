@@ -1,7 +1,7 @@
 # Dependency and Input-Boundary Assessment
 
 - Path: `ctx/docs/environment/dependencies.md`
-- Changed: `20261020`
+- Changed: `20261021`
 
 ## Status
 
@@ -45,8 +45,7 @@ Selected dependencies are [jose](https://github.com/panva/jose) for exact Ed2551
 
 ## Development Dependency Policy
 
-Use `git+https://github.com/<owner>/<repository>.git#main` for unpublished first-party dependencies, or deliberately selected published registry releases. Do not encode a sibling path, workspace reference, developer absolute path, release tag or selected commit in place of active main. Versioned third-party registry choices remain explicit and reviewed; do not install all candidate libraries together.
-A committed lockfile records the concrete npm-selected commit/integrities. `npm ci` reproduces that selection. Query `git ls-remote <url> refs/heads/main`, explicitly refresh the named Git dependency (`npm update <name>` in the currently verified npm version), compare the resulting lock SHA with the queried revision and installed bytes, then run type/contract/DI/package checks. Recheck main after verification, commit changed lockfiles, and report a moving branch or mismatch instead of assuming install/update refreshed it. Core's `refresh:api` and `check:remote-main` commands provide the existing bounded example; no polling or CI framework is introduced.
+Use direct GitHub branch or commit refs for unpublished first-party dependencies under the [canonical verification strategy](https://github.com/flancer32/pde-skill/blob/main/skills/pde-skill/references/implementation/verification-and-compatibility.md). The committed lockfile records exact resolved revisions; ordinary verification is offline after explicit installation. Dependency updates are intentional and require relevant consumer tests. Remote-main freshness is optional maintenance, not a correctness gate. No sibling/workspace/absolute source paths or unpublished registry substitutes. Third-party registry pins remain explicitly reviewed.
 
 Wire has no first-party runtime dependency. Definition qualification selects the two validator dependencies below; S1.2/S3 additionally select jose and canonicalize; C1 adds Noble public-point qualification. Its committed lockfile records those runtime packages and the selected development host and tools. Namespace declarations/ordinary DI tokens do not require a Wire-owned Container or runtime dependency lookup.
 

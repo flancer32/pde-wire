@@ -1,7 +1,7 @@
 # Decisions and Approval Register
 
 - Path: `ctx/docs/architecture/decisions.md`
-- Changed: `20261020`
+- Changed: `20261021`
 
 ## Current Acceptance and Next Implementation
 
@@ -64,7 +64,7 @@ Priority is correctness and security → simplicity → rapid evolution → avai
 
 | ID | Selected direction and bounded next action |
 | --- | --- |
-| I1 | Unpublished first-party dependencies use GitHub `main` in manifests, or selected published npm versions. No cross-repository file/link/workspace/absolute paths or human-selected commit pins. Commit ordinary npm lockfiles; separately refresh and check actual current main. The Raw increment adds only the development host @teqfw/di; no production dependency is needed. |
+| I1 | Phase II.2 supersedes branch-only manifests: direct GitHub branch or commit refs are permitted while unpublished, with exact committed lock revisions. No sibling file/link/workspace paths. Intentional updates require consumer verification; current-main checks are optional. Canonical policy is owned by verification-and-compatibility.md in pde-skill. |
 | I2 | Carry exact reviewed normative resources locally, with source revision/path, hash, destination and license/provenance under the [distribution policy](sources.md#artifact-distribution-policy). No runtime GitHub/schema fetch. Provenance revisions identify copied bytes; they are distinct from moving dependency branches. |
 | I3 | A strict bounded raw-input adapter preserves lexical evidence before ordinary JSON materialization. Compare maintained tooling and a minimal lexical guard using the [candidate assessment](../environment/dependencies.md); the Raw implementation decision below selects a lexical guard after installed-source evaluation. |
 | I4 | The [Codec foundation plan](../code/overview.md#historical-first-codec-increment) has delivered strict Raw and all twenty-two structural communication kinds, real DI and independent consumers. The bounded Definition increment below completes Definition qualification; runtime conformance obligations remain. Signed processing and Crypto were later work at that Codec baseline and are now implemented and accepted below. |

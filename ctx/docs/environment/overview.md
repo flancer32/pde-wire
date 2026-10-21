@@ -1,7 +1,7 @@
 # Runtime Environments and Qualification
 
 - Path: `ctx/docs/environment/overview.md`
-- Changed: `20261020`
+- Changed: `20261021`
 
 ## Current Facts
 
@@ -32,4 +32,4 @@ Human Session, CSRF, SSE, postMessage, iframe lifetime and storage partitioning 
 Use `@types/node:^24.19.2`, matching the accepted Node 24 major, with TypeScript `^5.9.3`. Declarations can describe APIs newer than 24.0.0 within that major: implementation must verify each selected API against the floor and exercise that minimum runtime. Do not raise the engine silently to satisfy a declaration. A committed npm lockfile reproduces development tooling. The packed consumer checks root JSON declarations under strict NodeNext with allowJs/checkJs false and no ambient types; browser qualification remains future work.
 ESNext checking is not runtime polyfill/support evidence. Follow the root canonical type-map and consumer include rules in [code overview](../code/overview.md).
 
-Node 26 may be checked opportunistically, but never raises the Node 24 minimum. Temporal does not establish monotonic continuity, relative-rate bounds or suspension qualification. Follow the GitHub-main/committed-lock policy in [dependency assessment](dependencies.md); no sibling package references or runtime source downloads.
+Node 26 may be checked opportunistically, but never raises the Node 24 minimum. Temporal does not establish monotonic continuity, relative-rate bounds or suspension qualification. Follow the Git-ref/committed-lock policy in [dependency assessment](dependencies.md); no sibling package references or runtime source downloads.
