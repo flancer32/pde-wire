@@ -2,7 +2,7 @@
 
 ## Phase II.2 Repository Verification
 
-Run `npm run verify` against the installed lockfile graph. [Canonical verification and compatibility](https://github.com/flancer32/pde-skill/blob/main/skills/pde-skill/references/implementation/verification-and-compatibility.md) owns L1–L4 and development Git policy. No sibling sources or remote-main freshness are needed. Group ownership belongs to Apps; historical prototype records are evidence, not current ownership.
+When full L1 is selected, run `npm run verify` against the installed lockfile graph. [Canonical verification and compatibility](https://github.com/flancer32/pde-skill/blob/main/skills/pde-skill/references/implementation/verification-and-compatibility.md) owns L0–L4 and development Git policy. No sibling sources or remote-main freshness are needed. Group ownership belongs to Apps; historical prototype records are evidence, not current ownership.
 
 L1 includes all Wire suites, strict installed consumers using offline npm, types, topology, source ESM, context and packing. The public Node-only `./delivery/browser-assets` entry supplies a closed installed-source asset map; it is never browser reachable. Source ESM validation follows this package convention; strict declaration consumers check public types separately. The root validator currently produces false positives for builtin never/Error types and legacy ambient aliases; source checks are not a claim that root type-map validation passes.
 
@@ -458,3 +458,15 @@ and negative time fixtures, TIME_UNSAFE taxonomy and synchronous readonly/discri
 strict NodeNext declarations with and without exactOptionalPropertyTypes. The same
 consumer runs on current Node 24.x and PDE_WIRE_MIN_NODE=Node 24.0.0. Test fixtures never
 ship in the asserted artifact inventory. H/X/R gates remain in the conformance spec.
+
+## Local Fast and Scope Selection
+
+Select checks using the [canonical verification policy](https://github.com/flancer32/pde-skill/blob/main/skills/pde-skill/references/implementation/verification-and-compatibility.md); external standards follow the [modern-first strategy](https://github.com/flancer32/pde-skill/blob/main/skills/pde-skill/references/implementation/teqfw.md#modern-first-external-standards). After explicit locked installation, routine L0 is `npm run verify:fast`:
+
+```bash
+node --test --test-name-pattern='^fresh nonextractable key, independent Containers and complete Resource round trip$' test/integration/security.test.mjs
+```
+
+Real DI/Wire encoding, signing, verification and Resource round trip. This bounded check does not replace full L1 or cross-package qualification. Documentation-only edits use context/affected-reference validation and `git diff --check` without unrelated runtime suites. Deep behavior checks stay at their owner; signatures, authority, Grants, replay, durable state and uncertainty changes require their targeted negative/failure coverage.
+
+`npm run verify` retains the complete L1 suite. This package owns no App group command; select the relevant consuming App smoke for integration changes and targeted L3 only for cross-boundary risk. Report exact commands/results and omitted levels.

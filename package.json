@@ -38,7 +38,8 @@
     "check:platform": "teqfw-platform .",
     "check:esm": "teqfw-esm-validator src",
     "pack:check": "npm pack --dry-run --ignore-scripts",
-    "verify": "npm run test && npm run typecheck && npm run check:platform && npm run check:esm && npm run check:context && npm run pack:check"
+    "verify": "npm run test && npm run typecheck && npm run check:platform && npm run check:esm && npm run check:context && npm run pack:check",
+    "verify:fast": "node --test --test-name-pattern='^fresh nonextractable key, independent Containers and complete Resource round trip$' test/integration/security.test.mjs"
   },
   "devDependencies": {
     "@teqfw/di": "2.11.0",

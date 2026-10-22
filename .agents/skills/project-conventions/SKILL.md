@@ -40,7 +40,7 @@ description: Project-specific conventions. Use for every task in the @flancer32/
 
 ## Validation
 
-- Run `npm test` and `npm run typecheck` for implementation, tests, type declarations or compiler configuration changes.
+- Use the local fast path and targeted owner tests for implementation changes; add type checks for declaration/compiler changes and full L1 according to risk.
 - Run `teqfw-platform .` for source/unit-test topology changes; map `src/<path>.mjs` to `test/unit/<path>.test.mjs`, one production component per unit module. Declare exact exclusions with reasons; do not infer them.
 - Use `teqfw-esm-validator` and run `teqfw-esm-validator src` for source-module changes; exclude documentation, metadata and tests from this source-form check.
 - Use `adsm-ctx` and run `adsm-ctx validate` for cognitive-context changes. Keep durable verification specifications separate from run evidence.
@@ -58,3 +58,7 @@ description: Project-specific conventions. Use for every task in the @flancer32/
 - Every issue must name the project or projects expected to resolve it. These conventions do not authorize automatic issue creation or messages to others.
 - Notes: `project/flancer32/pde-wire/`.
 - When referring to a commit in another repository, use its full GitHub URL: `https://github.com/vendor/name/commit/<sha>`.
+
+## Standards and Check Selection
+
+Follow root standards/verification routing and [canonical verification policy](https://github.com/flancer32/pde-skill/blob/main/skills/pde-skill/references/implementation/verification-and-compatibility.md). Prefer latest stable standards; record older negotiated revisions as compatibility. Use the local fast path and changed-owner tests; add direct consumer and minimal successful integration checks for affected boundaries, expanding by risk. Keep all security and deep suites available; never imply omitted coverage passed.

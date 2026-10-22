@@ -188,3 +188,7 @@ These repository links also work from the published package; `ctx/` is not packa
 - [TeqFW integration](https://github.com/flancer32/pde-wire/blob/87b2c404623e2814dad61bc3685af73fb01cd3d8/ctx/docs/code/di.md).
 - [Testing and evidence boundaries](https://github.com/flancer32/pde-wire/blob/87b2c404623e2814dad61bc3685af73fb01cd3d8/ctx/docs/code/testing.md).
 - [Normative-source provenance](https://github.com/flancer32/pde-wire/blob/87b2c404623e2814dad61bc3685af73fb01cd3d8/ctx/docs/architecture/sources.md).
+
+### Selective verification
+
+`npm run verify:fast` exercises real DI/Wire encoding, signing, verification and Resource round trip. `npm run verify` remains full L1. Select integration and deep checks by the [canonical verification policy](https://github.com/flancer32/pde-skill/blob/main/skills/pde-skill/references/implementation/verification-and-compatibility.md); see [local commands and limits](ctx/docs/code/testing.md). Standards follow the [modern-first strategy](https://github.com/flancer32/pde-skill/blob/main/skills/pde-skill/references/implementation/teqfw.md#modern-first-external-standards).
