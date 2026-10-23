@@ -1,35 +1,11 @@
-# Root Level
+# pde-wire
 
-## Purpose
+Follow the workspace work budget when available. A task may span multiple PDE repositories: change affected contracts and consumers, verify their integration, and keep Git histories separate. Do not expand into unrelated repositories.
 
-Root-level working rules for the PDE Wire repository (`@flancer32/pde-wire`).
+For code or design work, read `ctx/AGENTS.md` and task-relevant project context once; use `.agents/skills/project-conventions/SKILL.md` when present. Read navigation files only when needed. Canonical PDE meaning belongs to `pde-skill/skills/pde-skill/`; local behavior belongs to this repository's context. A Git-only task needs no product-context scan or tests.
 
-## Project Context
+Communicate in Russian; write code, comments, documentation, identifiers, and commits in English. Preserve local work and use safe fast-forwards. Explain added production dependencies. Commit and push only when authorized; publication needs separate authorization. Run `gh` with `sandbox_permissions: "require_escalated"`; never inspect credentials.
 
-- Read `.agents/skills/project-conventions/SKILL.md` before working on this project.
-- `src/` contains implementation modules; `test/` contains tests.
-- `ctx/` is reserved for project cognitive context. Consult its instructions and documentation when available before making product decisions.
-- If `ctx/` is mounted as a separate repository, keep its changes and Git operations separate from this repository.
+Select checks by changed responsibility and risk using `pde-skill/skills/pde-skill/references/implementation/verification-and-compatibility.md`. Capture deterministic output and inspect logs on failure. Local checks: `npm run verify:fast` (L0), `npm run verify` (L1); see `ctx/docs/code/testing.md` for deeper checks. Report commands, results, omitted coverage, and material risks.
 
-## Working Rules
-
-- Communicate with the developer in Russian.
-- Write source code, comments, documentation, commit messages, and identifiers in English.
-- Inspect relevant context and existing conventions before modifying files.
-- Preserve the current architecture and terminology unless explicitly instructed otherwise.
-- Explain the need before adding production dependencies.
-- Run relevant tests and type checks after changes; report changes, verification, and remaining risks.
-- Do not commit or push unless explicitly requested.
-
-## Root File Protection
-
-Do not modify this file, `.gitignore`, or `README.md` unless explicitly instructed by the human.
-
-## GitHub CLI
-
-- Run every `gh` command with `sandbox_permissions: "require_escalated"`; credentials are stored in the OS keyring.
-- Do not read, print, export, or replace tokens. Use `gh` for GitHub API operations.
-
-## Standards and Verification
-
-Follow the [modern-first strategy](https://github.com/flancer32/pde-skill/blob/main/skills/pde-skill/references/implementation/teqfw.md#modern-first-external-standards) (latest stable specifications; older clients are compatibility) and [canonical verification policy](https://github.com/flancer32/pde-skill/blob/main/skills/pde-skill/references/implementation/verification-and-compatibility.md) (L0–L4, scope and risk). Use meaningful fast checks routinely, deep tests at the changed responsibility, and minimum successful-path integration for relevant package changes. Preserve security invariants and every existing deep suite. Report actual commands, results and omitted coverage; documentation validation is not runtime qualification. Local commands: `npm run verify:fast` (L0), `npm run verify` (full L1); see `ctx/docs/code/testing.md` for scope and group ownership.
+Project boundary: If `ctx/` is a separate repository, keep its Git operations separate. Do not modify `.gitignore` or `README.md` without explicit authorization.
