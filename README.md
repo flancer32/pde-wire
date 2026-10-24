@@ -24,7 +24,7 @@ npm runtime API.
 
 | Layer | Supported kinds |
 | --- | --- |
-| Communication: Channel | `channel.hello`, `channel.ready`, `channel.identity.query`, `channel.identity` |
+| Communication: Channel | `channel.hello`, `channel.ready`, `channel.identity.query`, `channel.identity`, `channel.key` |
 | Communication: Office | `office.connected`, `office.attach`, `office.attached`, `office.registry.query`, `office.registry`, `office.signout`, `office.signedout` |
 | Communication: Transit/preparation | `gate.transit`, `office.transit`, `channel.transit`, `gate.prepare`, `office.prepared`, `gate.prepared` |
 | Communication: Evidence/admin | `office.not-forwarded`, `office.observation`, `communication.unsupported`, `admin.request`, `admin.evidence` |
@@ -191,4 +191,4 @@ These repository links also work from the published package; `ctx/` is not packa
 
 ### Selective verification
 
-`npm run verify:fast` exercises real DI/Wire encoding, signing, verification and Resource round trip. `npm run verify` remains full L1. Select integration and deep checks by the [canonical verification policy](https://github.com/flancer32/pde-skill/blob/main/skills/pde-skill/references/implementation/verification-and-compatibility.md); see [local commands and limits](ctx/docs/code/testing.md). Standards follow the [modern-first strategy](https://github.com/flancer32/pde-skill/blob/main/skills/pde-skill/references/implementation/teqfw.md#modern-first-external-standards).
+`npm run verify:fast` exercises real DI/Wire encoding, signing, verification and Resource round trip. `npm run verify` remains full L1. Select integration and deep checks by the [canonical verification policy](https://github.com/flancer32/pde-skill/blob/main/skills/pde-skill/references/implementation/verification-and-compatibility.md); see [local commands and limits](https://github.com/flancer32/pde-wire/blob/main/ctx/docs/code/testing.md). Standards follow the [modern-first strategy](https://github.com/flancer32/pde-skill/blob/main/skills/pde-skill/references/implementation/teqfw.md#modern-first-external-standards).

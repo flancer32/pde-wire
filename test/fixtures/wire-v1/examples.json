@@ -266,6 +266,14 @@
     "query": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
     "desk": "11111111-1111-4111-8111-111111111111"
   },
+  "channel.key": {
+    "kind": "channel.key",
+    "cv": 1,
+    "channel": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "query": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "desk": "11111111-1111-4111-8111-111111111111",
+    "deskPublicKey": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
   "gate.transit": {
     "kind": "gate.transit",
     "cv": 1,

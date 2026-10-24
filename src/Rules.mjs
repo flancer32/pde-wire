@@ -287,6 +287,7 @@ const COMMUNICATION_PATHS = Object.freeze({
     'channel.ready': ['frame/message/desk/office'],
     'channel.identity.query': ['frame/message/office/desk'],
     'channel.identity': ['frame/message/desk/office'],
+    'channel.key': ['frame/message/desk/office'],
     'gate.transit': ['http/sse/gate/office'],
     'office.transit': ['http/post/office/gate'],
     'channel.transit': ['frame/message/office/desk', 'frame/message/desk/office'],
@@ -381,14 +382,14 @@ export function checkCommunicationContext(input) {
     }
     if (['office.registry.query', 'office.registry', 'admin.request', 'admin.evidence'].includes(kind)) match(field(message, 'account'), c.account);
     if (['gate.transit', 'office.transit', 'channel.transit', 'gate.prepare', 'office.prepared', 'gate.prepared',
-        'admin.request', 'admin.evidence', 'channel.identity'].includes(kind)) match(field(message, 'desk'), c.desk);
+        'admin.request', 'admin.evidence', 'channel.identity', 'channel.key'].includes(kind)) match(field(message, 'desk'), c.desk);
     if (['office.attach', 'office.attached', 'office.signout', 'office.signedout', 'office.transit', 'office.prepared',
         'office.not-forwarded', 'office.observation'].includes(kind)) match(field(message, 'connection'), c.connection);
     if (kind.startsWith('channel.')) match(field(message, 'channel'), c.channel);
     /** @type {Array<string>} */
     let names = [];
     if (['office.attach', 'office.attached', 'office.registry.query', 'office.registry', 'office.signout', 'office.signedout'].includes(kind)) names = ['request'];
-    if (kind === 'channel.identity.query' || kind === 'channel.identity') names = ['query'];
+    if (kind === 'channel.identity.query' || kind === 'channel.identity' || kind === 'channel.key') names = ['query'];
     if (kind === 'office.observation') names = ['invocation'];
     if (kind === 'communication.unsupported') names = ['layer'];
     const preparation = ['gate.prepare', 'office.prepared', 'gate.prepared'].includes(kind);

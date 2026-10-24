@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 export const examples = JSON.parse(await fs.readFile(new URL('./fixtures/wire-v1/examples.json', import.meta.url), 'utf8'));
-export const channelKinds = ['channel.hello', 'channel.ready', 'channel.identity.query', 'channel.identity'];
+export const channelKinds = ['channel.hello', 'channel.ready', 'channel.identity.query', 'channel.identity', 'channel.key'];
 export const officeKinds = ['office.connected', 'office.attach', 'office.attached', 'office.registry.query',
     'office.registry', 'office.signout', 'office.signedout'];
 export const transitKinds = ['gate.transit', 'office.transit', 'channel.transit'];

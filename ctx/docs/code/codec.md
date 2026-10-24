@@ -17,7 +17,7 @@ encodeLogical({message, limits}); // -> Uint8Array
 checkDefinition({definition, limits}); // -> DefinitionCheck; see definition.md
 ```
 
-Communication supports `cv:1` and the following twenty-two closed objects.
+Communication supports `cv:1` and the following twenty-three closed objects.
 Logical support is the complete twelve-kind profile, beginning with [session and trust](#logical-session-and-trust-subset).
 
 | Kind / normative $defs entry | Exact required own fields |
@@ -26,6 +26,7 @@ Logical support is the complete twelve-kind profile, beginning with [session and
 | channel.ready | kind, cv, channel |
 | channel.identity.query | kind, cv, channel, query |
 | channel.identity | kind, cv, channel, query, desk |
+| channel.key | kind, cv, channel, query, desk, deskPublicKey |
 | office.connected | kind, cv, connection |
 | office.attach / office.attached | kind, cv, connection, request, account, office |
 | office.registry.query | kind, cv, request, account |
@@ -43,7 +44,7 @@ Logical support is the complete twelve-kind profile, beginning with [session and
 | admin.request | kind, cv, action, account, desk, expectedAuthorization, operation; targetOffice only for reassociate; grants only for set-grants |
 | admin.evidence | kind, cv, action, account, desk, authorization, endpoint, operation, result, reason |
 
-This completes structural validation of the normative 22-kind cv:1 CommunicationMessage union. It cannot establish
+This completes structural validation of the normative 23-kind cv:1 CommunicationMessage union. It cannot establish
 complete cv:1 interoperability for a Gate, Office or Desk. No other kind is partly
 handled, forwarded, repaired or automatically answered. Structural validation
 establishes no channel readiness, identity, trust, authorization or delivery.
@@ -53,7 +54,7 @@ S3 Security implements JCS derivations; S4/S5 Rules implement replay arithmetic 
 ## Shape, Scalars and Data
 
 Internal/Communication exposes fixed private checks shared through DI by both
-Codec producers. Its correspondence test checks all twenty-two complete schema entries, Route and MountView,
+Codec producers. Its correspondence test checks all twenty-three complete schema entries, Route and MountView,
 required/property lists, additionalProperties:false and scalar references against
 [the exact reviewed source](../architecture/sources.md#codec-artifact-snapshot).
 Communication checks use no schema compiler or Ajv. Definition qualification uses a separate injected fixed meta-validator; no generic registry or second schema language exists.
@@ -137,9 +138,9 @@ Composition Roots resolve these products; no application-owned Preprocessor is n
 Singleton returns one callable per Container, Transient ($$) returns fresh callables,
 and Direct selected exports are producers, not decoders/encoders.
 
-Root types.d.ts remains canonical and type-only. It preserves the exact four-kind
+Root types.d.ts remains canonical and type-only. It preserves the exact five-kind
 ChannelCommunicationMessage union, adds seven Office interfaces/OfficeCommunicationMessage,
-MountView, Code/Origin aliases and the exact twenty-two-kind SupportedCommunicationMessage.
+MountView, Code/Origin aliases and the exact twenty-three-kind SupportedCommunicationMessage.
 The original seven-kind OfficeCommunicationMessage also remains valid and unchanged.
 New GateTransit/OfficeTransit/ChannelTransit/GatePrepare/GatePrepared interfaces and
 status-discriminated OfficePrepared expose Route, JWS and Millis. OfficePrepared
@@ -241,7 +242,7 @@ or reason gets a cheap remaining-byte check, well-formed Unicode validation and
 incremental escaped UTF-8 accounting, without normalization or a universal ceiling.
 
 Public OfficeNotForwarded/OfficeObservation/CommunicationUnsupported/AdminRequest/
-AdminEvidence types extend SupportedCommunicationMessage to exactly twenty-two kinds.
+AdminEvidence types extend SupportedCommunicationMessage to exactly twenty-three kinds.
 AdminRequest is operation-discriminated; AdminEvidence pairs endpoint and operation;
 supported is readonly [1], Grants and Route members are readonly. Existing channel
 and Office unions, producer signatures and DI identifiers remain unchanged.

@@ -48,7 +48,7 @@ assert.equal(codec.decodeCommunication, await container.get('Pde_Wire_Codec__dec
 assert.equal(codec.encodeCommunication, await container.get('Pde_Wire_Codec__encodeCommunication'));
 assert.deepEqual(Object.keys(codec).sort(), ['__deps__', 'checkDefinition', 'decodeCommunication', 'decodeLogical', 'encodeCommunication', 'encodeLogical']);
 const examples = JSON.parse(await fs.readFile('examples.json', 'utf8'));
-for (const kind of ['channel.hello', 'channel.ready', 'channel.identity.query', 'channel.identity',
+for (const kind of ['channel.hello', 'channel.ready', 'channel.identity.query', 'channel.identity', 'channel.key',
     'office.connected', 'office.attach', 'office.attached', 'office.registry.query', 'office.registry',
     'office.signout', 'office.signedout', 'gate.transit', 'office.transit', 'channel.transit',
     'gate.prepare', 'office.prepared', 'gate.prepared', 'office.not-forwarded',
@@ -209,7 +209,7 @@ for (const message of [
     assert.throws(() => encode({message, limits}), {code: 'MALFORMED'});
     assert.throws(() => decode({bytes: new TextEncoder().encode(JSON.stringify(message)), limits}), {code: 'MALFORMED'});
 }
-console.log('Installed complete 22-kind communication consumer passed');
+console.log('Installed complete 23-kind communication consumer passed');
 const hint = JSON.stringify(examples['communication.unsupported']);
 assert.throws(() => decode({bytes: new TextEncoder().encode(hint.replace('[1]', '[1.00000000000000001]')), limits}), {code: 'MALFORMED'});
 assert.deepEqual(raw.parse({bytes: new TextEncoder().encode('[-1,1.5]'), limits}, ['']), [-1, 1.5]);

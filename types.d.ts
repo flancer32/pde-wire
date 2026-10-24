@@ -30,8 +30,12 @@ export interface ChannelIdentityQuery {
 export interface ChannelIdentity {
     readonly kind: 'channel.identity'; readonly cv: 1; readonly channel: Digest; readonly query: Digest; readonly desk: UUID;
 }
-/** Only the four implemented channel kinds, not the full CommunicationMessage schema. */
-export type ChannelCommunicationMessage = ChannelHello | ChannelReady | ChannelIdentityQuery | ChannelIdentity;
+/** Untrusted key proposal, bound to the discovered installation and current channel query. */
+export interface ChannelKey {
+    readonly kind: 'channel.key'; readonly cv: 1; readonly channel: Digest; readonly query: Digest;
+    readonly desk: UUID; readonly deskPublicKey: Digest;
+}
+export type ChannelCommunicationMessage = ChannelHello | ChannelReady | ChannelIdentityQuery | ChannelIdentity | ChannelKey;
 export interface MountView {
     readonly desk: UUID;
     readonly origin: Origin;
@@ -495,7 +499,7 @@ export interface FrozenPreparation {
 export type CommunicationExpected<K extends CommunicationKind> =
     K extends 'office.connected' | 'channel.hello' | 'channel.ready' | 'channel.transit' | 'gate.transit' | 'office.transit' ? Readonly<Record<string, never>> :
     K extends 'office.attach' | 'office.attached' | 'office.registry.query' | 'office.registry' | 'office.signout' | 'office.signedout' ? Readonly<{request: Digest}> :
-    K extends 'channel.identity.query' | 'channel.identity' ? Readonly<{query: Digest}> :
+    K extends 'channel.identity.query' | 'channel.identity' | 'channel.key' ? Readonly<{query: Digest}> :
     K extends 'gate.prepare' ? FrozenPreparation :
     K extends 'office.prepared' ? FrozenPreparation :
     K extends 'gate.prepared' ? FrozenPreparation & Readonly<{post: 'office.prepared'; status: 'ready'; session: Digest}> :
@@ -526,6 +530,7 @@ export type FrameCommunicationContext = FrameFacts & (
     (Readonly<{endpoint: 'office'; peer: 'desk'; phase: 'opening'}> & CommunicationHandler<'channel.ready'>) |
     (Readonly<{endpoint: 'desk'; peer: 'office'; phase: 'ready' | 'identified'}> & CommunicationHandler<'channel.identity.query'>) |
     (Readonly<{endpoint: 'office'; peer: 'desk'; phase: 'ready' | 'identified'}> & CommunicationHandler<'channel.identity'>) |
+    (Readonly<{endpoint: 'office'; peer: 'desk'; phase: 'identified'}> & CommunicationHandler<'channel.key'>) |
     ((Readonly<{endpoint: 'desk'; peer: 'office'}> | Readonly<{endpoint: 'office'; peer: 'desk'}>) & Readonly<{phase: 'identified'}> & CommunicationHandler<'channel.transit'>) |
     (Readonly<{endpoint: 'desk'; peer: 'office'; phase: 'identified'}> & CommunicationHandler<'admin.request'>) |
     (Readonly<{endpoint: 'office'; peer: 'desk'; phase: 'identified'}> & CommunicationHandler<'admin.evidence'>) |

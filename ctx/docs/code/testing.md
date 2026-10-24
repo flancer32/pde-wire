@@ -64,7 +64,7 @@ The package test packs the actual artifact, asserts its exact file inventory,
 installs that tarball plus TeqFW DI 2.11.0 into a new temporary host, copies only the
 shared test Composition Root/consumer entries and normative examples, then resolves installed Raw and both Codec producer products. Public codec imports are compared to DI Direct identities; products are exercised through real DI.
 It verifies real positive/negative behavior, immutable extension data, no symlink,
-private-subpath rejection and absence of fake public capabilities. Root JsonValue, exact four-kind channel and seven-kind Office unions, combined twenty-two-kind
+private-subpath rejection and absence of fake public capabilities. Root JsonValue, exact five-kind channel and seven-kind Office unions, combined twenty-three-kind
 SupportedCommunicationMessage, readonly MountView/limits/error vocabulary and distinct Codec producer/product
 types plus public codec imports compile under strict NodeNext, allowJs/checkJs false, skipLibCheck false and
 no ambient types. The compiler executable belongs to development tools; its input
@@ -81,7 +81,7 @@ The following paragraph records the historical structural foundation scope. Curr
 Crypto and signed Security coverage is specified in the S1/S2 sections below.
 
 [Raw](raw.md) implements lexical/encoding portions of W01/W03/W04 only. Unsigned
-fixtures do not establish validly signed W03 rejection. The twenty-two-kind [Codec](codec.md) adds complete selected closed shapes, independent cv dispatch, canonical Digest pad bits/UUIDs/Code/Origin, nested closed MountViews, no-accessor serialization, round trips and exact output ceilings. All 64 final Digest sextets, every schema-permitted UUID version/variant nibble and explicit v1/v4/v7 real round trips are covered. At that historical Codec baseline, Logical schema, Compact verification, Crypto, JCS and replay calculations were future work; the accepted increments below now cover their package scope. Actual host effects remain unproven. The [conformance specification](../verification/product/wire-conformance.md)
+fixtures do not establish validly signed W03 rejection. The twenty-three-kind [Codec](codec.md) adds complete selected closed shapes, independent cv dispatch, canonical Digest pad bits/UUIDs/Code/Origin, nested closed MountViews, no-accessor serialization, round trips and exact output ceilings. All 64 final Digest sextets, every schema-permitted UUID version/variant nibble and explicit v1/v4/v7 real round trips are covered. At that historical Codec baseline, Logical schema, Compact verification, Crypto, JCS and replay calculations were future work; the accepted increments below now cover their package scope. Actual host effects remain unproven. The [conformance specification](../verification/product/wire-conformance.md)
 owns the complete allocation; successful package tests do not establish full Wire
 conformance, browser interoperability, production clock quality or host authority.
 Actual run evidence belongs under ctx/agent, separate from this durable specification.
@@ -89,7 +89,7 @@ Actual run evidence belongs under ctx/agent, separate from this durable specific
 
 ## Office Registry Coverage
 
-Both directions cover every added kind and all twenty-two normative examples through
+Both directions cover every added kind and all twenty-three normative examples through
 real DI. MountView matrices include empty/one/multiple entries, duplicate entries
 and array order, IPv6/nondefault ports, exact Code lengths, missing/extra/hidden/
 symbol fields, getters/hooks, holes and prototype-pollution attempts. No authority
@@ -98,7 +98,7 @@ counting plus Raw checks exact byte/depth/token boundaries for nested output.
 Schema-driven integration reads committed $defs and recursively exercises required
 fields, scalar references and closed objects; URL canonicality and Digest pad bits
 are additional normative prose checks. Existing artifact hashes remain asserted.
-The packed consumer exercises all twenty-two kinds, a nonempty ordered Registry with
+The packed consumer exercises all twenty-three kinds, a nonempty ordered Registry with
 duplicates, exact nested ceilings, private-path restrictions and NodeNext kind
 narrowing after decoder-union widening, on the current runtime and optional floor.
 
@@ -119,7 +119,7 @@ Raw decoding qualify exact byte/depth/token ceilings in both directions.
 The test-only committed-schema evaluator supports the actual enum/anyOf/allOf/
 if/then/else/not, integer range and nested Route keywords in this slice; it is not
 a production schema engine. Tests assert source identity/path/destination/hash/license.
-Strict installed NodeNext tests cover all twenty-two kinds, kind/status narrowing,
+Strict installed NodeNext tests cover all twenty-three kinds, kind/status narrowing,
 readonly Route, required/closed fields and all five final kinds, with conditional administrative types and readonly arrays. One Composition
 Root remains; no browser, network relay, session establishment or execution is tested
 or claimed by DTO success.
@@ -127,16 +127,16 @@ or claimed by DTO success.
 
 ## Complete Communication Coverage
 
-All twenty-two exact normative examples and final operation/endpoint/result/certainty
+All twenty-three exact normative examples and final operation/endpoint/result/certainty
 variants run through real Raw/Codec DI and exact independent lexical resource limits.
 Final tests cover every admin.request conditional combination, forbidden fields,
 empty/single/multiple ordered Grants, uniqueItems, Code boundaries, exactly [1],
 array holes/properties/descriptors/hooks/prototypes, Unicode and escaped text,
 Route equality, immutable detachment, nonmutation and bounded secret-free errors.
-The test-only schema evaluator reads all twenty-two committed oneOf entries and
+The test-only schema evaluator reads all twenty-three committed oneOf entries and
 handles structural const-array equality, uniqueItems, items and conditional keywords.
 Prose-only canonical Digest pad bits and endpoint ownership are asserted separately.
-Packed consumer executes all twenty-two kinds without sibling sources or runtime
+Packed consumer executes all twenty-three kinds without sibling sources or runtime
 normative reads; strict independent NodeNext checks conditional fields, enum values,
 readonly arrays/Route and exact supported tuple. No production schema engine is added.
 These tests qualify structural communication, with host effects and full Wire

@@ -220,7 +220,7 @@ test('source manifest pins exact full schemas/examples with exact source provena
     const manifest = JSON.parse(await fs.readFile(new URL('../../resources/wire-v1/source.json', import.meta.url), 'utf8'));
     for (const name of ['schemas.json', 'examples.json']) {
         const entry = manifest.find(e => e.path.endsWith('/' + name));
-        assert.equal(entry.commit, '5f7dc8d51309eee92310883ad39f1bf4b96e566d');
+        assert.equal(entry.commit, '13b4828c0046b2cc329f8e0c0c2355f52bdbf374');
         const data = await fs.readFile(new URL('../../' + entry.destination, import.meta.url));
         assert.equal(createHash('sha256').update(data).digest('hex'), entry.sha256);
     }

@@ -21,6 +21,7 @@ const channels: ChannelCommunicationMessage[] = [
     {kind: 'channel.ready', cv: 1, channel: 'A'.repeat(43)},
     {kind: 'channel.identity.query', cv: 1, channel: 'A'.repeat(43), query: 'A'.repeat(43)},
     {kind: 'channel.identity', cv: 1, channel: 'A'.repeat(43), query: 'A'.repeat(43), desk: '11111111-1111-4111-8111-111111111111'},
+    {kind: 'channel.key', cv: 1, channel: 'A'.repeat(43), query: 'A'.repeat(43), desk: '11111111-1111-4111-8111-111111111111', deskPublicKey: 'A'.repeat(43)},
 ];
 const digest: Digest = 'A'.repeat(43);
 const uuid: UUID = 'abcdef01-abcd-7abc-8abc-0123456789ab';
@@ -139,14 +140,14 @@ encode({message: {kind: 'gate.prepare', cv: 1, account: uuid, office: uuid, desk
 type Remaining = 'office.not-forwarded' | 'office.observation' | 'communication.unsupported' | 'admin.request' | 'admin.evidence';
 type AssertNever<T extends never> = T;
 type AllFinalKinds = AssertNever<Exclude<Remaining, SupportedCommunicationMessage['kind']>>;
-type ExpectedKinds = 'channel.hello' | 'channel.ready' | 'channel.identity.query' | 'channel.identity' |
+type ExpectedKinds = 'channel.hello' | 'channel.ready' | 'channel.identity.query' | 'channel.identity' | 'channel.key' |
     'office.connected' | 'office.attach' | 'office.attached' | 'office.registry.query' | 'office.registry' |
     'office.signout' | 'office.signedout' | 'gate.transit' | 'office.transit' | 'channel.transit' |
     'gate.prepare' | 'office.prepared' | 'gate.prepared' | Remaining;
 type NoMissingKinds = AssertNever<Exclude<ExpectedKinds, SupportedCommunicationMessage['kind']>>;
 type NoExtraKinds = AssertNever<Exclude<SupportedCommunicationMessage['kind'], ExpectedKinds>>;
 type ExactChannelKinds = AssertNever<Exclude<ChannelCommunicationMessage['kind'],
-    'channel.hello' | 'channel.ready' | 'channel.identity.query' | 'channel.identity'>>;
+    'channel.hello' | 'channel.ready' | 'channel.identity.query' | 'channel.identity' | 'channel.key'>>;
 type ExactOfficeKinds = AssertNever<Exclude<OfficeCommunicationMessage['kind'],
     'office.connected' | 'office.attach' | 'office.attached' | 'office.registry.query' | 'office.registry' |
     'office.signout' | 'office.signedout'>>;

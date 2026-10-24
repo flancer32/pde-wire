@@ -14,6 +14,7 @@ const routes = {
     'channel.ready': ['frame', 'message', 'desk', 'office'],
     'channel.identity.query': ['frame', 'message', 'office', 'desk'],
     'channel.identity': ['frame', 'message', 'desk', 'office'],
+    'channel.key': ['frame', 'message', 'desk', 'office'],
     'gate.transit': ['http', 'sse', 'gate', 'office'],
     'office.transit': ['http', 'post', 'office', 'gate'],
     'channel.transit': ['frame', 'message', 'desk', 'office'],
@@ -33,7 +34,7 @@ export function communicationCases(examples) {
         const {account, office, desk} = preparation;
         const expected = {};
         if (['office.attach', 'office.attached', 'office.registry.query', 'office.registry', 'office.signout', 'office.signedout'].includes(kind)) expected.request = connection;
-        if (kind === 'channel.identity.query' || kind === 'channel.identity') expected.query = connection;
+        if (kind === 'channel.identity.query' || kind === 'channel.identity' || kind === 'channel.key') expected.query = connection;
         if (['gate.prepare', 'office.prepared', 'gate.prepared'].includes(kind)) {
             for (const name of ['invocation', 'route', 'authorization', 'startMs', 'timeoutMs']) expected[name] = structuredClone(preparation[name]);
             if (kind === 'gate.prepared') Object.assign(expected, {post: 'office.prepared', status: 'ready', session: connection});

@@ -1477,6 +1477,38 @@
       ],
       "additionalProperties": false
     },
+    "channel.key": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "channel.key"
+        },
+        "cv": {
+          "const": 1
+        },
+        "channel": {
+          "$ref": "#/$defs/Digest"
+        },
+        "query": {
+          "$ref": "#/$defs/Digest"
+        },
+        "desk": {
+          "$ref": "#/$defs/UUID"
+        },
+        "deskPublicKey": {
+          "$ref": "#/$defs/Digest"
+        }
+      },
+      "required": [
+        "kind",
+        "cv",
+        "channel",
+        "query",
+        "desk",
+        "deskPublicKey"
+      ],
+      "additionalProperties": false
+    },
     "gate.transit": {
       "type": "object",
       "properties": {
@@ -2117,6 +2149,9 @@
         },
         {
           "$ref": "#/$defs/channel.identity"
+        },
+        {
+          "$ref": "#/$defs/channel.key"
         },
         {
           "$ref": "#/$defs/gate.transit"

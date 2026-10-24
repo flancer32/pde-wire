@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * @namespace Pde_Wire_Internal_Communication
- * @description Fixed twenty-two-kind communication shapes derived from the reviewed Wire v1 schemas.
+ * @description Fixed communication shapes derived from the reviewed Wire v1 schemas.
  */
 
 /** @param {Pde_Wire_FailureCode} code @returns {never} */
@@ -56,7 +56,7 @@ const scalar = function (key, value) {
     }
     if (key === 'session' && value === null) return;
     if (typeof value !== 'string') fail('MALFORMED');
-    if (['channel', 'query', 'connection', 'request', 'authorization', 'attempt', 'session',
+    if (['channel', 'query', 'deskPublicKey', 'connection', 'request', 'authorization', 'attempt', 'session',
         'requestHash', 'action', 'expectedAuthorization'].includes(key)) {
         // 256 bits: the final sextet's low two bits must be zero.
         if (value.length !== 43 || !/^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/.test(value)) fail('MALFORMED');
@@ -130,6 +130,7 @@ export function validate(message, limits) {
         case 'channel.ready': fields = ['kind', 'cv', 'channel']; break;
         case 'channel.identity.query': fields = ['kind', 'cv', 'channel', 'query']; break;
         case 'channel.identity': fields = ['kind', 'cv', 'channel', 'query', 'desk']; break;
+        case 'channel.key': fields = ['kind', 'cv', 'channel', 'query', 'desk', 'deskPublicKey']; break;
         case 'office.connected': fields = ['kind', 'cv', 'connection']; break;
         case 'office.attach':
         case 'office.attached': fields = ['kind', 'cv', 'connection', 'request', 'account', 'office']; break;

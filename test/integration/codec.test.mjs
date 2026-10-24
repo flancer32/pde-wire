@@ -139,7 +139,7 @@ test('exact vendored schema/examples hashes and explicit fixed-validator schema 
     for (const entry of manifest) {
         const data = await fs.readFile(new URL('../../' + entry.destination, import.meta.url));
         assert.equal(createHash('sha256').update(data).digest('hex'), entry.sha256);
-        assert.equal(entry.commit, '5f7dc8d51309eee92310883ad39f1bf4b96e566d');
+        assert.ok(['5f7dc8d51309eee92310883ad39f1bf4b96e566d', '13b4828c0046b2cc329f8e0c0c2355f52bdbf374'].includes(entry.commit));
         assert.equal(entry.license, 'Apache-2.0');
         assert.equal(entry.repository, 'https://github.com/flancer32/pde-skill');
         assert.equal(entry.path, 'skills/pde-skill/references/protocols/wire-v1/' +
@@ -158,7 +158,7 @@ test('exact vendored schema/examples hashes and explicit fixed-validator schema 
         assert.deepEqual(JSON.parse(JSON.stringify(decode({bytes: encode({message: sample, limits}), limits}))), sample);
     }
     const allKinds = schema.$defs.CommunicationMessage.oneOf.map(entry => entry.$ref.slice('#/$defs/'.length));
-    assert.equal(allKinds.length, 22);
+    assert.equal(allKinds.length, 23);
     const unsupported = allKinds.filter(kind => !kinds.includes(kind));
     assert.equal(unsupported.length, 0);
     assert.deepEqual([...allKinds].sort(), [...kinds].sort());
@@ -234,7 +234,7 @@ test('real nested Registry rejects JSON mutations and unsafe outbound representa
     const duplicate = JSON.stringify(registry([mount])).replace('"desk":', '"desk":"' + mount.desk + '","\\u0064esk":');
     assert.throws(() => decode({bytes: bytes(duplicate), limits}), {code: 'MALFORMED'});
 });
-test('committed normative schemas drive recursive positive and negative correspondence for all twenty-two kinds', async () => {
+test('committed normative schemas drive recursive positive and negative correspondence for all twenty-three kinds', async () => {
     const schema = JSON.parse(await fs.readFile(new URL('../../resources/wire-v1/schemas.json', import.meta.url), 'utf8'));
     const {decode, encode} = await setup();
     // Test-only evaluator of the exact keywords used by this finite schema slice.
@@ -452,7 +452,7 @@ test('exact wire Millis tokens cannot be rounded into valid integers at the Raw/
     assert.throws(() => decode({bytes: bytes(escaped), limits}), {code: 'MALFORMED'});
 });
 
-test('version constants reject fractional tokens before rounding in all twenty-two kinds', async () => {
+test('version constants reject fractional tokens before rounding in all twenty-three kinds', async () => {
     const {decode} = await setup();
     for (const kind of kinds) {
         const text = JSON.stringify(examples[kind]);
