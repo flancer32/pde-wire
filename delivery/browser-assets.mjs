@@ -1,9 +1,9 @@
 import {readdir, readFile} from 'node:fs/promises';
-export async function wireAssets() {
+export async function wireAssetFiles() {
     const assets = new Map();
     const root = new URL('../src/', import.meta.url);
     for (const name of ['Codec.mjs', 'Security.mjs', 'Rules.mjs', 'Runtime/WebCrypto.mjs', 'Internal/Raw.mjs', 'Internal/Communication.mjs', 'Internal/Logical.mjs', 'Internal/Json.mjs'])
-        assets.set('/vendor/' + name, {body: await readFile(new URL(name, root)), type: 'text/javascript; charset=utf-8'});
+        assets.set('/vendor/' + name, new URL(name, root));
     // Fixed installed dependency roots, served unchanged; never resolve a request path on disk.
     const roots = [
         ['/vendor/jose/', new URL('./', import.meta.resolve('jose'))],
@@ -15,11 +15,17 @@ export async function wireAssets() {
             if (entry.isDirectory() && !['src', 'node_modules'].includes(entry.name))
                 await collect(prefix + entry.name + '/', new URL(entry.name + '/', directory));
             else if (entry.isFile() && entry.name.endsWith('.js')) assets.set(prefix + entry.name,
-                {body: await readFile(new URL(entry.name, directory)), type: 'text/javascript; charset=utf-8'});
+                new URL(entry.name, directory));
         }
     };
     for (const [prefix, directory] of roots) await collect(prefix, directory);
-    assets.set('/vendor/canonicalize.js', {body: await readFile(new URL(import.meta.resolve('canonicalize'))),
-        type: 'text/javascript; charset=utf-8'});
+    assets.set('/vendor/canonicalize.js', new URL(import.meta.resolve('canonicalize')));
+    return assets;
+}
+
+export async function wireAssets() {
+    const assets = new Map();
+    for (const [url, file] of await wireAssetFiles())
+        assets.set(url, {body: await readFile(file), type: 'text/javascript; charset=utf-8'});
     return assets;
 }
