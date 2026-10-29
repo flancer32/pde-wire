@@ -88,13 +88,18 @@ export interface ChannelTransit {
     readonly kind: 'channel.transit'; readonly cv: 1; readonly channel: Digest;
     readonly account: UUID; readonly office: UUID; readonly desk: UUID; readonly jws: JWS;
 }
-export interface GatePrepare {
-    readonly kind: 'gate.prepare'; readonly cv: 1; readonly account: UUID; readonly office: UUID;
+interface GatePrepareBase {
+    readonly kind: 'gate.prepare'; readonly account: UUID; readonly office: UUID;
     readonly desk: UUID; readonly invocation: UUID; readonly route: Route; readonly authorization: Digest;
-    readonly startMs: Millis; readonly timeoutMs: Millis;
+}
+export type GatePrepare = GatePrepareBase & ({readonly cv: 1; readonly startMs: Millis; readonly timeoutMs: Millis} |
+    {readonly cv: 2; readonly active: readonly UUID[]; readonly startMs?: never; readonly timeoutMs?: never});
+export interface GatePrepareCancel {
+    readonly kind: 'gate.prepare.cancel'; readonly cv: 2; readonly connection: Digest;
+    readonly account: UUID; readonly office: UUID; readonly desk: UUID; readonly invocation: UUID;
 }
 interface OfficePreparedBase {
-    readonly kind: 'office.prepared'; readonly cv: 1; readonly connection: Digest;
+    readonly kind: 'office.prepared'; readonly cv: 1 | 2; readonly connection: Digest;
     readonly account: UUID; readonly office: UUID; readonly desk: UUID; readonly invocation: UUID;
     readonly route: Route; readonly authorization: Digest;
 }
@@ -102,11 +107,12 @@ export type OfficePrepared = OfficePreparedBase & (
     {readonly status: 'ready'; readonly session: Digest | null; readonly reason?: never} |
     {readonly status: 'failed'; readonly session: null; readonly reason: string}
 );
-export interface GatePrepared {
-    readonly kind: 'gate.prepared'; readonly cv: 1; readonly account: UUID; readonly office: UUID;
+interface GatePreparedBase {
+    readonly kind: 'gate.prepared'; readonly account: UUID; readonly office: UUID;
     readonly desk: UUID; readonly invocation: UUID; readonly route: Route; readonly authorization: Digest;
-    readonly session: Digest; readonly gateMs: Millis;
+    readonly session: Digest;
 }
+export type GatePrepared = GatePreparedBase & ({readonly cv: 1; readonly gateMs: Millis} | {readonly cv: 2; readonly gateMs?: never});
 export interface OfficeNotForwarded {
     readonly kind: 'office.not-forwarded'; readonly cv: 1; readonly connection: Digest;
     readonly account: UUID; readonly office: UUID; readonly invocation: UUID;
@@ -142,7 +148,7 @@ export type AdminEvidence = AdminEvidenceBase & (
 );
 /** Complete structural cv:1 communication union; no logical/security/host conformance claim. */
 export type SupportedCommunicationMessage = ChannelCommunicationMessage | OfficeCommunicationMessage |
-    GateTransit | OfficeTransit | ChannelTransit | GatePrepare | OfficePrepared | GatePrepared |
+    GateTransit | OfficeTransit | ChannelTransit | GatePrepare | GatePrepareCancel | OfficePrepared | GatePrepared |
     OfficeNotForwarded | OfficeObservation | CommunicationUnsupported | AdminRequest | AdminEvidence;
 export type DecodeCommunication = (input: {readonly bytes: Uint8Array; readonly limits: Limits}) => SupportedCommunicationMessage;
 export type EncodeCommunication = (input: {readonly message: SupportedCommunicationMessage; readonly limits: Limits}) => Uint8Array;
@@ -150,23 +156,27 @@ export type EncodeCommunication = (input: {readonly message: SupportedCommunicat
 export type Counter = string;
 /** Exact public key shape only; no key-possession or curve-point claim. */
 export interface PublicJwk {readonly kty: 'OKP'; readonly crv: 'Ed25519'; readonly x: Digest}
-export interface SessionHello {
-    readonly kind: 'session.hello'; readonly lv: 1; readonly gate: Digest;
+interface SessionHelloFields {
+    readonly kind: 'session.hello'; readonly gate: Digest;
     readonly account: UUID; readonly desk: UUID; readonly attempt: Digest;
     readonly mode: 'new' | 'continue' | 'existing'; readonly establishment: Digest | null;
-    readonly g1Ms: Millis; readonly priorAuthorization: Digest | null;
+    readonly priorAuthorization: Digest | null;
     readonly gateKey: PublicJwk; readonly deskKey: Digest | null; readonly gateNonce: Digest;
 }
-export interface SessionChallenge {
-    readonly kind: 'session.challenge'; readonly lv: 1; readonly gate: Digest;
+export type SessionHello = SessionHelloFields & ({readonly lv: 1; readonly g1Ms: Millis} | {readonly lv: 2; readonly g1Ms?: never});
+interface SessionChallengeFields {
+    readonly kind: 'session.challenge'; readonly gate: Digest;
     readonly account: UUID; readonly desk: UUID; readonly attempt: Digest; readonly helloHash: Digest;
-    readonly deskKey: PublicJwk; readonly deskNonce: Digest; readonly d2Ms: Millis; readonly d3Ms: Millis;
+    readonly deskKey: PublicJwk; readonly deskNonce: Digest;
 }
-export interface SessionConfirm {
-    readonly kind: 'session.confirm'; readonly lv: 1; readonly gate: Digest;
+export type SessionChallenge = SessionChallengeFields & ({readonly lv: 1; readonly d2Ms: Millis; readonly d3Ms: Millis} |
+    {readonly lv: 2; readonly d2Ms?: never; readonly d3Ms?: never});
+interface SessionConfirmFields {
+    readonly kind: 'session.confirm'; readonly gate: Digest;
     readonly account: UUID; readonly desk: UUID; readonly attempt: Digest;
-    readonly helloHash: Digest; readonly challengeHash: Digest; readonly g4Ms: Millis;
+    readonly helloHash: Digest; readonly challengeHash: Digest;
 }
+export type SessionConfirm = SessionConfirmFields & ({readonly lv: 1; readonly g4Ms: Millis} | {readonly lv: 2; readonly g4Ms?: never});
 /** Unsigned structural data; acceptance does not authenticate approval or sequence context. */
 export interface TrustAcceptance {
     readonly kind: 'trust.acceptance'; readonly lv: 1; readonly gate: Digest;
@@ -198,11 +208,15 @@ export interface Evidence {
     readonly origin: 'gate' | 'office' | 'desk' | 'resource' | 'unknown';
     readonly reason: string; readonly effects: 'none' | 'possible' | 'confirmed' | 'unknown';
 }
-export interface InvocationRequest extends EstablishedLogical {
+interface InvocationRequestFields extends Omit<EstablishedLogical, 'lv'> {
     readonly kind: 'invocation.request'; readonly invocation: UUID; readonly route: Route;
     readonly operation: Code; readonly operator: OperatorMetadata;
-    readonly startMs: Millis; readonly timeoutMs: Millis; readonly arguments: JsonValue;
+    readonly arguments: JsonValue;
 }
+export type InvocationRequest = InvocationRequestFields & (
+    {readonly lv: 1; readonly startMs: Millis; readonly timeoutMs: Millis} |
+    {readonly lv: 2; readonly startMs?: never; readonly timeoutMs?: never}
+);
 interface InvocationResultBase extends EstablishedLogical {
     readonly kind: 'invocation.result'; readonly invocation: UUID; readonly route: Route; readonly requestHash: Digest;
 }
@@ -348,7 +362,7 @@ export interface DeriveSessionInput {
 /** Matching authenticated inputs only; no live session or approval claim. */
 export interface DerivedSession {
     readonly session: Digest; readonly helloHash: Digest; readonly challengeHash: Digest; readonly confirmHash: Digest;
-    readonly readings: Readonly<{g1Ms: Millis; d2Ms: Millis; d3Ms: Millis; g4Ms: Millis}>;
+    readonly readings?: Readonly<{g1Ms: Millis; d2Ms: Millis; d3Ms: Millis; g4Ms: Millis}>;
 }
 export interface DeriveAuthorizationInput {
     readonly gate: Digest; readonly account: UUID; readonly desk: UUID;
@@ -492,15 +506,17 @@ export type CheckSessionContext = (input: CheckSessionContextInput) => SessionCo
 export type CommunicationKind = SupportedCommunicationMessage['kind'];
 export type CommunicationEndpoint = 'gate' | 'office' | 'desk';
 interface CommunicationAssociation {readonly account: UUID; readonly office: UUID; readonly desk: UUID}
-export interface FrozenPreparation {
+export interface FrozenPreparationBase {
     readonly invocation: UUID; readonly route: Route; readonly authorization: Digest;
-    readonly startMs: Millis; readonly timeoutMs: Millis;
 }
+export type FrozenPreparation = FrozenPreparationBase & ({readonly startMs: Millis; readonly timeoutMs: Millis} |
+    {readonly startMs?: never; readonly timeoutMs?: never});
 export type CommunicationExpected<K extends CommunicationKind> =
     K extends 'office.connected' | 'channel.hello' | 'channel.ready' | 'channel.transit' | 'gate.transit' | 'office.transit' ? Readonly<Record<string, never>> :
     K extends 'office.attach' | 'office.attached' | 'office.registry.query' | 'office.registry' | 'office.signout' | 'office.signedout' ? Readonly<{request: Digest}> :
     K extends 'channel.identity.query' | 'channel.identity' | 'channel.key' ? Readonly<{query: Digest}> :
     K extends 'gate.prepare' ? FrozenPreparation :
+    K extends 'gate.prepare.cancel' ? Readonly<{invocation: UUID}> :
     K extends 'office.prepared' ? FrozenPreparation :
     K extends 'gate.prepared' ? FrozenPreparation & Readonly<{post: 'office.prepared'; status: 'ready'; session: Digest}> :
     K extends 'office.not-forwarded' ? Readonly<{invocation: UUID; route: Route; requestHash: Digest}> :
@@ -515,7 +531,7 @@ type CommunicationHandler<K extends CommunicationKind> = Readonly<{expectedKind:
 export type HttpCommunicationContext = CommunicationAssociation & (
     (Readonly<{mode: 'http'; path: 'sse'; source: 'gate'; endpoint: 'office'; connection: null}> & CommunicationHandler<'office.connected'>) |
     (Readonly<{mode: 'http'; path: 'sse'; source: 'gate'; endpoint: 'office'; connection: Digest}> & (
-        CommunicationHandler<'gate.transit'> | CommunicationHandler<'gate.prepare'> | CommunicationHandler<'communication.unsupported'>)) |
+        CommunicationHandler<'gate.transit'> | CommunicationHandler<'gate.prepare'> | CommunicationHandler<'gate.prepare.cancel'> | CommunicationHandler<'communication.unsupported'>)) |
     (Readonly<{mode: 'http'; path: 'post'; source: 'office'; endpoint: 'gate'; connection: Digest}> & (
         {[K in 'office.attach' | 'office.registry.query' | 'office.signout' | 'office.transit' | 'office.prepared' | 'office.not-forwarded' | 'office.observation' | 'admin.request' | 'communication.unsupported']: CommunicationHandler<K>}[ 'office.attach' | 'office.registry.query' | 'office.signout' | 'office.transit' | 'office.prepared' | 'office.not-forwarded' | 'office.observation' | 'admin.request' | 'communication.unsupported'])) |
     (Readonly<{mode: 'http'; path: 'response'; source: 'gate'; endpoint: 'office'; connection: Digest}> & (

@@ -36,7 +36,8 @@ for (const subpath of ['src/Internal/Raw.mjs', 'Internal/Raw', 'Internal/Communi
 }
 await assert.rejects(import('@flancer32/pde-wire'), {code: 'ERR_PACKAGE_PATH_NOT_EXPORTED'});
 const pkg = JSON.parse(await fs.readFile('node_modules/@flancer32/pde-wire/package.json', 'utf8'));
-assert.deepEqual(pkg.dependencies, {'@noble/hashes': '2.4.0', '@noble/curves': '2.4.0', ajv: '8.20.0', 'ajv-formats': '3.0.1', canonicalize: '5.1.0', jose: '6.2.13'});
+assert.deepEqual(pkg.dependencies, {'@noble/hashes': '>=2.4.0 <3.0.0', '@noble/curves': '>=2.4.0 <3.0.0',
+    ajv: '>=8.20.0 <9.0.0', 'ajv-formats': '>=3.0.1 <4.0.0', canonicalize: '>=5.1.0 <6.0.0', jose: '>=6.2.13 <7.0.0'});
 assert.equal(pkg.engines.node, '>=24.0.0');
 assert.equal(pkg.license, 'Apache-2.0');
 assert.equal((await fs.lstat('node_modules/@flancer32/pde-wire')).isSymbolicLink(), false);
@@ -336,7 +337,7 @@ for (const kind of unsignedKinds) {
     }
     logicalReject({...message, extra: true});
     logicalReject({...message, gate: 'A'.repeat(42) + 'B'});
-    logicalReject({...message, lv: 2}, 'UNSUPPORTED');
+    logicalReject({...message, lv: 3}, 'UNSUPPORTED');
     logicalReject({...message, lv: -1}, 'UNSUPPORTED');
     encoded.fill(0); message.gate = 'changed';
     assert.deepEqual(JSON.parse(JSON.stringify(decoded)), before);

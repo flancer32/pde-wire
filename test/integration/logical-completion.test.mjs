@@ -44,6 +44,17 @@ const definition = () => ({format: 'urn:pde:definition:json-schema:1', document:
     output: {type: 'array', items: {type: 'number'}}, constraints: ['Second', 'First'],
     annotations: {nested: [2, 1]}, 'x-extension': {ordered: [3, 1, 2]}}});
 const publish = operations => ({...examples['snapshot.publish'], snapshot: {operations}});
+test('Invocation request v2 omits Gate-local timing while v1 remains closed and compatible', async () => {
+    const c = await setup();
+    const legacy = structuredClone(examples['invocation.request']);
+    const {startMs, timeoutMs, ...rest} = legacy;
+    const current = {...rest, lv:2};
+    round(c, legacy);
+    round(c, current);
+    rejects(c, {...current, startMs});
+    rejects(c, {...current, timeoutMs});
+    rejects(c, {...current, lv:1});
+});
 for (const kind of allLogicalKinds) test(`${kind}: complete normative schema/example correspondence and exact whole-message ceilings`, async () => {
     const c = await setup(); const message = structuredClone(examples[kind]);
     assert(oracle(kind)(message));

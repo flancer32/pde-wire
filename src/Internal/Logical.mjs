@@ -64,15 +64,15 @@ function validateSessionTrust(message, limits) {
     const lv = versionField.value;
     if (typeof kind !== 'string' || !kind.length || !kind.isWellFormed() ||
         !Number.isSafeInteger(lv)) fail('MALFORMED');
-    if (lv !== 1) fail('UNSUPPORTED');
+    if (lv !== 1 && !(lv === 2 && kind.startsWith('session.'))) fail('UNSUPPORTED');
     let fields;
     switch (kind) {
         case 'session.hello': fields = ['kind', 'lv', 'gate', 'account', 'desk', 'attempt', 'mode',
-            'establishment', 'g1Ms', 'priorAuthorization', 'gateKey', 'deskKey', 'gateNonce']; break;
+            'establishment', ...(lv === 1 ? ['g1Ms'] : []), 'priorAuthorization', 'gateKey', 'deskKey', 'gateNonce']; break;
         case 'session.challenge': fields = ['kind', 'lv', 'gate', 'account', 'desk', 'attempt',
-            'helloHash', 'deskKey', 'deskNonce', 'd2Ms', 'd3Ms']; break;
+            'helloHash', 'deskKey', 'deskNonce', ...(lv === 1 ? ['d2Ms', 'd3Ms'] : [])]; break;
         case 'session.confirm': fields = ['kind', 'lv', 'gate', 'account', 'desk', 'attempt',
-            'helloHash', 'challengeHash', 'g4Ms']; break;
+            'helloHash', 'challengeHash', ...(lv === 1 ? ['g4Ms'] : [])]; break;
         case 'trust.acceptance': fields = ['kind', 'lv', 'gate', 'account', 'desk', 'session', 'seq',
             'authorization', 'establishment', 'authorizationNonce', 'helloHash', 'challengeHash',
             'confirmHash', 'initialGrants', 'approvalHash']; break;
@@ -257,8 +257,8 @@ export default function Logical({json, qualifier}) {
         if (!k || !v || !Object.hasOwn(k, 'value') || !Object.hasOwn(v, 'value') ||
             !k.enumerable || !v.enumerable || typeof k.value !== 'string' ||
             !k.value.length || !k.value.isWellFormed() || !Number.isSafeInteger(v.value)) fail('MALFORMED');
-        if (v.value !== 1) fail('UNSUPPORTED');
         const kind = k.value;
+        if (v.value !== 1 && !(v.value === 2 && ['invocation.request', 'session.hello', 'session.challenge', 'session.confirm'].includes(kind))) fail('UNSUPPORTED');
         if (['session.hello', 'session.challenge', 'session.confirm', 'trust.acceptance'].includes(kind)) {
             return validateSessionTrust(message, limits);
         }
@@ -270,7 +270,8 @@ export default function Logical({json, qualifier}) {
             case 'snapshot.revision': fields = ['check', 'view', 'revision', 'contentHash']; break;
             case 'snapshot.publish': fields = ['revision', 'snapshot', 'contentHash']; break;
             case 'snapshot.accepted': fields = ['revision', 'contentHash']; break;
-            case 'invocation.request': fields = ['invocation', 'route', 'operation', 'operator', 'startMs', 'timeoutMs', 'arguments']; break;
+            case 'invocation.request': fields = ['invocation', 'route', 'operation', 'operator',
+                ...(v.value === 1 ? ['startMs', 'timeoutMs'] : []), 'arguments']; break;
             case 'invocation.result': fields = ['invocation', 'route', 'requestHash', 'outcome', 'evidence']; optional = ['data']; break;
             case 'relationship.status': fields = ['check', 'recognized']; break;
             case 'gate.observation': case 'desk.observation':
@@ -304,7 +305,8 @@ export default function Logical({json, qualifier}) {
             uuid(data.invocation);
             closed(data.route, ['office', 'attempt']); uuid(data.route.office); digest(data.route.attempt);
             if (kind === 'invocation.request') {
-                validateCode(data.operation); millis(data.startMs); millis(data.timeoutMs);
+                validateCode(data.operation);
+                if (data.lv === 1) {millis(data.startMs); millis(data.timeoutMs);}
                 closed(data.operator, ['id'], ['name']); uuid(data.operator.id);
                 if (Object.hasOwn(data.operator, 'name')) text(data.operator.name);
             } else {

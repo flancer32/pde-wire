@@ -66,7 +66,7 @@ for (const kind of logicalKinds) {
             rejects(codec, message);
         }
         for (const lv of [null, '1', true, {}, [], 1.5]) rejects(codec, {...sample, lv});
-        for (const lv of [-1, 0, 2, Number.MAX_SAFE_INTEGER]) rejects(codec, {...sample, lv}, 'UNSUPPORTED');
+        for (const lv of [-1, 0, 3, Number.MAX_SAFE_INTEGER]) rejects(codec, {...sample, lv}, 'UNSUPPORTED');
     });
 }
 for (const sample of helloMatrix()) {

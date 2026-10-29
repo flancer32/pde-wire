@@ -123,7 +123,8 @@ export function validate(message, limits) {
     const cv = descriptors.cv?.value;
     if (typeof kind !== 'string' || !kind.length || !kind.isWellFormed() ||
         !Number.isSafeInteger(cv)) fail('MALFORMED');
-    if (cv !== 1) fail('UNSUPPORTED');
+    if (cv !== 1 && !(cv === 2 && ['gate.prepare', 'gate.prepare.cancel', 'office.prepared', 'gate.prepared'].includes(kind))) fail('UNSUPPORTED');
+    if (kind === 'gate.prepare.cancel' && cv !== 2) fail('UNSUPPORTED');
     let fields;
     switch (kind) {
         case 'channel.hello':
@@ -142,14 +143,15 @@ export function validate(message, limits) {
         case 'office.transit': fields = ['kind', 'cv', 'connection', 'account', 'office', 'desk', 'jws']; break;
         case 'channel.transit': fields = ['kind', 'cv', 'channel', 'account', 'office', 'desk', 'jws']; break;
         case 'gate.prepare': fields = ['kind', 'cv', 'account', 'office', 'desk', 'invocation', 'route',
-            'authorization', 'startMs', 'timeoutMs']; break;
+            'authorization', ...(cv === 1 ? ['startMs', 'timeoutMs'] : ['active'])]; break;
+        case 'gate.prepare.cancel': fields = ['kind', 'cv', 'connection', 'account', 'office', 'desk', 'invocation']; break;
         case 'office.prepared':
             fields = ['kind', 'cv', 'connection', 'account', 'office', 'desk', 'invocation', 'route',
                 'authorization', 'status', 'session'];
             if (descriptors.status?.value === 'failed') fields.push('reason');
             break;
         case 'gate.prepared': fields = ['kind', 'cv', 'account', 'office', 'desk', 'invocation', 'route',
-            'authorization', 'session', 'gateMs']; break;
+            'authorization', 'session', ...(cv === 1 ? ['gateMs'] : [])]; break;
         case 'office.not-forwarded': fields = ['kind', 'cv', 'connection', 'account', 'office', 'invocation',
             'requestHash', 'route', 'reason']; break;
         case 'office.observation': fields = ['kind', 'cv', 'connection', 'account', 'office', 'invocation',
@@ -167,7 +169,7 @@ export function validate(message, limits) {
     if (Reflect.ownKeys(descriptors).length !== fields.length ||
         fields.some(key => !Object.hasOwn(descriptors, key))) fail('MALFORMED');
 
-    const arrayKey = fields.find(key => ['mounts', 'grants', 'supported'].includes(key));
+    const arrayKey = fields.find(key => ['mounts', 'grants', 'supported', 'active'].includes(key));
     const array = arrayKey ? descriptors[arrayKey].value : null;
     if (arrayKey && (!Array.isArray(array) || Object.getPrototypeOf(array) !== Array.prototype)) fail('MALFORMED');
     // Genuine ordinary arrays have an own data length; do not read elements yet.
@@ -182,6 +184,7 @@ export function validate(message, limits) {
         fail('LIMIT_EXCEEDED');
     }
     if (arrayKey && Reflect.ownKeys(array).length !== count + 1) fail('MALFORMED');
+    if (arrayKey === 'active' && (count < 1 || count > 1024)) fail('MALFORMED');
     if (arrayKey === 'supported' && count !== 1) fail('MALFORMED');
     if (kind === 'admin.evidence') {
         const owner = ['remove-gate', 'reassociate'].includes(descriptors.operation.value) ? 'gate' : 'desk';
@@ -245,12 +248,13 @@ export function validate(message, limits) {
                 if (element.value !== 1) fail('MALFORMED');
                 addBytes(1);
             } else {
-                scalar('grant', element.value);
+                scalar(arrayKey === 'active' ? 'invocation' : 'grant', element.value);
                 if (seen.has(element.value)) fail('MALFORMED');
                 seen.add(element.value);
                 stringBytes(element.value);
             }
         }
+        if (arrayKey === 'active' && !seen.has(descriptors.invocation.value)) fail('MALFORMED');
     }
     const routeFields = ['office', 'attempt'];
     const route = hasRoute ? record(descriptors.route.value, routeFields) : null;

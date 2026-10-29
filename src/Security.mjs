@@ -199,6 +199,7 @@ export default function Security({crypto, decodeLogical, encodeLogical, raw, log
                 const f = await service.verifySignature({compact: confirm, publicJwk: gateKey, limits});
                 const hm = h.message, cm = c.message, fm = f.message;
                 if (hm.kind !== 'session.hello' || cm.kind !== 'session.challenge' || fm.kind !== 'session.confirm') fail('CONTEXT_MISMATCH');
+                if (hm.lv !== cm.lv || hm.lv !== fm.lv) fail('CONTEXT_MISMATCH');
                 for (const message of [cm, fm]) {
                     if (message.gate !== hm.gate || message.account !== hm.account || message.desk !== hm.desk ||
                         message.attempt !== hm.attempt) fail('CONTEXT_MISMATCH');
@@ -206,11 +207,14 @@ export default function Security({crypto, decodeLogical, encodeLogical, raw, log
                 if (hm.gate !== h.signerKey || hm.gateKey.x !== gateKey.x || cm.deskKey.x !== deskKey.x ||
                     hm.mode !== 'new' && hm.deskKey !== c.signerKey ||
                     cm.helloHash !== h.messageHash || fm.helloHash !== h.messageHash || fm.challengeHash !== c.messageHash ||
-                    cm.d3Ms < cm.d2Ms || fm.g4Ms < hm.g1Ms) fail('CONTEXT_MISMATCH');
+                    (hm.lv === 1 && cm.lv === 1 && fm.lv === 1 && (cm.d3Ms < cm.d2Ms || fm.g4Ms < hm.g1Ms))) fail('CONTEXT_MISMATCH');
                 const hashes = Object.freeze({helloHash: h.messageHash, challengeHash: c.messageHash, confirmHash: f.messageHash});
-                const readings = Object.freeze({g1Ms: hm.g1Ms, d2Ms: cm.d2Ms, d3Ms: cm.d3Ms, g4Ms: fm.g4Ms});
                 const session = await domain('session', canonicalBytes(hashes));
-                return Object.freeze({session, ...hashes, readings});
+                if (hm.lv === 1 && cm.lv === 1 && fm.lv === 1) {
+                    const readings = Object.freeze({g1Ms: hm.g1Ms, d2Ms: cm.d2Ms, d3Ms: cm.d3Ms, g4Ms: fm.g4Ms});
+                    return Object.freeze({session, ...hashes, readings});
+                }
+                return Object.freeze({session, ...hashes});
             } catch (error) { return sanitize(error); }
         },
         /** @param {Pde_Wire_DeriveAuthorizationInput} input */

@@ -26,6 +26,22 @@ const signed = async (payload, signer) => new CompactSign(new TextEncoder().enco
     kid: vectors.keys[signer].thumbprint}).sign(await signingKey(signer));
 const frozen = value => {assert(Object.isFrozen(value)); for (const child of Object.values(value)) if (child && typeof child === 'object') frozen(child);};
 
+test('v2 handshake binds signed transcript without clock readings and rejects mixed versions', async () => {
+    const {security} = await setup();
+    const {g1Ms, ...helloFields} = record('hello').payload;
+    const {d2Ms, d3Ms, ...challengeFields} = record('challenge').payload;
+    const {g4Ms, ...confirmFields} = record('confirm').payload;
+    const hello = await signed({...helloFields, lv:2}, 'gate');
+    const challenge = await signed({...challengeFields, lv:2, helloHash:hash(hello)}, 'desk');
+    const confirm = await signed({...confirmFields, lv:2, helloHash:hash(hello), challengeHash:hash(challenge)}, 'gate');
+    const result = await security.deriveSession({...transcript(), hello, challenge, confirm});
+    assert.ok(result.session); assert.equal(Object.hasOwn(result, 'readings'), false);
+    const mixed = await signed({...record('confirm').payload, helloHash:hash(hello), challengeHash:hash(challenge)}, 'gate');
+    await assert.rejects(security.deriveSession({...transcript(), hello, challenge, confirm:mixed}), {code:'CONTEXT_MISMATCH'});
+    const forged = confirm.slice(0, -1) + (confirm.endsWith('A') ? 'B' : 'A');
+    await assert.rejects(security.deriveSession({...transcript(), hello, challenge, confirm:forged}));
+});
+
 for (const signer of ['gate', 'desk']) test(`S3 public ${signer} thumbprint matches RFC 7638 fixture`, async () => {
     const {security} = await setup();
     assert.equal(await security.thumbprint({publicJwk: publicJwk(signer)}), vectors.keys[signer].thumbprint);
@@ -114,7 +130,7 @@ test('session rejects wrong signatures, keys, embedded keys, malformed JSON/mode
     await assert.rejects(security.deriveSession({...base, hello: await signed(malformed, 'gate')}), {code: 'MALFORMED'});
     const reordered = base.hello.split('.'); reordered[1] = Buffer.from(JSON.stringify(record('hello').payload, null, 2)).toString('base64url');
     await assert.rejects(security.deriveSession({...base, hello: reordered.join('.')}), {code: 'SIGNATURE_INVALID'});
-    await assert.rejects(security.deriveSession({...base, hello: await signed({...record('hello').payload, lv: 2}, 'gate')}), {code: 'UNSUPPORTED'});
+    await assert.rejects(security.deriveSession({...base, hello: await signed({...record('hello').payload, lv: 3}, 'gate')}), {code: 'UNSUPPORTED'});
     await assert.rejects(security.deriveSession({...base, limits: {...limits, maxBytes: 10}}), {code: 'LIMIT_EXCEEDED'});
 });
 test('fresh independent nonextractable keys produce matching sessions in separate host scopes', async () => {

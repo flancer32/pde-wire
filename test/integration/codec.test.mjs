@@ -13,6 +13,23 @@ const setup = async () => {
         encode: await container.get('Pde_Wire_Codec__encodeCommunication$'),
         raw: await container.get('Pde_Wire_Internal_Raw$')};
 };
+test('v2 preparation shapes exclude timing and support a correlated cancellation', async () => {
+    const {encode, decode} = await setup();
+    const {startMs, timeoutMs, ...prepare} = examples['gate.prepare'];
+    const {gateMs, ...prepared} = examples['gate.prepared'];
+    const messages = [{...prepare, cv:2, active:[prepare.invocation]}, {...examples['office.prepared'], cv:2}, {...prepared, cv:2},
+        {kind:'gate.prepare.cancel', cv:2, connection:digest, account:prepare.account,
+            office:prepare.office, desk:prepare.desk, invocation:prepare.invocation}];
+    for (const message of messages) {
+        const bytes = encode({message, limits});
+        assert.deepEqual(JSON.parse(JSON.stringify(decode({bytes, limits}))), message);
+    }
+    assert.throws(() => encode({message:{...messages[0],startMs},limits}), {code:'MALFORMED'});
+    assert.throws(() => encode({message:{...messages[0],active:[]},limits}), {code:'MALFORMED'});
+    assert.throws(() => encode({message:{...messages[0],active:[prepare.invocation,prepare.invocation]},limits}), {code:'MALFORMED'});
+    assert.throws(() => encode({message:{...messages[2],gateMs},limits}), {code:'MALFORMED'});
+    assert.throws(() => encode({message:{...messages[3],cv:1},limits}), {code:'UNSUPPORTED'});
+});
 test('actual named producer identity, singleton/transient products and independent scopes', async () => {
     const {container, decode, encode} = await setup();
     const namespace = await container.get('Pde_Wire_Codec');
@@ -328,7 +345,7 @@ test('committed normative schemas drive recursive positive and negative correspo
             if (reference) exercise({...message, [key]: reference.endsWith('/UUID') ? mount.desk.toUpperCase() : digest + '='}, false);
         }
         exercise({...message, extension: true}, false);
-        for (const cv of [0, 2]) {
+        for (const cv of [0, 3]) {
             assert.throws(() => encode({message: {...message, cv}, limits}), {code: 'UNSUPPORTED'});
             assert.throws(() => decode({bytes: bytes(JSON.stringify({...message, cv})), limits}), {code: 'UNSUPPORTED'});
         }
@@ -465,7 +482,7 @@ test('version constants reject fractional tokens before rounding in all twenty-t
         for (const token of ['1.0', '10e-1']) {
             assert.equal(decode({bytes: bytes(text.replace('"cv":1', `"cv":${token}`)), limits}).cv, 1);
         }
-        for (const cv of [-1, 0, 2]) {
+        for (const cv of [-1, 0, 3]) {
             assert.throws(() => decode({bytes: bytes(text.replace('"cv":1', `"cv":${cv}`)), limits}), {code: 'UNSUPPORTED'});
         }
     }

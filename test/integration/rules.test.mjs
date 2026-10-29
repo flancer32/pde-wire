@@ -65,7 +65,7 @@ test('unverified framing, validly signed malformed seq and unsupported lv never 
     for (const [compact, code] of [['not-a-jws', 'MALFORMED'],
         [await signed({...request.payload, seq: (MAX + 1n).toString()}), 'MALFORMED'],
         [await signed({...request.payload, seq: '01'}), 'MALFORMED'],
-        [await signed({...request.payload, seq: MAX.toString(), lv: 2}), 'UNSUPPORTED']]) {
+        [await signed({...request.payload, seq: MAX.toString(), lv: 3}), 'UNSUPPORTED']]) {
         await assert.rejects(host.propose(compact), {code});
         assert.equal(host.calculations, 0); assert.deepEqual(state, {top: 0n, bitmap: 1n});
     }
@@ -76,6 +76,19 @@ async function contextServices() {
     const container = await compose({cryptoProvider: true});
     return {security: await container.get('Pde_Wire_Security$'), rules: await container.get('Pde_Wire_Rules')};
 }
+test('signed v2 Invocation retains session and replay checks without timing fields', async () => {
+    const {security, rules} = await contextServices();
+    const {startMs, timeoutMs, ...legacy} = request.payload;
+    const message = {...legacy, lv:2};
+    const compact = await security.signLogical({message, key:await signingKey('gate'), publicJwk:publicJwk('gate'), limits});
+    const record = await security.verifySignature({compact, publicJwk:publicJwk('gate'), limits});
+    const input = sessionInput(vectors, message, 'gate', record);
+    assert.equal(rules.checkSessionContext(input).domain, 'protocol');
+    const state = rules.advanceReplay({state:{top:-1n,bitmap:0n}, sequence:message.seq});
+    assert.throws(() => rules.advanceReplay({state, sequence:message.seq}), {code:'REPLAY_REJECTED'});
+    assert.throws(() => rules.checkSessionContext({...input, session:{...input.session, authorization:otherDigest}}),
+        {code:'CONTEXT_MISMATCH'});
+});
 for (const source of vectors.records.filter(item => /^(?:(?:continue|existing)\.)?(?:hello|challenge|confirm|acceptance)$/.test(item.name))) {
     test(`real signed handshake ${source.name} matches only its host phase/transcript`, async () => {
         const {security, rules} = await contextServices();
@@ -211,13 +224,35 @@ for (const [kind, input] of communicationCases(communicationExamples)) test(`Com
     const bytes = value => new TextEncoder().encode(JSON.stringify(value));
     assert.equal(receive(bytes(input.message)), undefined);
     assert.equal(reached, 1);
-    for (const [value, code] of [[{...input.message, cv: 2}, 'UNSUPPORTED'], [{...input.message, extra: true}, 'MALFORMED']]) {
+    for (const [value, code] of [[{...input.message, cv: 3}, 'UNSUPPORTED'], [{...input.message, extra: true}, 'MALFORMED']]) {
         assert.throws(() => receive(bytes(value)), {code}); assert.equal(reached, 1);
     }
     assert.throws(() => receive(new TextEncoder().encode('{"cv":1,"cv":1}')), {code: 'MALFORMED'});
     assert.equal(reached, 1);
     assert.throws(() => check({message: decode({bytes: bytes(input.message), limits}),
         context: {...input.context, expectedKind: kind === 'communication.unsupported' ? 'office.registry' : 'communication.unsupported'}}), {code: 'CONTEXT_MISMATCH'});
+});
+
+test('v2 preparation and cancellation bind the live association without timing evidence', async () => {
+    const container = await compose();
+    const decode = await container.get('Pde_Wire_Codec__decodeCommunication$');
+    const check = await container.get('Pde_Wire_Rules__checkCommunicationContext');
+    const cases = new Map(communicationCases(communicationExamples));
+    for (const kind of ['gate.prepare', 'office.prepared', 'gate.prepared']) {
+        const original = cases.get(kind), message = {...original.message, cv:2};
+        delete message.startMs; delete message.timeoutMs; delete message.gateMs;
+        if (kind === 'gate.prepare') message.active = [message.invocation];
+        const expected = {...original.context.expected}; delete expected.startMs; delete expected.timeoutMs;
+        const context = {...original.context, expected};
+        const qualified = decode({bytes:new TextEncoder().encode(JSON.stringify(message)), limits});
+        assert.equal(check({message:qualified, context}), undefined);
+    }
+    const original = cases.get('gate.prepare'), p = original.message;
+    const message = {kind:'gate.prepare.cancel',cv:2,connection:original.context.connection,
+        account:p.account,office:p.office,desk:p.desk,invocation:p.invocation};
+    const context = {...original.context,expectedKind:'gate.prepare.cancel',expected:{invocation:p.invocation}};
+    assert.equal(check({message:decode({bytes:new TextEncoder().encode(JSON.stringify(message)),limits}),context}), undefined);
+    assert.throws(() => check({message,context:{...context,expected:{invocation:changedUuid}}}), {code:'CONTEXT_MISMATCH'});
 });
 
 test('real original signed request -> retained attempt -> signed result -> original replay only', async () => {

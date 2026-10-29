@@ -139,7 +139,8 @@ function authenticated(source, context) {
     if (header.alg !== 'Ed25519' || header.typ !== 'pde+jws') fail('MALFORMED');
     match(header.kid, signerKey);
     const message = data.message;
-    if (field(message, 'lv') !== 1) fail('UNSUPPORTED');
+    const version = field(message, 'lv');
+    if (version !== 1 && !(version === 2 && ['invocation.request', 'session.hello', 'session.challenge', 'session.confirm'].includes(field(message, 'kind')))) fail('UNSUPPORTED');
     for (const name of ['gate', 'account', 'desk']) match(field(message, name), context[name]);
     return {message, signerKey};
 }
@@ -292,6 +293,7 @@ const COMMUNICATION_PATHS = Object.freeze({
     'office.transit': ['http/post/office/gate'],
     'channel.transit': ['frame/message/office/desk', 'frame/message/desk/office'],
     'gate.prepare': ['http/sse/gate/office'],
+    'gate.prepare.cancel': ['http/sse/gate/office'],
     'office.prepared': ['http/post/office/gate'],
     'gate.prepared': ['http/response/gate/office'],
     'office.not-forwarded': ['http/post/office/gate'],
@@ -341,8 +343,10 @@ function adminGrants(source) {
 export function checkCommunicationContext(input) {
     const args = record(input, ['message', 'context']);
     const message = args.message;
-    if (field(message, 'cv') !== 1) fail('UNSUPPORTED');
     const kind = field(message, 'kind');
+    const version = field(message, 'cv');
+    if (version !== 1 && !(version === 2 && ['gate.prepare', 'gate.prepare.cancel', 'office.prepared', 'gate.prepared'].includes(kind))) fail('UNSUPPORTED');
+    if (kind === 'gate.prepare.cancel' && version !== 2) fail('UNSUPPORTED');
     if (typeof kind !== 'string' || !Object.hasOwn(COMMUNICATION_PATHS, kind)) fail('UNSUPPORTED');
     const transport = field(args.context, 'mode');
     const common = ['mode', 'path', 'account', 'office', 'desk', 'endpoint', 'expectedKind', 'expected'];
@@ -376,24 +380,24 @@ export function checkCommunicationContext(input) {
     match(kind, c.expectedKind);
     // Only fields actually present in this fixed kind's schema participate.
     const associationKinds = ['office.attach', 'office.attached', 'office.signout', 'office.signedout', 'gate.transit',
-        'office.transit', 'channel.transit', 'gate.prepare', 'office.prepared', 'gate.prepared', 'office.not-forwarded', 'office.observation'];
+        'office.transit', 'channel.transit', 'gate.prepare', 'gate.prepare.cancel', 'office.prepared', 'gate.prepared', 'office.not-forwarded', 'office.observation'];
     if (associationKinds.includes(kind)) {
         match(field(message, 'account'), c.account); match(field(message, 'office'), c.office);
     }
     if (['office.registry.query', 'office.registry', 'admin.request', 'admin.evidence'].includes(kind)) match(field(message, 'account'), c.account);
-    if (['gate.transit', 'office.transit', 'channel.transit', 'gate.prepare', 'office.prepared', 'gate.prepared',
+    if (['gate.transit', 'office.transit', 'channel.transit', 'gate.prepare', 'gate.prepare.cancel', 'office.prepared', 'gate.prepared',
         'admin.request', 'admin.evidence', 'channel.identity', 'channel.key'].includes(kind)) match(field(message, 'desk'), c.desk);
-    if (['office.attach', 'office.attached', 'office.signout', 'office.signedout', 'office.transit', 'office.prepared',
+    if (['office.attach', 'office.attached', 'office.signout', 'office.signedout', 'office.transit', 'office.prepared', 'gate.prepare.cancel',
         'office.not-forwarded', 'office.observation'].includes(kind)) match(field(message, 'connection'), c.connection);
     if (kind.startsWith('channel.')) match(field(message, 'channel'), c.channel);
     /** @type {Array<string>} */
     let names = [];
     if (['office.attach', 'office.attached', 'office.registry.query', 'office.registry', 'office.signout', 'office.signedout'].includes(kind)) names = ['request'];
     if (kind === 'channel.identity.query' || kind === 'channel.identity' || kind === 'channel.key') names = ['query'];
-    if (kind === 'office.observation') names = ['invocation'];
+    if (kind === 'office.observation' || kind === 'gate.prepare.cancel') names = ['invocation'];
     if (kind === 'communication.unsupported') names = ['layer'];
     const preparation = ['gate.prepare', 'office.prepared', 'gate.prepared'].includes(kind);
-    if (preparation) names = ['invocation', 'route', 'authorization', 'startMs', 'timeoutMs',
+    if (preparation) names = ['invocation', 'route', 'authorization', ...(version === 1 ? ['startMs', 'timeoutMs'] : []),
         ...(kind === 'gate.prepared' ? ['post', 'status', 'session'] : [])];
     if (kind === 'office.not-forwarded') names = ['invocation', 'route', 'requestHash'];
     const administration = kind === 'admin.request' || kind === 'admin.evidence';

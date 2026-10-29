@@ -113,8 +113,8 @@ if (decoded.kind === 'office.prepared') {
     }
 }
 if (decoded.kind === 'gate.prepare') {
-    const time: Millis = decoded.timeoutMs;
-    void time;
+    if (decoded.cv === 1) {const time: Millis = decoded.timeoutMs; void time;}
+    else {const active: readonly UUID[] = decoded.active; void active;}
 }
 if (decoded.kind === 'gate.transit') {
     const compact: JWS = decoded.jws;
@@ -143,7 +143,7 @@ type AllFinalKinds = AssertNever<Exclude<Remaining, SupportedCommunicationMessag
 type ExpectedKinds = 'channel.hello' | 'channel.ready' | 'channel.identity.query' | 'channel.identity' | 'channel.key' |
     'office.connected' | 'office.attach' | 'office.attached' | 'office.registry.query' | 'office.registry' |
     'office.signout' | 'office.signedout' | 'gate.transit' | 'office.transit' | 'channel.transit' |
-    'gate.prepare' | 'office.prepared' | 'gate.prepared' | Remaining;
+    'gate.prepare' | 'gate.prepare.cancel' | 'office.prepared' | 'gate.prepared' | Remaining;
 type NoMissingKinds = AssertNever<Exclude<ExpectedKinds, SupportedCommunicationMessage['kind']>>;
 type NoExtraKinds = AssertNever<Exclude<SupportedCommunicationMessage['kind'], ExpectedKinds>>;
 type ExactChannelKinds = AssertNever<Exclude<ChannelCommunicationMessage['kind'],

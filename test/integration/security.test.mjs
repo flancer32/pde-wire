@@ -84,7 +84,7 @@ test('valid signatures cannot bypass strict header, UTF-8, duplicate or Logical 
         payload.replace('"lv":1', '"lv":1,"extra":true'), payload.replace('"lv":1,', ''),
         payload.replace('"gateKey":{', '"gateKey":{"extra":1,'), bytes('\ufeff' + payload), new Uint8Array([0xff])];
     for (const invalid of malformed) await assert.rejects(security.verifySignature({compact: await signed(invalid), publicJwk: publicJwk('gate'), limits}), {code: 'MALFORMED'});
-    await assert.rejects(security.verifySignature({compact: await signed(payload.replace('"lv":1', '"lv":2')), publicJwk: publicJwk('gate'), limits}), {code: 'UNSUPPORTED'});
+    await assert.rejects(security.verifySignature({compact: await signed(payload.replace('"lv":1', '"lv":3')), publicJwk: publicJwk('gate'), limits}), {code: 'UNSUPPORTED'});
     const headerText = JSON.stringify(header);
     for (const text of [headerText.replace('"alg":', '"alg":"Ed25519","alg":'),
         headerText.replace('"alg":', '"\\u0061lg":"Ed25519","alg":'), '\ufeff' + headerText,
