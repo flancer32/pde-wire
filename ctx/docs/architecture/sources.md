@@ -1,29 +1,30 @@
 # Source Authority and Provenance
 
 - Path: `ctx/docs/architecture/sources.md`
-- Changed: `20261020`
+- Changed: `20261029`
 
 ## Authority and Baseline
 
 The canonical specification is the independently distributed, self-contained PDE skill in the upstream `flancer32/pde-skill` repository; an optional local checkout is an authoring source, never an install/runtime prerequisite. Its Skeleton → Contracts → Components → Implementation → Experience hierarchy owns network meaning. This package context refines that authority without creating another protocol specification.
 
-Normative baseline re-inspected on 2026-10-19 at then-current upstream local main/HEAD and authenticated GitHub main commit `77b3e13bf7a09808996dea2cc4be447830225461`; upstream worktree was clean. [Pinned upstream tree](https://github.com/flancer32/pde-skill/tree/77b3e13bf7a09808996dea2cc4be447830225461/skills/pde-skill). Pinned source links identify the normative baseline without requiring a sibling checkout. Current main now includes the licensing-only [5f7dc8d](https://github.com/flancer32/pde-skill/commit/5f7dc8d51309eee92310883ad39f1bf4b96e566d): root/skill LICENSE and SKILL.md licensing declaration only. All protocol references and seven JSON artifact bytes remain unchanged. Future source manifests select this licensed commit or a later explicitly reviewed successor; they must not claim the older snapshot already contained license files. The sibling remains the inspected authoring-time source.
+The original Wire v1 baseline was re-inspected on 2026-10-19 at then-current upstream local main/HEAD and authenticated GitHub main commit `77b3e13bf7a09808996dea2cc4be447830225461`; upstream worktree was clean. [Pinned v1 tree](https://github.com/flancer32/pde-skill/tree/77b3e13bf7a09808996dea2cc4be447830225461/skills/pde-skill). That snapshot remains the source of unchanged v1 wire bytes and legacy timing behavior. The 2026-10-29 Gate-only timeout decision and Wire v2 profile are in upstream commit [7410d52](https://github.com/flancer32/pde-skill/tree/7410d52a491ba189320f0bfb189106b033998095) and supersede the old cross-endpoint Invocation timeout only. This revision is the current normative set for timeout ownership and v2 shapes; it preserves v1 schemas for compatibility. The earlier licensed [5f7dc8d](https://github.com/flancer32/pde-skill/commit/5f7dc8d51309eee92310883ad39f1bf4b96e566d) added root/skill LICENSE and the SKILL.md licensing declaration; it did not change protocol bytes. The original seven v1 JSON artifact hashes remain unchanged. The sibling remains the inspected authoring-time source.
 
 | Concern | Pinned source |
 | --- | --- |
-| Entry and reading map | [SKILL.md](https://github.com/flancer32/pde-skill/blob/77b3e13bf7a09808996dea2cc4be447830225461/skills/pde-skill/SKILL.md) |
-| Accepted implementation strategy | [teqfw.md](https://github.com/flancer32/pde-skill/blob/77b3e13bf7a09808996dea2cc4be447830225461/skills/pde-skill/references/implementation/teqfw.md) |
-| Shared protocol architecture | [architecture.md](https://github.com/flancer32/pde-skill/blob/77b3e13bf7a09808996dea2cc4be447830225461/skills/pde-skill/references/protocols/architecture.md) |
-| Encoding, Snapshot and Admission | [wire-v1.md](https://github.com/flancer32/pde-skill/blob/77b3e13bf7a09808996dea2cc4be447830225461/skills/pde-skill/references/protocols/wire-v1.md) |
-| Identity, JWS, trust and replay | [wire-v1-security.md](https://github.com/flancer32/pde-skill/blob/77b3e13bf7a09808996dea2cc4be447830225461/skills/pde-skill/references/protocols/wire-v1-security.md) |
-| Browser bindings and preparation | [wire-v1-browser.md](https://github.com/flancer32/pde-skill/blob/77b3e13bf7a09808996dea2cc4be447830225461/skills/pde-skill/references/protocols/wire-v1-browser.md) |
-| Implementation conformance gates | [wire-v1-conformance.md](https://github.com/flancer32/pde-skill/blob/77b3e13bf7a09808996dea2cc4be447830225461/skills/pde-skill/references/protocols/wire-v1-conformance.md) |
-| Open upstream mechanisms | [open-design.md](https://github.com/flancer32/pde-skill/blob/77b3e13bf7a09808996dea2cc4be447830225461/skills/pde-skill/references/open-design.md) |
+| Entry and reading map | [SKILL.md](https://github.com/flancer32/pde-skill/blob/7410d52a491ba189320f0bfb189106b033998095/skills/pde-skill/SKILL.md) |
+| Accepted implementation strategy | [teqfw.md](https://github.com/flancer32/pde-skill/blob/7410d52a491ba189320f0bfb189106b033998095/skills/pde-skill/references/implementation/teqfw.md) |
+| Shared protocol architecture | [architecture.md](https://github.com/flancer32/pde-skill/blob/7410d52a491ba189320f0bfb189106b033998095/skills/pde-skill/references/protocols/architecture.md) |
+| Legacy encoding, Snapshot and Admission | [wire-v1.md](https://github.com/flancer32/pde-skill/blob/7410d52a491ba189320f0bfb189106b033998095/skills/pde-skill/references/protocols/wire-v1.md) |
+| Identity, JWS, trust and replay | [wire-v1-security.md](https://github.com/flancer32/pde-skill/blob/7410d52a491ba189320f0bfb189106b033998095/skills/pde-skill/references/protocols/wire-v1-security.md) |
+| Legacy browser bindings and preparation | [wire-v1-browser.md](https://github.com/flancer32/pde-skill/blob/7410d52a491ba189320f0bfb189106b033998095/skills/pde-skill/references/protocols/wire-v1-browser.md) |
+| Legacy v1 implementation conformance | [wire-v1-conformance.md](https://github.com/flancer32/pde-skill/blob/7410d52a491ba189320f0bfb189106b033998095/skills/pde-skill/references/protocols/wire-v1-conformance.md) |
+| Current Gate-only timeout and v2 shapes | [wire-v2.md](https://github.com/flancer32/pde-skill/blob/7410d52a491ba189320f0bfb189106b033998095/skills/pde-skill/references/protocols/wire-v2.md), [message schemas](https://github.com/flancer32/pde-skill/tree/7410d52a491ba189320f0bfb189106b033998095/skills/pde-skill/references/protocols/wire-v2) |
+| Open upstream mechanisms | [open-design.md](https://github.com/flancer32/pde-skill/blob/7410d52a491ba189320f0bfb189106b033998095/skills/pde-skill/references/open-design.md) |
 
 ## Baseline Change Review
 
-Previous baseline: [a6e9dc8](https://github.com/flancer32/pde-skill/commit/a6e9dc8c4efe2fb85fa28f1f1623019a9917b9bc). Selected baseline: [77b3e13](https://github.com/flancer32/pde-skill/commit/77b3e13bf7a09808996dea2cc4be447830225461).
-The Git comparison changes ten prose files, not the seven JSON artifacts. It accepts normalized Gate Core Invocation entry as the budget start, excludes prior external authentication/parsing, includes all subsequent Core work and elapsed time before Timeout determination, and explicitly preserves no-retry/uncertain-repetition limits. Wire fields, crypto, replay, numeric fixtures and Admission inequalities are unchanged. Do not reopen this accepted correction or infer that unchanged numerical vectors test the local entry boundary.
+Previous v1 baseline: [a6e9dc8](https://github.com/flancer32/pde-skill/commit/a6e9dc8c4efe2fb85fa28f1f1623019a9917b9bc). Selected v1 baseline: [77b3e13](https://github.com/flancer32/pde-skill/commit/77b3e13bf7a09808996dea2cc4be447830225461). Current v2 decision set: [7410d52](https://github.com/flancer32/pde-skill/commit/7410d52a491ba189320f0bfb189106b033998095).
+The 2026-10-29 update assigns the one Invocation timeout to Gate, removes propagated Invocation/session/preparation timing from v2 and preserves current Desk authorization, signature and replay checks. The original v1 schemas and seven JSON artifact bytes remain unchanged. Do not infer that unchanged numerical v1 vectors test or qualify Gate's local timer or v2 execution behavior.
 All seven hashes below were recomputed from actual files and compared with both Git revisions: unchanged. Source timestamps and a hash identify provenance, not security acceptance.
 
 ## Normative Owner Map
@@ -96,7 +97,7 @@ is needed by Raw; fixture bytes/license remain excluded from npm pack.
 
 ## Codec Artifact Snapshot
 
-The twenty-two-kind Codec reuses the same licensed reviewed baseline, commit
+The twenty-three-kind cv:1 Codec reuses the same licensed reviewed baseline, commit
 [5f7dc8d51309eee92310883ad39f1bf4b96e566d](https://github.com/flancer32/pde-skill/commit/5f7dc8d51309eee92310883ad39f1bf4b96e566d),
 verified against upstream main before implementation. resources/wire-v1/source.json
 records repository, commit, original path, SHA-256, destination and Apache-2.0 license
@@ -113,7 +114,7 @@ need no schema loading at runtime, so schemas, examples, manifest and fixture li
 copies stay outside npm. The owned package LICENSE ships normally. Future runtime
 schema/meta-schema work must apply the artifact distribution policy above.
 
-All twenty-two schema entries, MountView/Route and referenced Digest/UUID/Code/Origin/JWS/Millis definitions
+All twenty-three schema entries, MountView/Route and referenced Digest/UUID/Code/Origin/JWS/Millis definitions
 are checked in test/integration/codec.test.mjs. A test-only recursive evaluator reads
 the committed schema keywords to drive positive/negative correspondence independently
 of production field inventories; the [implemented inventory](../code/codec.md)

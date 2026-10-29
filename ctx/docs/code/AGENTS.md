@@ -1,7 +1,7 @@
 # Code Context
 
 - Path: `ctx/docs/code/AGENTS.md`
-- Changed: `20261020`
+- Changed: `20261029`
 
 ## Purpose
 
@@ -11,7 +11,7 @@ Defines implementation constraints, current executable contracts and future prop
 
 - `context/` — Implemented communication and result evidence contracts.
 - `AGENTS.md` — Local reading and editing instructions.
-- `codec.md` — Implemented twenty-two-kind public Codec contract and validation inventory.
+- `codec.md` — Implemented versioned public Codec contract and validation inventory.
 - `contracts.md` — Public exports, values, Codec/Security/Crypto and context/evidence signatures.
 - `definition.md` — Implemented complete Definition qualification and reference policy.
 - `di.md` — Implemented capability identifiers, injected exports and host composition.
@@ -22,7 +22,7 @@ Defines implementation constraints, current executable contracts and future prop
 
 ## Level Boundary
 
-Capability architecture and `Pde_Wire_` are accepted. Raw, all 22 Communication and 12 Logical structures, Definition qualification, Crypto/Security and all nine Rules functions are implemented and independently accepted through S6.2 within their bounded package scope. Later corrections and future changes retain their own review gates in architecture/decisions.md. Host effects and full runtime conformance remain separate obligations.
+Capability architecture and `Pde_Wire_` are accepted. Raw, all 23 cv:1 Communication and 12 lv:1 Logical structures, versioned v2 message shapes, Definition qualification, Crypto/Security and all nine Rules functions are implemented and independently accepted within their bounded package scope. Later corrections and future changes retain their own review gates in architecture/decisions.md. Host effects and full runtime conformance remain separate obligations.
 
 ## Reading and Editing
 

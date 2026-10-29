@@ -1,7 +1,7 @@
 # Shared Wire Protocol Conformance Specification
 
 - Path: `ctx/docs/verification/product/wire-conformance.md`
-- Changed: `20261020`
+- Changed: `20261029`
 
 Current iteration statuses are recorded in [acceptance and next implementation](../../architecture/decisions.md): S1–S6.2 are independently ACCEPTED within their bounded package scope, including S6.1 Snapshot Comparison and S6.2 Time Rules. Host integration and full operational conformance remain unproven.
 
@@ -33,9 +33,10 @@ U/K are package evidence; H/X/R require responsible application/provider owners 
 | R05–R08 | Context/result-only scoping, deterministic lost-state/epoch rejection and bounded time arithmetic. | Restart/rollback/reconnect/session replacement/deletion/account deletion; retained original windows only for allowed results; real suspension/clock qualification. Transport reconnect never resets a live session's window/allocator. |
 | S01–S05, S07–S08 | snapshotDigest/compareSnapshot/context: sorted unique complete content, exact bytes/hash, newer/older/equal/conflict, omitted Codes only on apply, same-Code update, gap without invented history, fresh check correlation and current versus original route. | Desk current Grants projection, Gate persistent full Definitions, no duplicate Permission effects after later grants, no reintroduction inheritance, actual old-route refusal, acknowledgment loss/reconciliation. |
 | S06 | Returned proposals do not mutate accepted inputs; stale context fails. | Actual failure injection/concurrent acceptance with Permission deletion and reassociation: never visible new Snapshot plus stale omitted-Code Permissions. A package mock cannot pass this gate. |
-| I01–I03 | Frozen-field/context/evidence checks; deskTime/officeTime: exact inequalities, asymmetric delay/drift, overflow, expiry/continuity. Numerical I02 fixture includes admit at d=1748, strict equality refusal at 1749. | Instrument normalized Core entry before checks/async work; delay pre-entry auth/parsing separately from post-entry authorization/resolution/Timeout determination. All post-entry delay counts; no start refund. Single dispatch/forward counts and no reconnect retry. Existing numerical fixtures do not test this local start boundary. |
-| I04–I05 | No package timer/executor/cancellation behavior; refusal/result shape checks only. | Timely Admission then late confirmation/work under current Grants; revoke/delete during confirmation versus after effects begin. Actual execution-start/authority race belongs to Desk. |
+| I01–I03 (legacy v1) | Frozen-field/context/evidence checks; deskTime/officeTime: exact inequalities, asymmetric delay/drift, overflow, expiry/continuity. Numerical I02 fixture includes admit at d=1748, strict equality refusal at 1749. | Instrument normalized Core entry before checks/async work; delay pre-entry auth/parsing separately from post-entry authorization/resolution/Timeout determination. All post-entry delay counts; no start refund. Single dispatch/forward counts and no reconnect retry. Existing numerical fixtures do not test this local start boundary. |
+| I04–I05 (legacy v1) | No package timer/executor/cancellation behavior; refusal/result shape checks only. | Legacy v1 timely Admission then late confirmation/work under current Grants; revoke/delete during confirmation versus after effects begin. Actual execution-start/authority race belongs to Desk. Current v2 timing behavior is covered by I10. |
 | I06–I09 | checkResult (combined original-context/evidence): requestHash/ID/frozen route, success/error/effects/data, positive refusal sources, untrusted/conflicting Office claims cannot imply none. | Four response observations; bounded original-route results after reassociation/Gate removal; account deletion suppression; Office terminal nonforwarding versus its sole forwarding guard. Accepted honest-source policy remains explicit, no malicious-Office proof. |
+| I10 / Gate-local v2 timing | v2 signed handshake without cross-endpoint clock readings; lv:2 `invocation.request` without `startMs`/`timeoutMs`; cv:2 preparation without age fields and with bounded active Invocation snapshot; correlated best-effort preparation cancellation. Reject mixed handshake versions and wrong version/extra timing fields; preserve signatures, transcript hashes and replay checks. | Gate alone starts/ends the Invocation wait. Office/Desk do not compare request age; a request already delivered may execute after Gate timeout under current authority. Timeout after possible dispatch is Unknown Outcome, is not cancellation and never triggers automatic retry. Verify delayed delivery/processing and lost result independently of Gate's local timeout. |
 | O01–O02 | Separate inferred observation domain, bounded shape/source/certainty, safe errors without raw JWS/Payload/private cause. | Disable/drop/reorder/backpressure observation across full path: execution/result identical; inspect diagnostics with test secret sentinels and independent Gate/Office/Desk settings. No observation means no execution inference. |
 | P01–P03 | Preparation DTO/context matching and time/session reuse calculations for cold, warm and missing-session paths. | Real SSE prepare, frame Hello/Ready/UUID, ready POST/direct response, fresh existing handshake only if needed, Confirm before request. Preparation never enters Resource executor. |
 | P04–P06 | Conservative strict expiry/Office sample reuse, lost epoch and response correlation/reordering checks. | Late load/handshake, final handoff barrier, absent/stale evidence without per-Invocation handshake, suspension, lost HTTP response and SSE-before-response races. No late/retried forward or budget reset. |
@@ -77,14 +78,14 @@ This section and the Raw/Codec/Definition/unsigned-Logical sections below preser
 All W01–W04 obligations remain; only their actual covered portions may be reported in the first increment. W03 parser-unit coverage is preparation, not a normative W03 pass. The scenario map above remains authoritative for full allocation; no Security-sensitive group is marked complete before its implementation and required observations exist.
 
 
-## Current Raw and Twenty-Two-Kind Codec Evidence Boundary
+## Legacy cv:1 Codec Evidence Boundary
 
 [Raw](../../code/raw.md) implements byte/lexical foundations; [Codec](../../code/codec.md)
-implements the four channel, seven Office connection/registry/signout, three transit, three preparation and five diagnostic/administrative kinds (22/22).
+implements the five channel, seven Office connection/registry/signout, three transit, three preparation and five diagnostic/administrative kinds (23/23 cv:1).
 Tests qualify their complete field sets/types/cv, canonical Digest/UUID/Code/Origin, nested closed MountViews/Routes, opaque JWS preservation, exact Millis tokens, conditional OfficePrepared/AdminRequest, unique ordered Grants, fixed [1] and endpoint-operation pairing, immutable
 round trips, safe outbound serialization, explicit limits and real named-producer DI.
 Self-contained exact examples/schema correspondence and installed strict NodeNext
-consumers qualify this subset, including the accepted Node 24.0.0 API floor when run.
+consumers qualify this legacy cv:1 subset, including the accepted Node 24.0.0 API floor when run.
 
 This covers selected W01/W02 communication cases and raw/scalar/limit portions of W04;
 unsigned duplicate fixtures prepare W03 only. No W01–W04 group is complete. Remaining
@@ -92,6 +93,24 @@ logical/header schemas, Compact signature verification, host
 authority/effects, replay, browser qualification and independent endpoint exchange
 retain their original obligations. The package cannot advertise complete cv:1
 interoperability from structural communication coverage. No broader conformance pass is asserted.
+
+## Current Gate-Only Timeout Profile (Wire v2)
+
+Wire v2 removes Invocation-age transport from the execution chain. U/K checks
+must establish that v2 Session transcript messages contain no cross-endpoint
+clock readings, all three handshake versions match, v2 `invocation.request`
+omits `startMs`/`timeoutMs`, and cv:2 preparation/cancellation carries no age or
+deadline. The preparation `active` snapshot is bounded, duplicate-free and
+correlated to the authenticated Office association. Signatures, transcript
+hashes, request correlation and replay protection remain mandatory.
+
+Gate Core H/X tests own the single Invocation timer and verify that it consumes
+one local budget through validation, preparation, dispatch and result waiting.
+Office and Desk tests must show that Invocation age is not checked there and
+that work already delivered may execute after Gate timeout under current
+authority. After possible dispatch, timeout/lost result remains Unknown Outcome;
+no cancellation or automatic retry follows. These checks establish no delivery,
+execution or nonexecution guarantee in the distributed system.
 
 
 ## Bounded Definition Evidence Allocation

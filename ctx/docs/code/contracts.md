@@ -1,11 +1,11 @@
 # Implemented JavaScript Contracts
 
 - Path: `ctx/docs/code/contracts.md`
-- Changed: `20261020`
+- Changed: `20261029`
 
 Current iteration statuses are recorded in [acceptance and next implementation](../architecture/decisions.md): S1–S6.2 are independently ACCEPTED within their bounded package scope, including S6.1 Snapshot Comparison and S6.2 Time Rules. Host integration and full operational conformance remain unproven.
 
-**Accepted capability architecture:** Codec, Security, Rules and a replaceable Crypto provider. **S1 Crypto:** the WebCrypto producer applies the S1.2 classification below. **S2/S3 Security:** `/security` implements JWS signing/verification and six deterministic derivations. The explicit S4 task accepts S3, S2, S1/S1.1 and the complete structural Codec. **Current executable contracts:** the surfaces below are implemented and independently ACCEPTED through S6.2; future changes retain their own evidence gates in [decisions](../architecture/decisions.md). The [Raw contract](raw.md), [Definition contract](definition.md) and [structural Codec contract](codec.md) are implemented, including their types and INVALID_INPUT/MALFORMED/UNSUPPORTED/LIMIT_EXCEEDED codes. The complete twelve-kind SupportedLogicalMessage union is implemented; S4 replay/allocation calculations are implemented; S5.1 handshake/session and S5.2 communication/result comparisons are implemented; Snapshot comparison and time functions are implemented; S2 VerifiedLogical and the S3 derivations are implemented. Read [architecture](../architecture/structure.md) and [state/time contracts](state-time.md) together. Wire shapes remain upstream-owned.
+**Accepted capability architecture:** Codec, Security, Rules and a replaceable Crypto provider. **S1 Crypto:** the WebCrypto producer applies the S1.2 classification below. **S2/S3 Security:** `/security` implements JWS signing/verification and six deterministic derivations. The explicit S4 task accepts S3, S2, S1/S1.1 and the complete structural Codec. **Current executable contracts:** the surfaces below are implemented and independently ACCEPTED through S6.2; future changes retain their own evidence gates in [decisions](../architecture/decisions.md). The [Raw contract](raw.md), [Definition contract](definition.md) and [versioned Codec contract](codec.md) are implemented, including their types and INVALID_INPUT/MALFORMED/UNSUPPORTED/LIMIT_EXCEEDED codes. The complete twelve-kind lv:1 SupportedLogicalMessage union plus v2 Session/Invocation request variants is implemented; S4 replay/allocation calculations are implemented; S5.1 handshake/session and S5.2 communication/result comparisons are implemented; Snapshot comparison and legacy v1 time functions are implemented; S2 VerifiedLogical and the S3 derivations are implemented. Read [architecture](../architecture/structure.md) and [state/time contracts](state-time.md) together. Wire shapes remain upstream-owned.
 
 ## Validation Boundaries
 
@@ -17,7 +17,7 @@ Do not apply those closed protocol schemas to arbitrary trusted internal JavaScr
 
 | Implemented package subpath | Public exports |
 | --- | --- |
-| `@flancer32/pde-wire/codec` | Implemented named DI producers `decodeCommunication`, `encodeCommunication` for twenty-two communication kinds; implemented `checkDefinition`; `decodeLogical`/`encodeLogical` for all twelve logical kinds; no default export. |
+| `@flancer32/pde-wire/codec` | Implemented named DI producers `decodeCommunication`, `encodeCommunication` for all 23 cv:1 kinds and cv:2 preparation/cancellation; implemented `checkDefinition`; `decodeLogical`/`encodeLogical` for all twelve lv:1 kinds and v2 Session/Invocation request shapes; no default export. |
 | `@flancer32/pde-wire/security` | Implemented default DI producer `Security`; its frozen product implements exactly the eight operations below. |
 | `@flancer32/pde-wire/rules` | Implemented nine named synchronous Direct functions: advanceReplay, allocateSequence, checkHandshakeContext, checkSessionContext, checkCommunicationContext, checkResult, compareSnapshot, deskTime and officeTime. Snapshot comparison and time functions are implemented. No default export. |
 | `@flancer32/pde-wire/crypto/webcrypto` | Implemented default DI producer `WebCrypto`; S1.2 distinguishes completed negative verification from provider failure. |
@@ -25,7 +25,7 @@ Do not apply those closed protocol schemas to arbitrary trusted internal JavaScr
 
 The implemented /codec path maps to `src/Codec.mjs` with `codec.d.mts` declarations. Security maps to src/Security.mjs with security.d.mts; WebCrypto maps to src/Runtime/WebCrypto.mjs with crypto-webcrypto.d.mts. Rules maps to src/Rules.mjs with rules.d.mts and exactly nine named functions. Do not publish wildcard internal paths. Future subpaths must verify usable declaration resolution, while keeping root `types.d.ts` canonical; do not point every differently shaped subpath at an unrelated shared declaration merely to suppress checker errors.
 Canonical types include `JsonValue`, `SupportedLogicalMessage`, `SupportedCommunicationMessage`, `VerifiedLogical`, `PublicJwk`, `Limits`, `WireFailure`, `Crypto`, context/state/time DTOs and service aliases. Message unions mirror the pinned schemas without recreating a normative schema language. types.d.ts implements JsonValue, Limits, WireFailure, exact four-kind ChannelCommunicationMessage, seven-kind OfficeCommunicationMessage,
-twenty-two-kind SupportedCommunicationMessage, twelve-kind SupportedLogicalMessage, SessionHello/SessionChallenge/SessionConfirm/TrustAcceptance, PublicJwk, Counter, MountView, Code/Origin and distinct Codec producer/product types. SupportedCommunicationMessage covers the complete normative communication union; LogicalMessage and future capability types are not exported as placeholders.
+versioned SupportedCommunicationMessage, twelve-kind lv:1 SupportedLogicalMessage with v2 Session/Invocation request variants, SessionHello/SessionChallenge/SessionConfirm/TrustAcceptance, PublicJwk, Counter, MountView, Code/Origin and distinct Codec producer/product types. SupportedCommunicationMessage covers the implemented versioned communication union; LogicalMessage and future capability types are not exported as placeholders.
 DecodeCommunication now returns SupportedCommunicationMessage; consumers previously
 assuming a channel-only return must narrow by kind. ChannelCommunicationMessage
 remains unchanged, and OfficeRegistry.mounts is readonly MountView[] with readonly fields.
@@ -40,18 +40,18 @@ remains unchanged, and OfficeRegistry.mounts is readonly MountView[] with readon
 ```js
 // Signature notation for injected callable products; synchronous.
 // Export-selected producers receive dependencies as specified in di.md.
-decodeCommunication({bytes, limits}); // implemented: Uint8Array -> SupportedCommunicationMessage (twenty-two kinds)
+decodeCommunication({bytes, limits}); // implemented: Uint8Array -> versioned SupportedCommunicationMessage
 encodeCommunication({message, limits}); // implemented: SupportedCommunicationMessage -> Uint8Array
-decodeLogical({bytes, limits}); // implemented: Uint8Array -> SupportedLogicalMessage (twelve kinds)
+decodeLogical({bytes, limits}); // implemented: Uint8Array -> versioned SupportedLogicalMessage
 encodeLogical({message, limits}); // implemented: SupportedLogicalMessage -> Uint8Array
 checkDefinition({definition, limits}); // implemented -> DefinitionCheck
 ```
 
 Decode is raw UTF-8 only. SSE strings, postMessage JSON strings and HTTP text are encoded at the host boundary after checking source type; a pre-parsed object cannot stand in for received bytes. Reject BOM, malformed UTF-8, duplicates at every nesting level (compare decoded names, including escaped equivalents), lone surrogates, invalid numbers, comments/trailing commas, unsafe decimal/exponent integers before binary64 rounding, and size/depth/token overflow.
-Current encode/decode supports four channel, seven Office connection/registry/signout, three transit, three preparation and five diagnostic/administrative kinds at cv:1, with exact closed fields, nested MountView arrays/Route, canonical Digest/UUID/Code/Origin scalars, opaque lexical JWS, safe Millis and conditional office.prepared/admin.request, unique ordered Grants, fixed [1] hints and endpoint-operation pairing; see the [implemented contract](codec.md). All twenty-two normative cv:1 communication kinds are structurally implemented. This does not establish operational interoperability. For an unimplemented kind, UNSUPPORTED means this implementation does not handle that kind. It establishes neither complete normative-schema conformance nor cryptographic authentication, sender/channel trust or validity for another component to process. Invalid raw JSON and invalid implemented-kind structures remain MALFORMED; dispatch and error ordering follow [Codec limits and errors](codec.md#limits-and-errors). No negotiation or automatic fallback occurs.
+Current encode/decode supports all twenty-three cv:1 communication kinds and the four cv:2 preparation/cancellation variants, plus all twelve lv:1 logical kinds and v2 Session handshake/Invocation request shapes, with exact closed fields; see the [implemented contract](codec.md). This does not establish operational interoperability. For an unimplemented kind/version, UNSUPPORTED means this implementation does not handle it. It establishes neither complete normative-schema conformance nor cryptographic authentication, sender/channel trust or validity for another component to process. Invalid raw JSON and invalid implemented-kind structures remain MALFORMED; dispatch and error ordering follow [Codec limits and errors](codec.md#limits-and-errors). No negotiation or automatic fallback occurs.
 
 Definition qualification is implemented; see [Definition contract](definition.md).
-Each implemented message validates its concrete cv:1 or lv:1 schema.
+Each implemented message validates its version-specific concrete schema.
 The [Logical structures](codec.md#logical-session-and-trust-subset) validate Hello conditions,
 public JWKs, canonical uint64 strings and ASCII-sorted initialGrants.
 Unsigned structural acceptance establishes no approval or session-correct sequencing;

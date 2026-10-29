@@ -1,7 +1,17 @@
 # Implemented Logical Codec
 
 - Path: `ctx/docs/code/logical.md`
-- Changed: `20261020`
+- Changed: `20261029`
+
+## Version Scope
+
+The detailed `lv:1` inventory below is the legacy compatibility profile. Current
+v2 shapes are `session.hello`, `session.challenge` and `session.confirm` without
+cross-endpoint clock readings, plus `invocation.request` without
+`startMs`/`timeoutMs`. Other Logical kinds, including `trust.acceptance` and
+`invocation.result`, retain their closed `lv:1` shape. See the [Gate-only timeout
+decision](../architecture/decisions.md).
+The Wire library does not determine Invocation lifetime.
 
 ## Logical Session and Trust Subset
 

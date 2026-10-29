@@ -1,7 +1,7 @@
 # Decisions and Approval Register
 
 - Path: `ctx/docs/architecture/decisions.md`
-- Changed: `20261021`
+- Changed: `20261029`
 
 ## Current Acceptance and Next Implementation
 
@@ -29,13 +29,13 @@ Implementation, independent acceptance and installed npm-artifact compatibility 
 
 | ID | Established constraint / basis |
 | --- | --- |
-| A1 | Shared Wire v1 implementation library for Gate/Desk/Office formats, crypto and checks; human scope confirmation 2026-10-19. Not an application. |
+| A1 | Shared versioned Wire implementation library for Gate/Desk/Office formats, crypto and checks; human scope confirmation 2026-10-19. Wire v1 remains a compatibility profile; Gate-local Invocation timeout is the current v2 profile. Not an application. |
 | A2 | Person authority; Gate Operator Permissions; Desk current Grants/final execution; Office mandatory mediation. Upstream owners in [sources](sources.md). Signature/transport success creates none of these authorities. |
-| A3 | Exact Wire v1: strict raw bytes/closed shapes, independent lv/cv, Ed25519 JWS (not EdDSA), exact received segments, specified JCS/hash domains, 256-bit independently scoped replay windows, conservative session-relative monotonic arithmetic. No new ECDH/confidentiality/time service. |
+| A3 | Wire v1's exact shapes, strict raw bytes/closed shapes, independent lv/cv, Ed25519 JWS (not EdDSA), exact received segments, specified JCS/hash domains, 256-bit independently scoped replay windows and conservative session-relative monotonic arithmetic remain available as legacy compatibility. Wire v2 preserves signing/replay security and removes cross-endpoint Invocation timing. |
 | A4 | Invocation budget starts at normalized Gate Core entry before Core checks/async work; pre-entry external authentication/parsing excluded. All later Core work/Timeout determination/preparation counts. This is already accepted upstream, not awaiting approval. |
-| A5 | No automatic Invocation retry/alternate route/queue; current Desk authority survives neither revocation nor deletion merely because Admission occurred. Timely admitted continuation and bounded original-result exceptions remain required. Account deletion blocks Gate results. |
+| A5 | No automatic Invocation retry/alternate route/queue; current Desk authority survives neither revocation nor deletion merely because a request was delivered. A delivered request may continue after Gate timeout under current Desk authority. Account deletion blocks Gate results. |
 | A6 | TeqFW first-party modular monoliths with native ESM, explicit injection, application-owned Composition Roots; independent implementations interoperate through Wire, without npm/TeqFW adoption. Correctness/security → simplicity → rapid evolution → availability. |
-| A7 | Strict Raw, all twenty-two Communication and twelve Logical structures, Definition qualification, S1/S1.1 Crypto and S2/S3 Security are implemented in the bounded increments below; S4 Rules replay/allocation calculations are implemented; S5.1 handshake/session and S5.2 communication/result comparisons are implemented and independently ACCEPTED; S6.1 Snapshot Comparison and S6.2 Time Rules are independently ACCEPTED within their package scope. Accepted capability architecture is distinct from implementation evidence. |
+| A7 | Strict Raw, all twenty-three cv:1 Communication and twelve lv:1 Logical structures, Definition qualification, S1/S1.1 Crypto and S2/S3 Security are implemented in the bounded increments below; S4 Rules replay/allocation calculations are implemented; S5.1 handshake/session and S5.2 communication/result comparisons are implemented and independently ACCEPTED; S6.1 Snapshot Comparison and S6.2 Time Rules are independently ACCEPTED within their package scope. Accepted capability architecture is distinct from implementation evidence. |
 | A8 | Node >=24.0.0, stable native APIs, ESM and Web Crypto; no obsolete-runtime compatibility pipeline/fallback. Development Node declarations use major 24. |
 | A9 | All ordinary first-party modules use TeqFW DI for internal, npm and provider dependencies; static imports only at application Composition Roots. No second dependency mechanism. |
 | A10 | Pure utility named exports have no redundant default-object duplicates. Dependency-bearing functions use supported injected producers, not classes solely for DI. |
@@ -44,7 +44,7 @@ Implementation, independent acceptance and installed npm-artifact compatibility 
 ## A12: Capability Surfaces and Namespace — Accepted
 
 On 2026-10-19, the human architect's “Approved Contracts, DI Namespaces, and First Executable Gate Slice” instruction explicitly accepts Codec, Security and Rules as the public capability surfaces, replaceable Crypto provider architecture and `Pde_Wire_` as the DI prefix. Wire owns no persistent state, authority manager, transport or Composition Root. That approval increment was documentation-only; the subsequent explicit Strict Raw JSON task authorizes the implementation described below.
-This accepts the capability split in P1 and the prefix/provider allocation in P6. It does not automatically accept exact helper signatures, WebCrypto/JOSE adapter requirements, npm exports, library pins, generated-validator technique, source distribution/update policy or versioning. The corrective decisions below now select artifact distribution/development policy while preserving the remaining evidence gates. At the Strict Raw increment, namespace metadata mapped only Internal/Raw. The subsequent Codec slice adds actual src/Codec.mjs and src/Internal/Communication.mjs under the same mapping; the public /codec export and declarations are implemented for all twenty-two communication kinds (E4).
+This accepts the capability split in P1 and the prefix/provider allocation in P6. It does not automatically accept exact helper signatures, WebCrypto/JOSE adapter requirements, npm exports, library pins, generated-validator technique, source distribution/update policy or versioning. The corrective decisions below now select artifact distribution/development policy while preserving the remaining evidence gates. At the Strict Raw increment, namespace metadata mapped only Internal/Raw. The subsequent Codec slice adds actual src/Codec.mjs and src/Internal/Communication.mjs under the same mapping; the public /codec export and declarations are implemented for all twenty-three cv:1 communication kinds (E4).
 
 ## Corrective Decisions — Accepted
 
@@ -60,6 +60,10 @@ The architect's repository/dependency and minimal-validation instruction of 2026
 
 Priority is correctness and security → simplicity → rapid evolution → availability. A1–A12 remain accepted.
 
+## A18: Gate-Only Invocation Timeout and Wire v2 — Accepted
+
+The human decision of 2026-10-29 supersedes Wire v1's cross-endpoint Invocation-age enforcement. Gate starts and enforces one local Invocation timeout. Wire v2 omits `startMs` and `timeoutMs` from `invocation.request`, omits cross-endpoint clock readings from the v2 Session handshake and browser preparation, and preserves authenticated signatures and replay protection. Office and Desk do not decide whether an Invocation is too old; they may continue processing a delivered request after Gate stops waiting, subject to current authority and independent resource limits. Timeout is not cancellation. A timeout or lost response after possible dispatch does not establish nonexecution and never triggers automatic retry. Retain v1 fields and `deskTime`/`officeTime` only for explicit v1 compatibility.
+
 ## Implementation Direction
 
 | ID | Selected direction and bounded next action |
@@ -67,7 +71,7 @@ Priority is correctness and security → simplicity → rapid evolution → avai
 | I1 | Phase II.2 supersedes branch-only manifests: direct GitHub branch or commit refs are permitted while unpublished, with exact committed lock revisions. No sibling file/link/workspace paths. Intentional updates require consumer verification; current-main checks are optional. Canonical policy is owned by verification-and-compatibility.md in pde-skill. |
 | I2 | Carry exact reviewed normative resources locally, with source revision/path, hash, destination and license/provenance under the [distribution policy](sources.md#artifact-distribution-policy). No runtime GitHub/schema fetch. Provenance revisions identify copied bytes; they are distinct from moving dependency branches. |
 | I3 | A strict bounded raw-input adapter preserves lexical evidence before ordinary JSON materialization. Compare maintained tooling and a minimal lexical guard using the [candidate assessment](../environment/dependencies.md); the Raw implementation decision below selects a lexical guard after installed-source evaluation. |
-| I4 | The [Codec foundation plan](../code/overview.md#historical-first-codec-increment) has delivered strict Raw and all twenty-two structural communication kinds, real DI and independent consumers. The bounded Definition increment below completes Definition qualification; runtime conformance obligations remain. Signed processing and Crypto were later work at that Codec baseline and are now implemented and accepted below. |
+| I4 | The [Codec foundation plan](../code/overview.md#historical-first-codec-increment) has delivered strict Raw and all twenty-three structural cv:1 communication kinds, real DI and independent consumers. The bounded Definition increment below completes Definition qualification; runtime conformance obligations remain. Signed processing and Crypto were later work at that Codec baseline and are now implemented and accepted below. |
 
 ## Still Requiring Implementation Evidence
 
@@ -76,7 +80,7 @@ Priority is correctness and security → simplicity → rapid evolution → avai
 | E1 | Momoa versus another maintained parser/tokenizer or a minimal lexical guard: exact duplicate, Unicode, numeric, grammar and resource-limit behavior on real negative fixtures. Satisfied for Raw by the implementation decision and tests below; future parser changes require requalification. |
 | E2 | Whether optional Ajv development-time generation saves enough complexity; exact generated module shape, helper closure, license inventory, reproducibility and TeqFW compatibility. Fixed shape checks must not claim full Draft 2020-12 validation. |
 | E3 | S1/S1.2 and S2/S3 now qualify the selected JOSE/canonicalize adapters within the Node package scope below. Browser/provider and physical-runtime qualification remain separate gates. |
-| E4 | Public decodeCommunication/encodeCommunication exports, named-producer DI and strict installed NodeNext declarations are qualified for all twenty-two structural communication kinds. Subsequent accepted increments below implement the remaining current public signatures/exports; future API changes require their own evidence. |
+| E4 | Public decodeCommunication/encodeCommunication exports, named-producer DI and strict installed NodeNext declarations are qualified for all twenty-three structural cv:1 communication kinds. Subsequent accepted increments below implement the remaining current public signatures/exports; future API changes require their own evidence. |
 | E5 | Production persistence, atomicity, clocks/suspension, browser/runtime qualification, independent endpoints and publication/release policy. Node 26 availability creates no qualification or new minimum. |
 
 Previous P1/P6 architecture is accepted in A12; P2's no-storage boundary remains accepted; S4–S6.2 below now implement its bounded transition/comparison signatures. P3's mandatory Momoa/Ajv set is withdrawn. P5 distribution direction is selected as I2. P7 exact initial first-party manifest pins are superseded by I1; release readiness remains E5. P8 becomes I4, without authorizing executable Wire work in this corrective task.
@@ -151,7 +155,7 @@ transport, replay, timing reliability and the final five kinds remain future wor
 
 ## Implemented Decision: Complete Structural Communication Codec
 
-The final Communication Codec task completes 22/22 normative cv:1 kinds in the same
+The final Communication Codec task completes 23/23 normative cv:1 kinds in the same
 fixed validator. It adds original-Office nonforward Route consistency, diagnostic
 observation strings/certainty, exactly [1] compatibility hints, explicit admin.request
 conditional field sets and admin.evidence endpoint ownership from the browser profile.

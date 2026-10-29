@@ -1,7 +1,7 @@
 # Integration and Verification Boundaries
 
 - Path: `ctx/docs/architecture/integration.md`
-- Changed: `20261020`
+- Changed: `20261029`
 
 Current iteration statuses are recorded in [acceptance and next implementation](decisions.md): S1–S6.2 are independently ACCEPTED within their bounded package scope, including S6.1 Snapshot Comparison and S6.2 Time Rules. Host integration and full operational conformance remain unproven.
 
@@ -13,7 +13,7 @@ Current iteration statuses are recorded in [acceptance and next implementation](
 2. Security checks strict Compact framing and raw protected-header/profile bytes, binds the explicit pinned/proposed key and kid, verifies the unchanged Compact and compares the authenticated payload bytes. It then applies strict Raw/Logical Codec validation and determinable signer-identity checks to that payload. An initial proposed key establishes possession only; Person approval remains independent.
 3. Rules uses checkHandshakeContext for establishment, checkSessionContext for active non-result traffic, or S5.2 checkResult for original-attempt results/Office assertions. These compare fixed roles/versions, tuple, authorization/session and actual delivery against explicit owner records. checkResult combines original-request correlation with evidence cross-fields before any applicable reservation. Gate Acceptance additionally recomputes stable approval/session derivations before owner commitment.
 4. In the owner's serialized section, revalidate current applicability/invalidation and recalculate context checks as needed; reserve the correct replay window and hand off at most once to logical handling. Cryptographic work can precede this section using detached input, but its context snapshot cannot replace current checks.
-5. Host evaluates Operation availability, current Grants and Desk Admission after valid sequence reservation. A valid but refused logical message consumes its sequence. Invalid bytes/signature/version/context consume none. For Desk time-dependent work, capture/check time at the serialized Admission boundary, not before asynchronous verification.
+5. Host evaluates Operation availability, current Grants and Desk authorization after valid sequence reservation. A valid but refused logical message consumes its sequence. Invalid bytes/signature/version/context consume none. Wire v2 Desk handling does not compare Invocation age or enforce Gate's timeout.
 
 The package offers no combined `verifyAndExecute` or permissive `verify` shortcut. No message-controlled schema/key URI is fetched. Native/provider error details and raw JWS/Payload never enter diagnostics.
 
@@ -26,13 +26,13 @@ Snapshot application requires current Office association at effect, unlike the o
 
 | Consumer | Reuses | Retains exclusive ownership |
 | --- | --- | --- |
-| Gate Trust/Snapshot/Invocation owners | Codec/Security/Rules, immutable request hash/result bindings and time arithmetic. | Operator auth/Permissions, approved keys/pending state, route and start capture, dispatch guard, Snapshot effects and outcome projection. |
-| Desk Core | Same logical processing, handshake derivations, replay and Admission estimate. | Person approval/Grants, challenge consumption, final Admission/current execution authority, confirmation and Resource behavior. |
-| Office Bridge | Communication DTOs/context/time checks, Security.compactHash for exact JWS hash without signature certification. | Registered frame/identity readiness, authenticated delivery, immutable exact relay bytes, sole forwarding/nonforwarding guard. No endpoint signature certification by relay alone. |
+| Gate Trust/Snapshot/Invocation owners | Codec/Security/Rules, immutable request hash/result bindings; legacy v1 time arithmetic only. | Operator auth/Permissions, approved keys/pending state, Gate-local start/timeout, route and dispatch guard, Snapshot effects and outcome projection. |
+| Desk Core | Same logical processing, handshake derivations and replay; no v2 Invocation-age estimate. | Person approval/Grants, challenge consumption, current execution authority, confirmation and Resource behavior. |
+| Office Bridge | Versioned Communication DTOs/context and Security.compactHash for exact JWS hash without signature certification; no v2 Invocation-time check. | Registered frame/identity readiness, authenticated delivery, immutable exact relay bytes, sole forwarding/nonforwarding guard. No endpoint signature certification by relay alone. |
 
-Preparation carries identifiers/budget only, no arguments. `gate.prepared` is valid only as the exact ready-POST response on its authenticated context; it is no execution evidence. Outer communication labels never override signed inner bindings. A shared frame or stream does not share account/time/session authority.
+Wire v2 preparation carries identifiers and a bounded live-Invocation snapshot, no budget or arguments. `gate.prepared` is valid only as the exact ready-POST response on its authenticated context; it is no execution evidence. Outer communication labels never override signed inner bindings. A shared frame or stream does not share account/time/session authority.
 
-Gate Core captures its own start immediately on normalized Invocation entry; no Wire clock helper creates it on Gate's behalf. External authentication/parsing precedes entry, all later Core work counts even before Timeout determination. No session replacement/preparation step extends the budget. Desk timely Admission permits later work under current authority; Wire introduces no second executor deadline.
+Gate Core captures and enforces its one local Invocation timeout immediately on normalized Invocation entry; no Wire clock helper creates it on Gate's behalf. External authentication/parsing precedes entry, and all later Core work counts even before Timeout determination. No session replacement/preparation step extends the budget. Wire v2 carries no Invocation age/deadline to Office or Desk; delivered work may continue after Gate timeout under current Desk authority. Legacy Wire v1 retains its old timing fields only for explicit compatibility.
 
 ## Evidence
 
@@ -80,6 +80,9 @@ Neither variant computes Outcome or restores general-session authority.
 
 
 ## S6.2 Time Proposal and Effect Boundary
+
+This section applies only to legacy Wire v1 deadline qualification. Current Wire
+v2 Invocation timeout ownership is defined by [A18](decisions.md); no Desk or Office time proposal is part of v2 Invocation handling.
 
 Desk supplies matched authenticated G1/D2/D3/G4, a retained Desk epoch, justified
 relative rate/capture/commit bounds, and a current sample at serialized Admission.

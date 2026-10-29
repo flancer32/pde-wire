@@ -1,9 +1,11 @@
 # State and Time Calculations
 
 - Path: `ctx/docs/code/state-time.md`
-- Changed: `20261020`
+- Changed: `20261029`
 
 Current iteration statuses are recorded in [acceptance and next implementation](../architecture/decisions.md): S1–S6.2 are independently ACCEPTED within their bounded package scope, including S6.1 Snapshot Comparison and S6.2 Time Rules. Host integration and full operational conformance remain unproven.
+
+**Version scope:** `deskTime` and `officeTime` implement legacy Wire v1 deadline qualification only. They are not used by or required for Wire v2 Invocation requests, Session handshakes or preparation. The 2026-10-29 [Gate-only timeout decision](../architecture/decisions.md) supersedes these cross-endpoint checks for current v2 traffic; preserve them only for explicit v1 compatibility.
 
 **S4 implemented:** advanceReplay and allocateSequence. **S5.1 implemented:** checkHandshakeContext and checkSessionContext. **S5.2 implemented:** checkCommunicationContext/checkResult; **S6.1 implemented:** compareSnapshot; **S6.2 implemented:** deskTime/officeTime, independently ACCEPTED within package scope. These synchronous Rules calculations refine [state ownership](../architecture/structure.md), using the value/error policy in [contracts](contracts.md). They perform no reads, writes, locking, clock sampling, timers or execution. All local state is host-owned, including its serialization format.
 

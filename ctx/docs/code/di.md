@@ -29,8 +29,8 @@ The selected prefix is `Pde_Wire_`. Installed metadata uses `teqfw.fw.di.namespa
 | `Pde_Wire_Rules__compareSnapshot` | Implemented synchronous S6.1 same-Authorization comparison and removal proposal. |
 | `Pde_Wire_Rules__deskTime` | Implemented synchronous S6.2 conservative Desk numerical decision. |
 | `Pde_Wire_Rules__officeTime` | Implemented synchronous S6.2 conservative Office numerical decision. |
-| `Pde_Wire_Codec__decodeCommunication$` | Implemented named producer returning the synchronous twenty-two-kind decode function with Raw/Communication injected. |
-| `Pde_Wire_Codec__encodeCommunication$` | Implemented named producer returning the synchronous twenty-two-kind encode function with Communication injected. |
+| `Pde_Wire_Codec__decodeCommunication$` | Implemented named producer returning the synchronous versioned decode function with Raw/Communication injected. |
+| `Pde_Wire_Codec__encodeCommunication$` | Implemented named producer returning the synchronous versioned encode function with Communication injected. |
 | `Pde_Wire_Codec__decodeLogical$` | Implemented named producer returning the synchronous twelve-kind unsigned payload decoder, with Raw$/Internal_Logical$ injected. |
 | `Pde_Wire_Codec__encodeLogical$` | Implemented named producer returning the synchronous twelve-kind encoder, with Internal_Logical$/Internal_Json injected. |
 | `Pde_Wire_Codec__checkDefinition$` | Implemented named producer injecting Pde_Wire_Internal_Definition$, returning the synchronous Definition callable. |
@@ -159,7 +159,7 @@ The public ESM subpath @flancer32/pde-wire/codec exposes these producer definiti
 for standard imports and type inspection. Direct named DI resolution returns the
 same producer identity; `$` invokes it with its export-scoped dependencies and returns
 the callable. Do not use an imported producer as though it were the decoder itself.
-See [Codec](codec.md) for the exact twenty-two-kind capability boundary.
+See [Codec](codec.md) for the exact versioned capability boundary.
 
 
 ## Installed Logical Usage

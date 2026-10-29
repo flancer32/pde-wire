@@ -1,6 +1,7 @@
 # PDE Wire
 
-`@flancer32/pde-wire` is a shared PDE Wire v1 library for Gate, Desk and Office
+`@flancer32/pde-wire` is a shared PDE Wire library implementing the legacy v1
+profile and the current v2 Gate-local Invocation timeout profile for Gate, Desk and Office
 implementations. It supplies reusable wire-format checks; it is not itself a Gate,
 Desk, Office, transport or authorization service.
 
@@ -8,14 +9,15 @@ Desk, Office, transport or authorization service.
 
 - Strict bounded Raw JSON parsing: UTF-8, JSON grammar, decoded duplicate member
   names, Unicode and numeric-domain checks before information is lost to parsing.
-- Structural encoding and decoding of all **22 normative `cv:1` communication
-  message kinds**, including closed nested structures and applicable conditional fields.
+- Structural encoding and decoding of all **23 normative `cv:1` communication
+  message kinds** and versioned `cv:2` preparation/cancellation messages, including closed nested structures and applicable conditional fields.
 - Structural encoding and decoding of all **12 normative unsigned `lv:1` logical
-  message kinds**, including complete Snapshot Definitions and Resource JSON values.
+  message kinds** plus v2 Session handshake and Invocation request shapes, including complete Snapshot Definitions and Resource JSON values.
 - Complete Definition preservation and bounded Draft 2020-12 schema qualification,
   with explicit reporting of valid data that requires translation or semantic review.
 - Canonical Digest, UUID, Code and Origin validation, safe-integer Millis checks,
-  and opaque Compact JWS framing checks.
+  and opaque Compact JWS framing checks. The v2 Invocation request contains no
+  start timestamp or timeout; the library does not decide Invocation lifetime.
 - Explicit byte, depth and token limits, detached deeply immutable decoded data,
   TeqFW dependency injection and public TypeScript declarations.
 
@@ -26,11 +28,19 @@ npm runtime API.
 | --- | --- |
 | Communication: Channel | `channel.hello`, `channel.ready`, `channel.identity.query`, `channel.identity`, `channel.key` |
 | Communication: Office | `office.connected`, `office.attach`, `office.attached`, `office.registry.query`, `office.registry`, `office.signout`, `office.signedout` |
-| Communication: Transit/preparation | `gate.transit`, `office.transit`, `channel.transit`, `gate.prepare`, `office.prepared`, `gate.prepared` |
+| Communication: Transit/preparation | `gate.transit`, `office.transit`, `channel.transit`, `gate.prepare`, `office.prepared`, `gate.prepared`, `gate.prepare.cancel` |
 | Communication: Evidence/admin | `office.not-forwarded`, `office.observation`, `communication.unsupported`, `admin.request`, `admin.evidence` |
 | Logical: Session/trust | `session.hello`, `session.challenge`, `session.confirm`, `trust.acceptance` |
 | Logical: Snapshot | `snapshot.revision`, `snapshot.publish`, `snapshot.accepted` |
 | Logical: Invocation/evidence | `invocation.request`, `invocation.result`, `relationship.status`, `gate.observation`, `desk.observation` |
+
+Version selection is explicit. `cv:2` applies to `gate.prepare`,
+`gate.prepare.cancel`, `office.prepared` and `gate.prepared`; other communication
+kinds remain `cv:1`. `lv:2` applies to the three Session handshake messages and
+`invocation.request`; other logical messages retain their `lv:1` shapes.
+The v2 Invocation request has no propagated age or timeout, and the v2 handshake
+has no cross-endpoint clock readings. This library validates shapes and security
+evidence; it never starts or enforces an Invocation timer.
 
 ## Public API and TeqFW integration
 

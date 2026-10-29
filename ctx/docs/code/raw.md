@@ -88,7 +88,7 @@ ceiling first. Processing is bounded by supplied limits, not a wall-time promise
 
 Codec must still check message versions/shapes/closed fields, canonical scalars and
 Definition semantics. Security must still check exact JWS segments, headers, expected
-signer and signatures. Raw does not check base64url. The twenty-two-kind Codec checks Digest/UUID/Code/Origin/Millis, opaque JWS framing, nested MountViews/Routes and preparation conditions; S2 reuses Raw for protected headers and Codec for signed payloads. JCS derivations and replay calculations are implemented in Security/Rules, outside Raw; authority and host effects remain host-owned. Raw tests cover lexical portions/preparation of W01/W03/W04 only;
+signer and signatures. Raw does not check base64url. The versioned Codec checks Digest/UUID/Code/Origin/Millis, opaque JWS framing, nested MountViews/Routes and preparation conditions; S2 reuses Raw for protected headers and Codec for signed payloads. JCS derivations and replay calculations are implemented in Security/Rules, outside Raw; authority and host effects remain host-owned. Raw tests cover lexical portions/preparation of W01/W03/W04 only;
 there is no full Wire conformance claim.
 
 
@@ -116,7 +116,9 @@ escaped-equivalent member names select the same scope; array/object paths, dotte
 keys and Definition/Resource subtrees cannot impersonate it. No full grammar/AST or
 second parser is added. Native JSON.parse remains the grammar owner.
 
-Root startMs/timeoutMs/timeMs extend the existing unsigned selector list. Generic Raw
+Root startMs/timeoutMs/timeMs extend the existing unsigned selector list for the
+legacy v1 shapes and observation messages; v2 Invocation requests omit startMs and
+timeoutMs. Generic Raw
 numbers, all Communication policies, Definition numbers and Resource arguments/data
 retain the established I-JSON/binary64 domain. Tokens 1.00000000000000001,
 9007199254740993, 9007199254740991.1 and 1e-4000 cannot pass protocol integer checks;

@@ -1,7 +1,7 @@
 # Implemented Structural Codec
 
 - Path: `ctx/docs/code/codec.md`
-- Changed: `20261020`
+- Changed: `20261029`
 
 ## Capability Boundary and Public Contract
 
@@ -17,8 +17,23 @@ encodeLogical({message, limits}); // -> Uint8Array
 checkDefinition({definition, limits}); // -> DefinitionCheck; see definition.md
 ```
 
-Communication supports `cv:1` and the following twenty-three closed objects.
-Logical support is the complete twelve-kind profile, beginning with [session and trust](#logical-session-and-trust-subset).
+Communication supports all twenty-three closed `cv:1` objects below and these
+versioned `cv:2` preparation shapes:
+
+| Kind | Exact required own fields |
+| --- | --- |
+| gate.prepare | kind, cv, account, office, desk, invocation, route, authorization, active |
+| gate.prepare.cancel | kind, cv, connection, account, office, desk, invocation |
+| office.prepared | Same closed correlation/result fields as v1, with `cv:2` |
+| gate.prepared | kind, cv, account, office, desk, invocation, route, authorization, session |
+
+Logical support is the complete twelve-kind `lv:1` profile plus the v2 Session
+handshake and Invocation request shapes, beginning with [session and trust](#logical-session-and-trust-subset).
+
+In `cv:2`, `gate.prepare` replaces the v1 timing pair with the `active` Invocation
+snapshot; `gate.prepared` omits `gateMs`; `office.prepared` retains its closed
+v1 fields with `cv:2`; and `gate.prepare.cancel` is v2-only. These messages do
+not carry cross-endpoint Invocation age or clock readings.
 
 | Kind / normative $defs entry | Exact required own fields |
 | --- | --- |
@@ -59,7 +74,9 @@ required/property lists, additionalProperties:false and scalar references agains
 [the exact reviewed source](../architecture/sources.md#codec-artifact-snapshot).
 Communication checks use no schema compiler or Ajv. Definition qualification uses a separate injected fixed meta-validator; no generic registry or second schema language exists.
 
-kind is the exact selected string and cv is numeric 1. channel/query/connection/request/authorization/attempt/session/requestHash/action/expectedAuthorization Digests are exactly
+kind is the exact selected string and its version must be valid for that kind.
+The following scalar and nested-object rules apply across supported versions.
+channel/query/connection/request/authorization/attempt/session/requestHash/action/expectedAuthorization Digests are exactly
 43 ASCII base64url characters encoding 32 bytes, without padding; the final sextet
 has zero low two bits (one of AEIMQUYcgkosw048). This fully enforces canonical
 encoding, not just the schema's lexical prefilter. desk/account/office/invocation/targetOffice match the exact lowercase
@@ -140,7 +157,7 @@ and Direct selected exports are producers, not decoders/encoders.
 
 Root types.d.ts remains canonical and type-only. It preserves the exact five-kind
 ChannelCommunicationMessage union, adds seven Office interfaces/OfficeCommunicationMessage,
-MountView, Code/Origin aliases and the exact twenty-three-kind SupportedCommunicationMessage.
+MountView, Code/Origin aliases and the versioned SupportedCommunicationMessage.
 The original seven-kind OfficeCommunicationMessage also remains valid and unchanged.
 New GateTransit/OfficeTransit/ChannelTransit/GatePrepare/GatePrepared interfaces and
 status-discriminated OfficePrepared expose Route, JWS and Millis. OfficePrepared
@@ -242,7 +259,8 @@ or reason gets a cheap remaining-byte check, well-formed Unicode validation and
 incremental escaped UTF-8 accounting, without normalization or a universal ceiling.
 
 Public OfficeNotForwarded/OfficeObservation/CommunicationUnsupported/AdminRequest/
-AdminEvidence types extend SupportedCommunicationMessage to exactly twenty-three kinds.
+AdminEvidence types extend SupportedCommunicationMessage; v2 preparation variants
+do not add fields to administration messages.
 AdminRequest is operation-discriminated; AdminEvidence pairs endpoint and operation;
 supported is readonly [1], Grants and Route members are readonly. Existing channel
 and Office unions, producer signatures and DI identifiers remain unchanged.
