@@ -1,9 +1,0 @@
-{
-  "repository": "https://github.com/flancer32/pde-skill",
-  "commit": "5f7dc8d51309eee92310883ad39f1bf4b96e566d",
-  "path": "skills/pde-skill/references/protocols/wire-v1/vectors.json",
-  "sha256": "c2ca10dcfb22737abd0d83ad2b6a07aa3463d8ac7963e037df26714f511a3cda",
-  "destination": "test/fixtures/wire-v1/vectors.json",
-  "license": "Apache-2.0",
-  "scope": "Test only; public RFC 8032 fixture seeds; not shipped in npm artifact."
-}

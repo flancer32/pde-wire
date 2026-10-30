@@ -1,8 +1,6 @@
-# Verification Map
+# Verification Boundary
 
 - Path: `ctx/docs/verification/overview.md`
-- Changed: `20261019`
+- Changed: `20261030`
 
-Verification is adopted as a cross-cutting block. [Wire conformance](product/wire-conformance.md) has one primary target: the package's declared shared protocol responsibilities. It links host/runtime gates to avoid confusing package evidence with application acceptance.
-
-This block holds durable specifications, not passing-test claims, incident state or generated evidence. No implementation verification has been completed by creating these documents. Future specifications should be placed by primary declaration target rather than test runner or source location.
+Use [product/wire-conformance.md](product/wire-conformance.md) and [procedure](../code/testing.md) to relate current protocol expectations to observed evidence. This cross-cutting block does not redefine protocol or claim runtime support. Actual run results remain outside durable declarations.

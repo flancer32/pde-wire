@@ -1,7 +1,7 @@
 {
   "name": "@flancer32/pde-wire",
   "version": "0.1.0",
-  "description": "PDE Wire package.",
+  "description": "Portable PDE v3 JSON and EdDSA JWS interoperability.",
   "type": "module",
   "repository": {
     "type": "git",
@@ -13,33 +13,22 @@
   },
   "types": "types.d.ts",
   "files": [
-    "src",
+    "src/Wire.mjs",
+    "delivery/",
     "types.d.ts",
-    "codec.d.mts",
-    "CHANGELOG.md",
     "README.md",
-    "LICENSE",
-    "resources/json-schema-2020-12",
-    "crypto-webcrypto.d.mts",
-    "security.d.mts",
-    "rules.d.mts",
-    "delivery/"
+    "LICENSE"
   ],
   "engines": {
     "node": ">=24.0.0"
   },
   "scripts": {
-    "test:unit": "node --test test/unit/*.test.mjs test/unit/Internal/*.test.mjs test/unit/Runtime/*.test.mjs",
-    "test:integration": "node --test test/integration/*.test.mjs",
-    "test:package": "node --test test/package/*.test.mjs",
-    "test": "npm run test:unit && npm run test:integration && npm run test:package",
+    "test": "node --test test/unit/Wire.test.mjs test/integration/v3.test.mjs",
     "typecheck": "tsc -p jsconfig.json --noEmit",
-    "check:context": "adsm-ctx validate",
     "check:platform": "teqfw-platform .",
     "check:esm": "teqfw-esm-validator src",
-    "pack:check": "npm pack --dry-run --ignore-scripts",
-    "verify": "npm run test && npm run typecheck && npm run check:platform && npm run check:esm && npm run check:context && npm run pack:check",
-    "verify:fast": "node --test --test-name-pattern='^fresh nonextractable key, independent Containers and complete Resource round trip$' test/integration/security.test.mjs"
+    "check:context": "adsm-ctx validate",
+    "pack:check": "npm pack --dry-run --ignore-scripts"
   },
   "devDependencies": {
     "@teqfw/di": ">=2.11.0 <3.0.0",
@@ -49,23 +38,8 @@
   "license": "Apache-2.0",
   "exports": {
     ".": {
-      "types": "./types.d.ts"
-    },
-    "./codec": {
-      "types": "./codec.d.mts",
-      "import": "./src/Codec.mjs"
-    },
-    "./crypto/webcrypto": {
-      "types": "./crypto-webcrypto.d.mts",
-      "import": "./src/Runtime/WebCrypto.mjs"
-    },
-    "./security": {
-      "types": "./security.d.mts",
-      "import": "./src/Security.mjs"
-    },
-    "./rules": {
-      "types": "./rules.d.mts",
-      "import": "./src/Rules.mjs"
+      "types": "./types.d.ts",
+      "import": "./src/Wire.mjs"
     },
     "./delivery/browser-assets": {
       "import": "./delivery/browser-assets.mjs"
@@ -84,12 +58,5 @@
       }
     }
   },
-  "dependencies": {
-    "@noble/curves": ">=2.4.0 <3.0.0",
-    "ajv": ">=8.20.0 <9.0.0",
-    "ajv-formats": ">=3.0.1 <4.0.0",
-    "canonicalize": ">=5.1.0 <6.0.0",
-    "jose": ">=6.2.13 <7.0.0",
-    "@noble/hashes": ">=2.4.0 <3.0.0"
-  }
+  "dependencies": {}
 }

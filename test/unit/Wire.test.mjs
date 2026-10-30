@@ -1,0 +1,56 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createWire} from '../../src/Wire.mjs';
+const wire = createWire({crypto: globalThis.crypto});
+const gate = await wire.createIdentity(), desk = await wire.createIdentity();
+const context = {gate: gate.id, account: crypto.randomUUID(), office: crypto.randomUUID(), consumerAccess: 'access', desk: 'echo'};
+function invocation() {return wire.message('invocation.request', context, {invocation: crypto.randomUUID(), operation: 'call', arguments: {text: 'hello'}});}
+function encode(value) {return Buffer.from(value).toString('base64url');}
+async function rawSigned(payload, header = {alg: 'EdDSA', kid: gate.id}) {
+    const data = encode(JSON.stringify(header)) + '.' + encode(payload);
+    return data + '.' + encode(await crypto.subtle.sign('Ed25519', gate.privateKey, new TextEncoder().encode(data)));
+}
+test('full request and response preserve semantics through real Ed25519 signatures', async () => {
+    const request = invocation(), compact = await wire.sign(request, gate);
+    assert.equal(gate.privateKey.extractable, false);
+    assert.deepEqual(await wire.verify(compact, gate.publicJwk), request);
+    const response = wire.message('invocation.result', context, {invocation: request.body.invocation, outcome: 'success', source: 'desk', result: {text: 'hello'}}, request.id);
+    assert.deepEqual(wire.correlate(await wire.verify(await wire.sign(response, desk), desk.publicJwk), request), response);
+    const changed = structuredClone(response); changed.context.consumerAccess = 'other';
+    assert.throws(() => wire.correlate(changed, request));
+});
+test('forgery, wrong trusted key, algorithm and duplicate JSON members fail', async () => {
+    const request = invocation(), compact = await wire.sign(request, gate);
+    const parts = compact.split('.');
+    parts[1] = encode(JSON.stringify({...request, body: {...request.body, arguments: {text: 'substitution'}}}));
+    await assert.rejects(wire.verify(parts.join('.'), gate.publicJwk));
+    await assert.rejects(wire.verify(compact, desk.publicJwk));
+    await assert.rejects(wire.verify(await rawSigned(JSON.stringify(request), {alg: 'Ed25519', kid: gate.id}), gate.publicJwk));
+    const duplicate = JSON.stringify(request).replace('"version":3', '"version":3,"\\u0076ersion":3');
+    await assert.rejects(wire.verify(await rawSigned(duplicate), gate.publicJwk));
+    const nested = JSON.stringify(request).replace('"text":"hello"', '"text":"hello","text":"other"');
+    await assert.rejects(wire.verify(await rawSigned(nested), gate.publicJwk));
+});
+test('received bytes are verified without canonical JSON serialization', async () => {
+    const request = invocation();
+    assert.deepEqual(await wire.verify(await rawSigned(JSON.stringify(request, null, 2)), gate.publicJwk), request);
+});
+test('obsolete messages, invalid evidence, limits and local accessors are rejected', () => {
+    assert.throws(() => wire.validate({kind: 'gate.prepare', cv: 2}));
+    assert.throws(() => wire.validate({...invocation(), version: 1}));
+    assert.throws(() => wire.message('invocation.result', context, {invocation: 'i', outcome: 'success', source: 'office', result: {}}, 'request'));
+    assert.throws(() => wire.message('invocation.result', context, {invocation: 'i', outcome: 'unknown', source: 'desk'}, 'request'));
+    assert.throws(() => wire.message('invocation.request', context, {invocation: 'i', operation: 'call', arguments: {x: 2 ** 54}}));
+    let accessed = false;
+    assert.throws(() => wire.validate({get version() {accessed = true; return 3;}})); assert.equal(accessed, false);
+    const request = invocation(); request.body.arguments = {text: 'x'.repeat(1048576)};
+    assert.throws(() => wire.validate(request));
+});
+test('administrative inventory exists before Consumer Access and never exports Operations', () => {
+    const {consumerAccess, desk, ...accountContext} = context;
+    const request = wire.message('consent.inventory.request', accountContext, {});
+    const result = wire.message('consent.inventory.result', accountContext, {ok: true, desks: [{desk: 'echo', deskId: crypto.randomUUID(), label: 'Echo'}]}, request.id);
+    assert.deepEqual(wire.correlate(result, request), result);
+    assert.throws(() => wire.message('consent.inventory.request', context, {}));
+    assert.throws(() => wire.message('consent.inventory.result', accountContext, {...result.body, operations: []}, request.id));
+});
