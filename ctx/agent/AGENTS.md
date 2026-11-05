@@ -10,32 +10,9 @@ This branch holds project-specific operational materials used by agents and thei
 
 ## Level Map
 
-- `2026-10-20-post-a1-corrections/` — project-local agent materials.
-- `2026-10-20-post-s6-audit/` — project-local agent materials.
-- `2026-10-19-codec-audit-corrections.md` — project-local working record.
-- `2026-10-19-codec-independent-audit.md` — project-local working record.
-- `2026-10-19-communication-codec-stabilization-audit.md` — project-local working record.
-- `2026-10-19-definition-implementation.md` — project-local working record.
-- `2026-10-19-definition-stabilization.md` — project-local working record.
-- `2026-10-19-logical-completion.md` — project-local working record.
-- `2026-10-19-logical-session-trust.md` — project-local working record.
-- `2026-10-20-d5-post-s5-corrections.md` — project-local working record.
-- `2026-10-20-d7-documentation-cleanup.md` — project-local working record.
-- `2026-10-20-post-a1-corrections.md` — project-local working record.
-- `2026-10-20-post-s6-comprehensive-audit.md` — project-local working record.
-- `2026-10-20-s1-1-verification-failure-classification.md` — project-local working record.
-- `2026-10-20-s1-2-jose-upgrade.md` — project-local working record.
-- `2026-10-20-s1-crypto-provider.md` — project-local working record.
-- `2026-10-20-s2-security-jws-profile.md` — project-local working record.
-- `2026-10-20-s3-security-derivations.md` — project-local working record.
-- `2026-10-20-s4-rules-sequence-replay.md` — project-local working record.
-- `2026-10-20-s5-1-context.md` — project-local working record.
-- `2026-10-20-s5-2-context-evidence.md` — project-local working record.
-- `2026-10-20-s6-1-snapshot-comparison.md` — project-local working record.
-- `2026-10-20-s6-2-time-rules.md` — project-local working record.
+- `2026-10-20-post-a1-corrections/` — retained diagnostic code and evidence.
+- `2026-10-20-post-s6-audit/` — retained diagnostic code and evidence.
 - `AGENTS.md` — agent operations boundary and local navigation.
-- `communication-codec-20261019.md` — project-local working record.
-- `strict-raw-json-20261019.md` — project-local working record.
 
 ## Level Boundary
 
