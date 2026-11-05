@@ -4,11 +4,11 @@
 - Template Version: `20260605`
 - Changed: `20261105`
 
-`src/Wire.mjs` is the single service component, exported by package root. `types.d.ts` describes Message, Identity and Wire. `createIdentity()` creates a nonextractable signing key and RFC7638 public-key thumbprint. `message` and `validate` detach and validate v3 objects. `sign` covers the complete message; `verify` checks trusted key/signature and parses the signed bytes; `inspect` establishes no provenance. `correlate` compares result type, full context, replyTo and administrative/Invocation attempt fields.
+`src/Wire.mjs` is the single DI-addressed service component. `types.d.ts` describes Message, Identity and Wire. `createIdentity()` creates a nonextractable signing key and RFC7638 public-key thumbprint. `message` and `validate` detach and validate v3 objects. `sign` covers the complete message; `verify` checks trusted key/signature and parses the signed bytes; `inspect` establishes no provenance. `correlate` compares result type, full context, replyTo and administrative/Invocation attempt fields.
 
 Input limits: 1 MiB UTF-8/compact messages, depth 64, 100000 parsing/copy tokens, 1024 collection entries, bounded identifiers/reasons/labels. JSON rejects unsafe integers, malformed Unicode, duplicate names, accessors and non-JSON local values. No old session/snapshot/preparation API is exported.
 
-Use package public imports or declared DI metadata, never another component runtime internals. Ordinary business decisions remain in their component. Small protocol helpers remain private in this service.
+Use owning DI namespaces and export-scoped dependencies for runtime collaboration; public npm runtime component imports are not the integration contract. Ordinary business decisions remain in their component. Small protocol helpers remain private in this service.
 
 ## Test Boundary
 
