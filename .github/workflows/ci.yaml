@@ -18,19 +18,8 @@ jobs:
         with:
           node-version: '24.22.1'
           package-manager-cache: false
-      - name: Install the sibling package graph
-        env:
-          GH_PAT: ${{ secrets.PDE_PACKAGES_READ_TOKEN }}
-        run: |
-          set -euo pipefail
-          [[ -n "$GH_PAT" ]] || { echo 'Set PDE_PACKAGES_READ_TOKEN with read access to sibling repositories.' >&2; exit 1; }
-          git config --global url.https://github.com/.insteadOf ssh://git@github.com/
-          AUTH="$(printf 'x-access-token:%s' "$GH_PAT" | base64 -w0)"
-          echo "::add-mask::$AUTH"
-          export GIT_CONFIG_COUNT=1
-          export GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
-          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $AUTH"
-          npm install --ignore-scripts --install-links=true --package-lock=true
+      - name: Install package dependencies
+        run: npm ci --ignore-scripts --install-links=true
       - name: Test package
         run: npm test
       - name: Typecheck package
