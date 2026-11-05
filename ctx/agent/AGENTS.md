@@ -10,8 +10,6 @@ This branch holds project-specific operational materials used by agents and thei
 
 ## Level Map
 
-- `2026-10-20-post-a1-corrections/` — retained diagnostic code and evidence.
-- `2026-10-20-post-s6-audit/` — retained diagnostic code and evidence.
 - `AGENTS.md` — agent operations boundary and local navigation.
 
 ## Level Boundary
