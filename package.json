@@ -23,7 +23,7 @@
     "node": ">=24.0.0"
   },
   "scripts": {
-    "test": "node --test test/unit/Wire.test.mjs test/integration/v3.test.mjs",
+    "test": "npm run check:esm && node --test test/unit/Wire.test.mjs test/integration/v3.test.mjs",
     "typecheck": "tsc -p jsconfig.json --noEmit",
     "check:platform": "teqfw-platform .",
     "check:esm": "teqfw-esm-validator src",
@@ -38,8 +38,7 @@
   "license": "Apache-2.0",
   "exports": {
     ".": {
-      "types": "./types.d.ts",
-      "import": "./src/Wire.mjs"
+      "types": "./types.d.ts"
     },
     "./delivery/browser-assets": {
       "import": "./delivery/browser-assets.mjs"
