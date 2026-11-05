@@ -20,3 +20,7 @@ Verification is cross-cutting, never a fifth declarative level. Specifications a
 ## Reading and Editing
 
 Read product → architecture → environment → code; consult the cross-cutting verification specification for affected obligations. Read matching semantic skins before edits; none currently exist. Keep actual run evidence outside durable declarations. Do not promote proposals or successful structure checks into accepted meaning or runtime conformance.
+
+## Specification Routing and Review
+
+The Verification Layer root is mandatory even without specifications. Create a primary-target category only for an actual durable specification, place each specification under its primary declarative target, and link secondary declarations. Read applicable declarations and matching semantic skins before editing; preserve traceability, applicability, interpretation bounds and blind spots. Keep observations and operational feedback separate from specifications. Escalate conflicts in accepted meaning.

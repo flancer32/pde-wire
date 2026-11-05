@@ -1,7 +1,8 @@
 # Environment Context
 
 - Path: `ctx/docs/environment/AGENTS.md`
-- Changed: `20261031`
+- Template Version: `20260708`
+- Changed: `20261105`
 
 ## Purpose
 
@@ -21,3 +22,7 @@ Does NOT define product meaning, architecture ownership, or source-level impleme
 ## Reading and Editing
 
 Read [overview.md](overview.md). Preserve product → architecture → environment → code authority and canonical pde-skill meaning. Check matching semantic skins before edits; none exist. Keep observations outside declarations.
+
+## Template Local Rule
+
+- Preserve project-specific nested environment subdirectories such as deployment, runtime, or operations areas when they improve maintainability.
