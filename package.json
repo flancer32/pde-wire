@@ -33,7 +33,8 @@
   "devDependencies": {
     "@teqfw/di": ">=2.11.0 <3.0.0",
     "@types/node": "^24.19.2",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "@flancer32/skill-teqfw-esm-validator": "^0.15.2"
   },
   "license": "Apache-2.0",
   "exports": {
