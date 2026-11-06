@@ -1,19 +1,24 @@
 {
   "compilerOptions": {
-    "allowJs": true,
     "checkJs": true,
-    "strict": true,
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
+    "forceConsistentCasingInFileNames": true,
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
     "noEmit": true,
     "skipLibCheck": true,
-    "target": "ES2024",
+    "strict": true,
+    "target": "ESNext",
     "types": [
       "node"
     ]
   },
   "include": [
-    "src/Wire.mjs",
-    "types.d.ts"
+    "bin",
+    "src",
+    "test",
+    "types.d.ts",
+    "node_modules/@flancer32",
+    "node_modules/@teqfw",
+    "src/Wire.mjs"
   ]
 }
