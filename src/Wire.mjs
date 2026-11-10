@@ -96,8 +96,10 @@ export function createWire({crypto}) {
             for (const key of Reflect.ownKeys(descriptors)) {
                 if (Array.isArray(value) && key === 'length') continue;
                 if (Array.isArray(value) && (typeof key !== 'string' || !/^(0|[1-9][0-9]*)$/.test(key) || Number(key) >= value.length)) fail();
-                if (typeof key !== 'string' || !descriptors[key].enumerable || !Object.hasOwn(descriptors[key], 'value')) fail();
-                Object.defineProperty(result, key, {value: copy(descriptors[key].value, depth + 1), enumerable: true, writable: true, configurable: true});
+                if (typeof key !== 'string') fail();
+                const descriptor = descriptors[/** @type {string} */ (key)];
+                if (!descriptor.enumerable || !Object.hasOwn(descriptor, 'value')) fail();
+                Object.defineProperty(result, key, {value: copy(descriptor.value, depth + 1), enumerable: true, writable: true, configurable: true});
             }
             if (Array.isArray(value) && Object.keys(result).length !== value.length) fail();
             seen.delete(value); return result;
