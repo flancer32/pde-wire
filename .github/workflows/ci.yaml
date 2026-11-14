@@ -19,7 +19,7 @@ jobs:
           node-version: '24.22.1'
           package-manager-cache: false
       - name: Install package dependencies
-        run: npm ci --ignore-scripts --install-links=true
+        run: rm -rf node_modules "$RUNNER_TEMP/npm-cache" && npm update --cache "$RUNNER_TEMP/npm-cache" --ignore-scripts --install-links=true
       - name: Test package
         run: npm test
       - name: Typecheck package
