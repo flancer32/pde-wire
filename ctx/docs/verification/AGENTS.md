@@ -1,17 +1,16 @@
 # Verification Context
 
 - Path: `ctx/docs/verification/AGENTS.md`
-- Changed: `20261019`
+- Changed: `20261117`
 
 ## Purpose
 
-Holds durable cross-cutting verification specifications.
+Holds durable cross-cutting verification specifications. Use [Wire conformance](product/wire-conformance.md) and [project testing](../code/testing.md) to relate protocol expectations to bounded observations. Actual run results remain outside durable declarations.
 
 ## Level Map
 
 - `product/` — Primary product-target specifications, currently wire-conformance.md.
 - `AGENTS.md` — Local reading and editing instructions.
-- `overview.md` — Verification scope and interpretation.
 
 ## Level Boundary
 
