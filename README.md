@@ -1,6 +1,6 @@
 # PDE Wire
 
-Portable PDE v3 protocol representation and complete-message EdDSA JWS integrity. No component business logic, framework host or runtime npm dependencies.
+Portable PDE Wire v4 protocol representation and complete-message EdDSA JWS integrity. No component business logic, framework host or runtime npm dependencies.
 
 The package root is type-only. Resolve protocol components through the `Pde_Wire_` TeqFW DI namespace; `Pde_Wire_Wire__createWire` creates the portable Wire service from an injected crypto provider. Component dependencies use export-scoped `__deps__`; named ESM exports selected by DI are not package runtime entrypoints.
 

@@ -1,7 +1,7 @@
 {
   "name": "@flancer32/pde-wire",
   "version": "0.1.0",
-  "description": "Portable PDE v3 JSON and EdDSA JWS interoperability.",
+  "description": "Portable PDE Wire v4 JSON and EdDSA JWS interoperability.",
   "type": "module",
   "repository": {
     "type": "git",
@@ -23,7 +23,7 @@
     "node": ">=24.0.0"
   },
   "scripts": {
-    "test": "npm run check:esm && node --test test/unit/Wire.test.mjs test/integration/v3.test.mjs",
+    "test": "npm run check:esm && node --test test/unit/Wire.test.mjs test/integration/v4.test.mjs",
     "typecheck": "tsc -p jsconfig.json --noEmit",
     "check:platform": "teqfw-platform .",
     "check:esm": "teqfw-esm-validator src",
