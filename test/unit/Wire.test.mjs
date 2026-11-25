@@ -56,19 +56,12 @@ test('administrative inventory exists before Consumer Access and never exports O
     assert.throws(() => wire.message('consent.inventory.result', accountContext, {...result.body, operations: []}, request.id));
 });
 
-test('Consumer inventory, deletion and Policy snapshots enforce complete v4 contracts', () => {
+test('Consumer synchronization messages are rejected while deletion and live requests remain', () => {
     const deskContext = {...context};
-    const inventoryRequest = wire.message('consumer.inventory.request', {gate: gate.id, account: context.account, office: context.office, desk: context.desk}, {deskId});
-    const inventory = wire.message('consumer.inventory.result', inventoryRequest.context, {deskId, ok: true, complete: true, consumers: [context.consumer]}, inventoryRequest.id);
-    assert.deepEqual(wire.correlate(inventory, inventoryRequest), inventory);
-    assert.throws(() => wire.message('consumer.inventory.result', inventoryRequest.context, {deskId, ok: false, complete: true, consumers: []}, inventoryRequest.id));
+    for(const type of ['consumer.inventory.request','consumer.inventory.result','policy.snapshot','policy.refresh.request','policy.refresh.result'])
+        assert.throws(() => wire.message(type, deskContext, {deskId}), `removed message ${type} must be rejected`);
     const deletion = wire.message('consumer.deleted', deskContext, {deskId});
     assert.equal(deletion.version, 4);
-    const snapshot = wire.message('policy.snapshot', deskContext, {deskId, operations: []});
-    assert.deepEqual(snapshot.body.operations, []);
-    const refresh = wire.message('policy.refresh.request', deskContext, {deskId});
-    const failed = wire.message('policy.refresh.result', deskContext, {deskId, ok: false, operations: [], reason: 'unavailable'}, refresh.id);
-    assert.deepEqual(wire.correlate(failed, refresh), failed);
     const enrollment = wire.message('consumer.enroll', deskContext, {attempt: crypto.randomUUID(), deskId});
     const enrolled = wire.message('consumer.enrolled', deskContext, {attempt: enrollment.body.attempt, deskId, enrolled: true, source: 'desk'}, enrollment.id);
     assert.deepEqual(wire.correlate(enrolled, enrollment), enrolled);

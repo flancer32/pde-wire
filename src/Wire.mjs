@@ -11,8 +11,8 @@ export function createWire({crypto}) {
     const encoder = new TextEncoder();
     const decoder = new TextDecoder('utf-8', {fatal: true});
     const maxBytes = 1048576;
-    const requestTypes = ['consent.inventory.request', 'consumer.enroll', 'consumer.inventory.request', 'policy.refresh.request', 'discovery.request', 'invocation.request'];
-    const resultTypes = ['consent.inventory.result', 'consumer.enrolled', 'consumer.inventory.result', 'policy.refresh.result', 'discovery.result', 'invocation.result'];
+    const requestTypes = ['consent.inventory.request', 'consumer.enroll', 'discovery.request', 'invocation.request'];
+    const resultTypes = ['consent.inventory.result', 'consumer.enrolled', 'discovery.result', 'invocation.result'];
     /** @returns {never} */
     const fail = function () { throw new Error('Invalid PDE v4 Wire content'); };
     /** @param {any} value @returns {void} */
@@ -117,11 +117,11 @@ export function createWire({crypto}) {
     const validate = function (input) {
         const m = detach(input); object(m);
         fields(m, ['version', 'type', 'id', 'context', 'body'], ['replyTo']);
-        if (m.version !== 4 || ![...requestTypes, ...resultTypes, 'consumer.deleted', 'policy.snapshot'].includes(m.type)) fail();
+        if (m.version !== 4 || ![...requestTypes, ...resultTypes, 'consumer.deleted'].includes(m.type)) fail();
         text(m.id); object(m.context); object(m.body);
         const c = m.context, b = m.body;
-        const hasConsumer = ['consumer.enroll', 'consumer.enrolled', 'consumer.deleted', 'policy.snapshot', 'policy.refresh.request', 'policy.refresh.result', 'discovery.request', 'discovery.result', 'invocation.request', 'invocation.result'].includes(m.type);
-        const hasDesk = hasConsumer || m.type.startsWith('consumer.inventory.');
+        const hasConsumer = ['consumer.enroll', 'consumer.enrolled', 'consumer.deleted', 'discovery.request', 'discovery.result', 'invocation.request', 'invocation.result'].includes(m.type);
+        const hasDesk = hasConsumer;
         fields(c, ['gate', 'account', 'office', ...(hasConsumer ? ['consumer'] : []), ...(hasDesk ? ['desk'] : [])]);
         text(c.gate, 43); if (!/^[A-Za-z0-9_-]{43}$/.test(c.gate)) fail(); uuid(c.account); uuid(c.office);
         if (hasConsumer) uuid(c.consumer);
@@ -146,15 +146,6 @@ export function createWire({crypto}) {
             if (typeof b.enrolled !== 'boolean' || !['desk', 'office'].includes(b.source) || b.source === 'office' && b.enrolled) fail();
             reason(b.enrolled); break;
         case 'consumer.deleted': fields(b, ['deskId']); uuid(b.deskId); break;
-        case 'consumer.inventory.request': fields(b, ['deskId']); uuid(b.deskId); break;
-        case 'consumer.inventory.result':
-            fields(b, ['deskId', 'ok', 'complete', 'consumers'], ['reason']); uuid(b.deskId); ok(); array(b.consumers);
-            if (typeof b.complete !== 'boolean' || b.ok !== b.complete || !b.ok && b.consumers.length) fail();
-            for (const id of b.consumers) uuid(id);
-            if (new Set(b.consumers).size !== b.consumers.length) fail(); break;
-        case 'policy.snapshot': fields(b, ['deskId', 'operations']); uuid(b.deskId); operations(b.operations); break;
-        case 'policy.refresh.request': fields(b, ['deskId']); uuid(b.deskId); break;
-        case 'policy.refresh.result': fields(b, ['deskId', 'ok', 'operations'], ['reason']); uuid(b.deskId); ok(); operations(b.operations); if (!b.ok && b.operations.length) fail(); break;
         case 'discovery.request': fields(b, ['deskId']); uuid(b.deskId); break;
         case 'discovery.result':
             fields(b, ['deskId', 'ok', 'operations'], ['reason']); uuid(b.deskId); ok(); operations(b.operations); if (!b.ok && b.operations.length) fail();
@@ -228,7 +219,7 @@ export function createWire({crypto}) {
                 Object.keys(original.context).length !== Object.keys(result.context).length ||
                 Object.keys(original.context).some(key => original.context[key] !== result.context[key]) ||
                 original.type === 'consumer.enroll' && (result.body.attempt !== original.body.attempt || result.body.deskId !== original.body.deskId) ||
-                ['consumer.inventory.request', 'policy.refresh.request', 'discovery.request', 'invocation.request'].includes(original.type) && result.body.deskId !== original.body.deskId ||
+                ['discovery.request', 'invocation.request'].includes(original.type) && result.body.deskId !== original.body.deskId ||
                 original.type === 'invocation.request' && result.body.invocation !== original.body.invocation) fail();
             return result;
         },
