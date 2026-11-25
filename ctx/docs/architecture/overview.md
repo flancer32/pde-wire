@@ -2,9 +2,9 @@
 
 - Path: `ctx/docs/architecture/overview.md`
 - Template Version: `20260702`
-- Changed: `20261105`
+- Changed: `20261125`
 
-`createWire({crypto})` receives an explicit WebCrypto-compatible provider. The service uses native ESM, TextEncoder/TextDecoder and base64 browser primitives; it imports no component or server implementation and requires no runtime npm dependency. The application controls key persistence/custody, approved trust, current authenticated communication and replay state.
+`createWire({crypto})` receives an explicit WebCrypto-compatible provider. The service uses native ESM, TextEncoder/TextDecoder and base64 browser primitives; it imports no component or server implementation and requires no runtime npm dependency. The application controls key persistence/custody, approved trust and current authenticated communication.
 
 Logical JSON objects and compact JWS strings are distinct. Strict parsing rejects duplicate member names before use. Verification authenticates the received bytes and trusted Ed25519 key before accepting the logical message. No canonical JSON transformation occurs. `inspect` offers untrusted route inspection only. Endpoint callers own signer-role/source checks and current context. Office account-link objects are authenticated by the transport, not by this library.
 
