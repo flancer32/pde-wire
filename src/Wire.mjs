@@ -11,8 +11,8 @@ export function createWire({crypto}) {
     const encoder = new TextEncoder();
     const decoder = new TextDecoder('utf-8', {fatal: true});
     const maxBytes = 1048576;
-    const requestTypes = ['consent.inventory.request', 'consumer.enroll', 'discovery.request', 'invocation.request'];
-    const resultTypes = ['consent.inventory.result', 'consumer.enrolled', 'discovery.result', 'invocation.result'];
+    const requestTypes = ['discovery.request', 'invocation.request'];
+    const resultTypes = ['discovery.result', 'invocation.result'];
     /** @returns {never} */
     const fail = function () { throw new Error('Invalid PDE v4 Wire content'); };
     /** @param {any} value @returns {void} */
@@ -120,7 +120,7 @@ export function createWire({crypto}) {
         if (m.version !== 4 || ![...requestTypes, ...resultTypes, 'consumer.deleted'].includes(m.type)) fail();
         text(m.id); object(m.context); object(m.body);
         const c = m.context, b = m.body;
-        const hasConsumer = ['consumer.enroll', 'consumer.enrolled', 'consumer.deleted', 'discovery.request', 'discovery.result', 'invocation.request', 'invocation.result'].includes(m.type);
+        const hasConsumer = ['consumer.deleted', 'discovery.request', 'discovery.result', 'invocation.request', 'invocation.result'].includes(m.type);
         const hasDesk = hasConsumer;
         fields(c, ['gate', 'account', 'office', ...(hasConsumer ? ['consumer'] : []), ...(hasDesk ? ['desk'] : [])]);
         text(c.gate, 43); if (!/^[A-Za-z0-9_-]{43}$/.test(c.gate)) fail(); uuid(c.account); uuid(c.office);
@@ -133,18 +133,6 @@ export function createWire({crypto}) {
         /** @returns {boolean} */
         const ok = function () {if (typeof b.ok !== 'boolean') fail(); reason(b.ok); return b.ok;};
         switch (m.type) {
-        case 'consent.inventory.request': fields(b, []); break;
-        case 'consent.inventory.result':
-            fields(b, ['ok', 'desks'], ['reason']); ok(); array(b.desks);
-            if (!b.ok && b.desks.length) fail();
-            for (const desk of b.desks) {object(desk); fields(desk, ['desk', 'deskId', 'label']); route(desk.desk); uuid(desk.deskId); text(desk.label, 160);}
-            if (new Set(b.desks.map(/** @param {any} d */ d => d.desk)).size !== b.desks.length) fail();
-            break;
-        case 'consumer.enroll': fields(b, ['attempt', 'deskId']); text(b.attempt); uuid(b.deskId); break;
-        case 'consumer.enrolled':
-            fields(b, ['attempt', 'deskId', 'enrolled', 'source'], ['reason']); text(b.attempt); uuid(b.deskId);
-            if (typeof b.enrolled !== 'boolean' || !['desk', 'office'].includes(b.source) || b.source === 'office' && b.enrolled) fail();
-            reason(b.enrolled); break;
         case 'consumer.deleted': fields(b, ['deskId']); uuid(b.deskId); break;
         case 'discovery.request': fields(b, ['deskId']); uuid(b.deskId); break;
         case 'discovery.result':
@@ -218,7 +206,6 @@ export function createWire({crypto}) {
             if (position < 0 || result.type !== resultTypes[position] || result.replyTo !== original.id ||
                 Object.keys(original.context).length !== Object.keys(result.context).length ||
                 Object.keys(original.context).some(key => original.context[key] !== result.context[key]) ||
-                original.type === 'consumer.enroll' && (result.body.attempt !== original.body.attempt || result.body.deskId !== original.body.deskId) ||
                 ['discovery.request', 'invocation.request'].includes(original.type) && result.body.deskId !== original.body.deskId ||
                 original.type === 'invocation.request' && result.body.invocation !== original.body.invocation) fail();
             return result;

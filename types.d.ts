@@ -1,6 +1,6 @@
 export interface Message {
     version: 4;
-    type: 'consent.inventory.request' | 'consent.inventory.result' | 'consumer.enroll' | 'consumer.enrolled' | 'consumer.deleted' | 'discovery.request' | 'discovery.result' | 'invocation.request' | 'invocation.result';
+    type: 'consumer.deleted' | 'discovery.request' | 'discovery.result' | 'invocation.request' | 'invocation.result';
     id: string;
     replyTo?: string;
     context: Record<string, string>;

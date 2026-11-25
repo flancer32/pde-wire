@@ -47,13 +47,12 @@ test('obsolete messages, invalid evidence, limits and local accessors are reject
     const request = invocation(); request.body.arguments = {text: 'x'.repeat(1048576)};
     assert.throws(() => wire.validate(request));
 });
-test('administrative inventory exists before Consumer Access and never exports Operations', () => {
+test('retired Consent inventory and explicit enrollment messages are rejected', () => {
     const {consumer, desk, ...accountContext} = context;
-    const request = wire.message('consent.inventory.request', accountContext, {});
-    const result = wire.message('consent.inventory.result', accountContext, {ok: true, desks: [{desk: 'echo', deskId: crypto.randomUUID(), label: 'Echo'}]}, request.id);
-    assert.deepEqual(wire.correlate(result, request), result);
-    assert.throws(() => wire.message('consent.inventory.request', context, {}));
-    assert.throws(() => wire.message('consent.inventory.result', accountContext, {...result.body, operations: []}, request.id));
+    for (const type of ['consent.inventory.request','consent.inventory.result','consumer.enroll','consumer.enrolled']) {
+        assert.throws(() => wire.message(type, type.startsWith('consent.') ? accountContext : context, {}), type);
+        assert.throws(() => wire.validate({version:4,id:'message',type,context:type.startsWith('consent.') ? accountContext : context,body:{}}), type);
+    }
 });
 
 test('Consumer synchronization messages are rejected while deletion and live requests remain', () => {
@@ -62,9 +61,6 @@ test('Consumer synchronization messages are rejected while deletion and live req
         assert.throws(() => wire.message(type, deskContext, {deskId}), `removed message ${type} must be rejected`);
     const deletion = wire.message('consumer.deleted', deskContext, {deskId});
     assert.equal(deletion.version, 4);
-    const enrollment = wire.message('consumer.enroll', deskContext, {attempt: crypto.randomUUID(), deskId});
-    const enrolled = wire.message('consumer.enrolled', deskContext, {attempt: enrollment.body.attempt, deskId, enrolled: true, source: 'desk'}, enrollment.id);
-    assert.deepEqual(wire.correlate(enrolled, enrollment), enrolled);
     const discovery = wire.message('discovery.request', deskContext, {deskId});
     const discoveryResult = wire.message('discovery.result', deskContext, {deskId, ok: true, operations: []}, discovery.id);
     assert.deepEqual(wire.correlate(discoveryResult, discovery), discoveryResult);
