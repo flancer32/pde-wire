@@ -2,7 +2,7 @@
 
 - Path: `ctx/docs/code/overview.md`
 - Template Version: `20260605`
-- Changed: `20261125`
+- Changed: `20261203`
 
 `src/Wire.mjs` is the single DI-addressed service component. `types.d.ts` describes the v4 message names, envelope, Identity and Wire service. `createIdentity()` creates a nonextractable signing key and RFC7638 public-key thumbprint. `message` and `validate` detach and validate v4 objects, including UUID identity fields, Desk routes, required `deskId` bindings, Consumer deletion, Discovery and Invocation; the current source still accepts obsolete enrollment and Consent inventory pending coordinated removal. `sign` covers the complete message; `verify` checks trusted key/signature and parses the signed bytes; `inspect` establishes no provenance. `correlate` compares result type, full context, `replyTo` and relevant administrative/Invocation identifiers.
 
@@ -13,3 +13,9 @@ Use owning DI namespaces and export-scoped dependencies for runtime collaboratio
 ## Test Boundary
 
 See [testing](testing.md) for the implementation checks, their scope, and limitations.
+
+## Diagnostic applicability
+
+Wire owns validation and safe existing correlation semantics, not diagnostic transport or collection. Do not add diagnostic messages or identifiers. Consumers treat bounded wire identifiers and exchange fields as untrusted and only record safely classified, sanitized values.
+
+Follow the [first-party diagnostic strategy](https://github.com/flancer32/pde-skill/blob/main/ctx/docs/code/teqfw.md#diagnostic-logging) and [diagnostic acceptance](https://github.com/flancer32/pde-skill/blob/main/ctx/docs/code/verification-and-compatibility.md#distributed-diagnostic-acceptance); these define accepted targets, not proof of implementation.
