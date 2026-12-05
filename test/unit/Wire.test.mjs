@@ -6,10 +6,12 @@ const gate = await wire.createIdentity(), desk = await wire.createIdentity();
 const deskId = crypto.randomUUID();
 const context = {gate: gate.id, account: crypto.randomUUID(), office: crypto.randomUUID(), consumer: crypto.randomUUID(), desk: 'echo'};
 function invocation() {return wire.message('invocation.request', context, {deskId, invocation: crypto.randomUUID(), operation: 'call', arguments: {text: 'hello'}});}
+/** @param {string|Uint8Array} value */
 function encode(value) {return Buffer.from(value).toString('base64url');}
+/** @param {string} payload @param {{alg: string, kid: string}} [header] */
 async function rawSigned(payload, header = {alg: 'EdDSA', kid: gate.id}) {
     const data = encode(JSON.stringify(header)) + '.' + encode(payload);
-    return data + '.' + encode(await crypto.subtle.sign('Ed25519', gate.privateKey, new TextEncoder().encode(data)));
+    return data + '.' + encode(new Uint8Array(await crypto.subtle.sign('Ed25519', gate.privateKey, new TextEncoder().encode(data))));
 }
 test('full request and response preserve semantics through real Ed25519 signatures', async () => {
     const request = invocation(), compact = await wire.sign(request, gate);

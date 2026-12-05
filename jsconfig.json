@@ -13,12 +13,12 @@
     ]
   },
   "include": [
-    "bin",
     "src",
     "test",
-    "types.d.ts",
-    "node_modules/@flancer32",
-    "node_modules/@teqfw",
-    "src/Wire.mjs"
+    "types.d.ts"
+  ],
+  "exclude": [
+    "ctx",
+    "node_modules"
   ]
 }

@@ -2,16 +2,11 @@
   "name": "@flancer32/pde-wire",
   "version": "0.1.0",
   "description": "Portable PDE Wire v4 JSON and EdDSA JWS interoperability.",
-  "type": "module",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/flancer32/pde-wire.git"
-  },
   "homepage": "https://github.com/flancer32/pde-wire",
   "bugs": {
     "url": "https://github.com/flancer32/pde-wire/issues"
   },
-  "types": "types.d.ts",
+  "license": "Apache-2.0",
   "files": [
     "src/Wire.mjs",
     "delivery/",
@@ -19,24 +14,6 @@
     "README.md",
     "LICENSE"
   ],
-  "engines": {
-    "node": ">=24.0.0"
-  },
-  "scripts": {
-    "test": "npm run check:esm && node --test test/unit/Wire.test.mjs test/integration/v4.test.mjs",
-    "typecheck": "tsc -p jsconfig.json --noEmit",
-    "check:platform": "teqfw-platform .",
-    "check:esm": "teqfw-esm-validator src",
-    "check:context": "adsm-ctx validate",
-    "pack:check": "npm pack --dry-run --ignore-scripts"
-  },
-  "devDependencies": {
-    "@teqfw/di": ">=2.11.0 <3.0.0",
-    "@types/node": "^24.19.2",
-    "typescript": "^5.9.3",
-    "@flancer32/skill-teqfw-esm-validator": "^0.15.2"
-  },
-  "license": "Apache-2.0",
   "exports": {
     ".": {
       "types": "./types.d.ts"
@@ -44,6 +21,28 @@
     "./delivery/browser-assets": {
       "import": "./delivery/browser-assets.mjs"
     }
+  },
+  "types": "types.d.ts",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/flancer32/pde-wire.git"
+  },
+  "scripts": {
+    "check:context": "adsm-ctx validate",
+    "check:esm": "teqfw-esm-validator src",
+    "check:platform": "teqfw-platform .",
+    "pack:check": "npm pack --dry-run --ignore-scripts",
+    "test": "npm run check:esm && node --test test/unit/Wire.test.mjs test/integration/v4.test.mjs",
+    "typecheck": "tsc -p jsconfig.json --noEmit"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@teqfw/di": "latest",
+    "@types/node": "^24.19.2",
+    "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=24"
   },
   "teqfw": {
     "fw": {
@@ -58,5 +57,5 @@
       }
     }
   },
-  "dependencies": {}
+  "type": "module"
 }
