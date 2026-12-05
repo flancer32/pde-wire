@@ -39,7 +39,7 @@
   "devDependencies": {
     "@teqfw/di": "latest",
     "@types/node": "^24.19.2",
-    "typescript": "^5.9.3"
+    "typescript": ">=5.9.3 <6.0.0"
   },
   "engines": {
     "node": ">=24"
