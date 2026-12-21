@@ -10,6 +10,8 @@ Apply the canonical [owner-controlled threat governance](https://github.com/flan
 
 Logical JSON objects and compact JWS strings are distinct. Strict parsing rejects duplicate member names before use. Verification authenticates the received bytes and trusted Ed25519 key before accepting the logical message. No canonical JSON transformation occurs. `inspect` offers untrusted route inspection only. Endpoint callers own signer-role/source checks and current context. Office account-link objects are authenticated by the transport, not by this library.
 
+Wire validates and preserves the complete Desk-owned Operation identifier, including dots, in Discovery and Invocation under [canonical addressing](https://github.com/flancer32/pde-skill/blob/main/skills/pde-skill/references/topology.md#canonical-mcp-tool-names). Earlier v4 implementations may reject these identifiers, so participating components must be compatible end to end; a shared version label does not prove compatibility.
+
 Default TeqFW factory and named `createWire` declare `Pde_Wire_Api_Crypto$`. Hosts register that provider before resolution. The Node-only asset module exposes a fixed portable-source inventory; it is not reachable from browser service imports.
 
 ## Architecture Boundary and Navigation

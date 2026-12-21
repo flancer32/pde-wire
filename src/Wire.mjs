@@ -32,11 +32,13 @@ export function createWire({crypto}) {
     /** @param {any} value @returns {void} */
     const route = function (value) { text(value, 32); if (!/^[a-z][a-z0-9_]*$/.test(value)) fail(); };
     /** @param {any} value @returns {void} */
+    const operationCode = function (value) { text(value, maxBytes); };
+    /** @param {any} value @returns {void} */
     const uuid = function (value) { text(value, 36); if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)) fail(); };
     /** @param {any} value @returns {void} */
     const operations = function (value) {
         array(value); const codes = new Set();
-        for (const op of value) { object(op); fields(op, ['code', 'definition']); route(op.code); object(op.definition); text(op.definition.format); object(op.definition.document); if (codes.has(op.code)) fail(); codes.add(op.code); }
+        for (const op of value) { object(op); fields(op, ['code', 'definition']); operationCode(op.code); object(op.definition); text(op.definition.format); object(op.definition.document); if (codes.has(op.code)) fail(); codes.add(op.code); }
     };
     /** Strict JSON scanner: duplicate names, invalid Unicode and unsafe numbers fail before use.
      * @param {string} input @returns {any} */
@@ -139,7 +141,7 @@ export function createWire({crypto}) {
             fields(b, ['deskId', 'ok', 'operations'], ['reason']); uuid(b.deskId); ok(); operations(b.operations); if (!b.ok && b.operations.length) fail();
             break;
         case 'invocation.request':
-            fields(b, ['deskId', 'invocation', 'operation', 'arguments']); uuid(b.deskId); text(b.invocation); route(b.operation); object(b.arguments); break;
+            fields(b, ['deskId', 'invocation', 'operation', 'arguments']); uuid(b.deskId); text(b.invocation); operationCode(b.operation); object(b.arguments); break;
         case 'invocation.result':
             fields(b, ['deskId', 'invocation', 'outcome', 'source'], ['reason', 'result']); uuid(b.deskId); text(b.invocation);
             if (!['success', 'not_executed', 'execution_error', 'unknown'].includes(b.outcome) || !['desk', 'office'].includes(b.source) ||

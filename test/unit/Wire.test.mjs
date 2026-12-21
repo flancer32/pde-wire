@@ -22,6 +22,14 @@ test('full request and response preserve semantics through real Ed25519 signatur
     const changed = structuredClone(response); changed.context.consumer = crypto.randomUUID();
     assert.throws(() => wire.correlate(changed, request));
 });
+test('dotted long case-sensitive Operation code survives discovery and invocation', async()=>{
+    const code='svc.GetUser.'+'x'.repeat(1100);
+    const request=wire.message('discovery.request',context,{deskId});
+    const result=wire.message('discovery.result',context,{deskId,ok:true,operations:[{code,definition:{format:'urn:pde:definition:json-schema:1',document:{description:'Tool',inputSchema:{type:'object'}}}}]},request.id);
+    assert.equal((await wire.verify(await wire.sign(result,gate),gate.publicJwk)).body.operations[0].code,code);
+    const call=wire.message('invocation.request',context,{deskId,invocation:'invoke',operation:code,arguments:{}});
+    assert.equal((await wire.verify(await wire.sign(call,gate),gate.publicJwk)).body.operation,code);
+});
 test('forgery, wrong trusted key, algorithm and duplicate JSON members fail', async () => {
     const request = invocation(), compact = await wire.sign(request, gate);
     const parts = compact.split('.');
