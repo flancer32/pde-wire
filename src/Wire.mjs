@@ -10,11 +10,18 @@
 export function createWire({crypto}) {
     const encoder = new TextEncoder();
     const decoder = new TextDecoder('utf-8', {fatal: true});
-    const maxBytes = 1048576;
+    const maxBytes = 100 * 1024 * 1024;
+    const maxOperationCodeLength = 1048576;
     const requestTypes = ['discovery.request', 'invocation.request'];
     const resultTypes = ['discovery.result', 'invocation.result'];
-    /** @returns {never} */
-    const fail = function () { throw new Error('Invalid PDE v4 Wire content'); };
+    /** @param {string} [code] @param {Record<string,number>} [details] @returns {never} */
+    const fail = function (code = 'WIRE_INVALID_CONTENT', details = {}) {
+        const error = Error('Invalid PDE v4 Wire content');
+        Object.defineProperty(error,'code',{value:code});
+        for (const [key,value] of Object.entries(details)) if (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0)
+            Object.defineProperty(error,key,{value});
+        throw error;
+    };
     /** @param {any} value @returns {void} */
     const object = function (value) {
         if (!value || typeof value !== 'object' || Array.isArray(value)) fail();
@@ -28,11 +35,11 @@ export function createWire({crypto}) {
         if (required.some(key => !Object.hasOwn(value, key)) || Object.keys(value).some(key => !required.includes(key) && !optional.includes(key))) fail();
     };
     /** @param {any} value @returns {void} */
-    const array = function (value) { if (!Array.isArray(value) || value.length > 1024) fail(); };
+    const array = function (value) { if (!Array.isArray(value)) fail(); if (value.length > 1024) fail('WIRE_OPERATION_COUNT_LIMIT',{actualCount:value.length}); };
     /** @param {any} value @returns {void} */
     const route = function (value) { text(value, 32); if (!/^[a-z][a-z0-9_]*$/.test(value)) fail(); };
     /** @param {any} value @returns {void} */
-    const operationCode = function (value) { text(value, maxBytes); };
+    const operationCode = function (value) { text(value, maxOperationCodeLength); };
     /** @param {any} value @returns {void} */
     const uuid = function (value) { text(value, 36); if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)) fail(); };
     /** @param {any} value @returns {void} */
@@ -40,10 +47,26 @@ export function createWire({crypto}) {
         array(value); const codes = new Set();
         for (const op of value) { object(op); fields(op, ['code', 'definition']); operationCode(op.code); object(op.definition); text(op.definition.format); object(op.definition.document); if (codes.has(op.code)) fail(); codes.add(op.code); }
     };
+    /** Count UTF-8 bytes without allocating an encoded copy.
+     * @param {string} value @returns {number} */
+    const utf8ByteLength = function (value) {
+        let bytes = 0;
+        for (let index = 0; index < value.length; index++) {
+            const code = value.charCodeAt(index);
+            if (code < 0x80) bytes++;
+            else if (code < 0x800) bytes += 2;
+            else if (code >= 0xd800 && code <= 0xdbff && index + 1 < value.length &&
+                value.charCodeAt(index + 1) >= 0xdc00 && value.charCodeAt(index + 1) <= 0xdfff) {bytes += 4; index++;}
+            else bytes += 3;
+        }
+        return bytes;
+    };
     /** Strict JSON scanner: duplicate names, invalid Unicode and unsafe numbers fail before use.
      * @param {string} input @returns {any} */
     const parse = function (input) {
-        if (encoder.encode(input).length > maxBytes || input.charCodeAt(0) === 0xfeff) fail();
+        const inputBytes = utf8ByteLength(input);
+        if (inputBytes > maxBytes) fail('WIRE_JSON_TOO_LARGE',{actualBytes:inputBytes,limitBytes:maxBytes});
+        if (input.charCodeAt(0) === 0xfeff) fail();
         let index = 0, tokens = 0;
         /** @returns {void} */
         const whitespace = function () { while (/[\x20\t\r\n]/.test(input[index] ?? '') && index < input.length) index++; };
@@ -58,7 +81,8 @@ export function createWire({crypto}) {
         };
         /** @param {number} depth @returns {any} */
         const value = function (depth) {
-            whitespace(); if (++tokens > 100000 || depth > 64) fail();
+            whitespace(); if (++tokens > 100000) fail('WIRE_TOKEN_LIMIT',{actualCount:tokens,limitCount:100000});
+            if (depth > 64) fail('WIRE_DEPTH_LIMIT',{actualDepth:depth,limitDepth:64});
             const current = input[index];
             if (current === '"') return string();
             if (current === '{' || current === '[') {
@@ -94,10 +118,11 @@ export function createWire({crypto}) {
         const seen = new Set(); let tokens = 0;
         /** @param {any} value @param {number} depth @returns {any} */
         const copy = function (value, depth) {
-            if (++tokens > 100000 || depth > 64) fail();
+            if (++tokens > 100000) fail('WIRE_TOKEN_LIMIT',{actualCount:tokens,limitCount:100000});
+            if (depth > 64) fail('WIRE_DEPTH_LIMIT',{actualDepth:depth,limitDepth:64});
             if (value === null || typeof value === 'boolean') return value;
             if (typeof value === 'string') {if (!value.isWellFormed()) fail(); return value;}
-            if (typeof value === 'number') {if (!Number.isFinite(value) || Number.isInteger(value) && !Number.isSafeInteger(value)) fail(); return value;}
+            if (typeof value === 'number') {if (!Number.isFinite(value) || Number.isInteger(value) && !Number.isSafeInteger(value)) fail(); return Object.is(value,-0) ? 0 : value;}
             if (!value || typeof value !== 'object' || seen.has(value) || ![Object.prototype, Array.prototype, null].includes(Object.getPrototypeOf(value))) fail();
             seen.add(value);
             /** @type {any} */ const result = Array.isArray(value) ? [] : {};
@@ -105,7 +130,7 @@ export function createWire({crypto}) {
             for (const key of Reflect.ownKeys(descriptors)) {
                 if (Array.isArray(value) && key === 'length') continue;
                 if (Array.isArray(value) && (typeof key !== 'string' || !/^(0|[1-9][0-9]*)$/.test(key) || Number(key) >= value.length)) fail();
-                if (typeof key !== 'string') fail();
+                if (typeof key !== 'string' || !key.isWellFormed()) fail();
                 const descriptor = descriptors[/** @type {string} */ (key)];
                 if (!descriptor.enumerable || !Object.hasOwn(descriptor, 'value')) fail();
                 Object.defineProperty(result, key, {value: copy(descriptor.value, depth + 1), enumerable: true, writable: true, configurable: true});
@@ -113,7 +138,9 @@ export function createWire({crypto}) {
             if (Array.isArray(value) && Object.keys(result).length !== value.length) fail();
             seen.delete(value); return result;
         };
-        return parse(JSON.stringify(copy(input, 0)));
+        const result = copy(input,0), serialized = JSON.stringify(result), serializedBytes = utf8ByteLength(serialized);
+        if (serializedBytes > maxBytes) fail('WIRE_JSON_TOO_LARGE',{actualBytes:serializedBytes,limitBytes:maxBytes});
+        return result;
     };
     /** @param {unknown} input @returns {Pde_Wire_Message} */
     const validate = function (input) {
@@ -151,26 +178,46 @@ export function createWire({crypto}) {
         return /** @type {Pde_Wire_Message} */ (m);
     };
     /** @param {Uint8Array} bytes @returns {string} */
-    const encode = function (bytes) {return btoa(Array.from(bytes, value => String.fromCharCode(value)).join('')).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');};
+    const encode = function (bytes) {
+        const parts = [], chunkBytes = 49152;
+        for (let offset = 0; offset < bytes.length; offset += chunkBytes) {
+            const chunk = bytes.subarray(offset,Math.min(offset + chunkBytes,bytes.length));
+            parts.push(btoa(String.fromCharCode(...chunk)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,''));
+        }
+        return parts.join('');
+    };
     /** @param {string} value @returns {Pde_Wire_Bytes} */
     const decode = function (value) {
-        if (!/^[A-Za-z0-9_-]+$/.test(value) || value.length % 4 === 1) fail();
-        const bytes = Uint8Array.from(atob(value.replaceAll('-', '+').replaceAll('_', '/').padEnd(Math.ceil(value.length / 4) * 4, '=')), c => c.charCodeAt(0));
-        if (encode(bytes) !== value) fail(); return bytes;
+        if (!value.length || /[^A-Za-z0-9_-]/.test(value) || value.length % 4 === 1) fail();
+        const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', last = alphabet.indexOf(value[value.length - 1]);
+        if (value.length % 4 === 2 && (last & 15) !== 0 || value.length % 4 === 3 && (last & 3) !== 0) fail();
+        const bytes = new Uint8Array(Math.floor(value.length * 3 / 4)); let written = 0;
+        const chunkChars = 65536;
+        for (let offset = 0; offset < value.length; offset += chunkChars) {
+            const end = Math.min(offset + chunkChars,value.length), isLast = end === value.length;
+            let chunk = value.slice(offset,end).replaceAll('-','+').replaceAll('_','/');
+            if (isLast) chunk = chunk.padEnd(Math.ceil(chunk.length / 4) * 4,'=');
+            const binary = atob(chunk);
+            for (let index = 0; index < binary.length; index++) bytes[written++] = binary.charCodeAt(index);
+        }
+        if (written !== bytes.length) fail();
+        return bytes;
     };
     /** @param {Pde_Wire_PublicJwk} publicJwk @returns {Promise<string>} */
     const thumbprint = async function (publicJwk) {
         if (publicJwk?.kty !== 'OKP' || publicJwk.crv !== 'Ed25519' || typeof publicJwk.x !== 'string' || Object.hasOwn(publicJwk, 'd') || decode(publicJwk.x).length !== 32) fail();
         return encode(new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(JSON.stringify({crv: 'Ed25519', kty: 'OKP', x: publicJwk.x})))));
     };
-    /** @param {string} compact @returns {Pde_Wire_Frame} */
-    const framing = function (compact) {
+    /** @param {string} compact @param {boolean} [includeSigningInput] @returns {Pde_Wire_Frame} */
+    const framing = function (compact, includeSigningInput = false) {
+        if (typeof compact === 'string' && compact.length > maxBytes) fail('WIRE_COMPACT_TOO_LARGE',{actualBytes:compact.length,limitBytes:maxBytes});
         text(compact, maxBytes); const parts = compact.split('.'); if (parts.length !== 3) fail();
         const [headerPart, payloadPart, signaturePart] = parts;
         const header = parse(decoder.decode(decode(headerPart))); object(header); fields(header, ['alg', 'kid']);
         if (header.alg !== 'EdDSA') fail(); text(header.kid);
         const signature = decode(signaturePart); if (signature.length !== 64) fail();
-        return {header, payload: decoder.decode(decode(payloadPart)), signature, signingInput: encoder.encode(headerPart + '.' + payloadPart)};
+        return {header,payload:decoder.decode(decode(/** @type {string} */ (payloadPart))),signature,
+            signingInput:includeSigningInput ? encoder.encode(headerPart + '.' + payloadPart) : new Uint8Array(0)};
     };
     const service = {
         validate, thumbprint,
@@ -187,13 +234,27 @@ export function createWire({crypto}) {
         async sign(message, identity) {
             const payload = validate(message), kid = await thumbprint(identity.publicJwk);
             if (identity.id !== kid) fail();
-            const input = encode(encoder.encode(JSON.stringify({alg: 'EdDSA', kid}))) + '.' + encode(encoder.encode(JSON.stringify(payload)));
+            const header=encode(encoder.encode(JSON.stringify({alg:'EdDSA',kid})));
+            let payloadPart, jsonBytes;
+            {
+                const serialized=JSON.stringify(payload);
+                jsonBytes=utf8ByteLength(serialized);
+                const estimatedCompactBytes=header.length+1+Math.ceil(jsonBytes*4/3)+1+86;
+                if (estimatedCompactBytes>maxBytes)
+                    fail('WIRE_COMPACT_TOO_LARGE',{actualBytes:estimatedCompactBytes,limitBytes:maxBytes,jsonBytes});
+                payloadPart=encode(encoder.encode(serialized));
+            }
+            const input=header+'.'+payloadPart;
+            const estimatedCompactBytes=input.length+1+86;
+            if (estimatedCompactBytes > maxBytes)
+                fail('WIRE_COMPACT_TOO_LARGE',{actualBytes:estimatedCompactBytes,limitBytes:maxBytes,jsonBytes});
             const signature = new Uint8Array(await crypto.subtle.sign('Ed25519', identity.privateKey, encoder.encode(input)));
-            const compact = input + '.' + encode(signature); text(compact, maxBytes); return compact;
+            if (signature.length !== 64) fail();
+            return input + '.' + encode(signature);
         },
         /** @param {string} compact @param {Pde_Wire_PublicJwk} publicJwk @returns {Promise<Pde_Wire_Message>} */
         async verify(compact, publicJwk) {
-            const frame = framing(compact);
+            const frame = framing(compact,true);
             if (frame.header.kid !== await thumbprint(publicJwk)) fail();
             const key = await crypto.subtle.importKey('jwk', publicJwk, 'Ed25519', false, ['verify']);
             if (!await crypto.subtle.verify('Ed25519', key, frame.signature, frame.signingInput)) fail();

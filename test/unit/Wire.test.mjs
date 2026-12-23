@@ -41,6 +41,14 @@ test('forgery, wrong trusted key, algorithm and duplicate JSON members fail', as
     await assert.rejects(wire.verify(await rawSigned(duplicate), gate.publicJwk));
     const nested = JSON.stringify(request).replace('"text":"hello"', '"text":"hello","text":"other"');
     await assert.rejects(wire.verify(await rawSigned(nested), gate.publicJwk));
+    const newline=compact.split('.'); newline[1]+='\n';
+    await assert.rejects(wire.verify(newline.join('.'),gate.publicJwk));
+    let raw=JSON.stringify(request); while(Buffer.byteLength(raw)%3===0) raw+=' ';
+    const noncanonical=(await rawSigned(raw)).split('.'), alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    const last=noncanonical[1].at(-1) ?? '', index=alphabet.indexOf(last);
+    if(noncanonical[1].length%4===2) noncanonical[1]=noncanonical[1].slice(0,-1)+alphabet[(index&48)|((index+1)&15)];
+    else if(noncanonical[1].length%4===3) noncanonical[1]=noncanonical[1].slice(0,-1)+alphabet[(index&60)|((index+1)&3)];
+    assert.throws(()=>wire.inspect(noncanonical.join('.')));
 });
 test('received bytes are verified without canonical JSON serialization', async () => {
     const request = invocation();
@@ -55,7 +63,43 @@ test('obsolete messages, invalid evidence, limits and local accessors are reject
     let accessed = false;
     assert.throws(() => wire.validate({get version() {accessed = true; return 3;}})); assert.equal(accessed, false);
     const request = invocation(); request.body.arguments = {text: 'x'.repeat(1048576)};
-    assert.throws(() => wire.validate(request));
+    assert.equal(wire.validate(request).body.arguments.text.length,1048576);
+    assert.throws(()=>wire.message('invocation.request',context,{deskId,invocation:'invoke',operation:'x'.repeat(1048577),arguments:{}}));
+});
+
+test('382-operation discovery results pass the raised compact bound and retain complete definitions',async()=>{
+    const request=wire.message('discovery.request',context,{deskId});
+    const operations=Array.from({length:382},(_,index)=>({code:`service.tool${index}`,definition:{format:'urn:pde:definition:json-schema:1',
+        document:{title:'tool',description:'D'.repeat(1900),inputSchema:{type:'object',properties:{}}}}}));
+    const result=wire.message('discovery.result',context,{deskId,ok:true,operations},request.id);
+    const compact=await wire.sign(result,desk);
+    assert.ok(compact.length>1048576);
+    const inspected=wire.inspect(compact);
+    const verified=await wire.verify(compact,desk.publicJwk);
+    assert.equal(inspected.body.operations.length,382);
+    assert.deepEqual(wire.correlate(verified,request),verified);
+    assert.deepEqual(verified.body.operations,operations);
+    assert.equal(verified.body.operations[381].definition.document.description.length,1900);
+});
+
+test('large compact payloads use bounded base64 chunks through signing, inspection and verification',async()=>{
+    const request=wire.message('discovery.request',context,{deskId});
+    const operations=Array.from({length:382},(_,index)=>({code:`service.tool${index}`,definition:{format:'urn:pde:definition:json-schema:1',
+        document:{title:'tool',description:'D'.repeat(24000),inputSchema:{type:'object',properties:{}}}}}));
+    const result=wire.message('discovery.result',context,{deskId,ok:true,operations},request.id);
+    const compact=await wire.sign(result,desk),verified=await wire.verify(compact,desk.publicJwk);
+    assert.ok(compact.length>10*1048576);
+    assert.equal(wire.inspect(compact).body.operations.length,382);
+    assert.equal(wire.correlate(verified,request).body.operations.length,382);
+});
+
+test('Wire exposes only stable non-payload validation cause codes',()=>{
+    const tooMany=Array.from({length:1025},(_,index)=>({code:`service.tool${index}`,definition:{format:'urn:pde:definition:json-schema:1',document:{}}}));
+    assert.throws(()=>wire.message('discovery.result',context,{deskId,ok:true,operations:tooMany},'reply'),error=>error instanceof Error && 'code' in error && error.code==='WIRE_OPERATION_COUNT_LIMIT');
+    const document={};let cursor = /** @type {any} */ (document);
+    for(let depth=0;depth<65;depth++){cursor.child={};cursor=cursor.child;}
+    assert.throws(()=>wire.message('discovery.result',context,{deskId,ok:true,operations:[{code:'deep',definition:{format:'urn:pde:definition:json-schema:1',document}}]},'reply'),
+        error=>error instanceof Error && 'code' in error && error.code==='WIRE_DEPTH_LIMIT');
 });
 test('retired Consent inventory and explicit enrollment messages are rejected', () => {
     const {consumer, desk, ...accountContext} = context;
